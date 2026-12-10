@@ -10,6 +10,7 @@ const WELL_KNOWN_LABELS: Record<string, string> = {
   qodercli: 'Qoder CLI',
   'qoder-cn': 'Qoder CLI China',
   qoderclicn: 'Qoder CLI China',
+  doubao: 'Doubao',
   gemini: 'Gemini',
   antigravity: 'Antigravity',
   amp: 'Amp',

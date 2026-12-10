@@ -36,6 +36,8 @@ export const INHERITED_ORCA_IDENTITY_ENV_KEYS = [
   // Shared Antigravity server exports these to child shells; strip so nested providers cannot inherit them.
   'ANTIGRAVITY_CONVERSATION_ID',
   'ANTIGRAVITY_APP_DATA_DIR',
+  // Names a doubao chat; Orca's CLI would take a child holding it for that chat's tool.
+  'MCP_VM_CONVERSATION_ID',
   // A pane's workspace scope (terminal-workspace-scope.ts).
   'ORCA_WORKSPACE_ID',
   'ORCA_PROJECT_GROUP_ID',

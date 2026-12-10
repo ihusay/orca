@@ -38,6 +38,8 @@ import { resolveQoderTerminalCommand } from './qoder-terminal-command-resolution
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { resolveWslSessionContext } from '../../../daemon/pty-subprocess/wsl-session-context'
 import { assertTuiAgentLaunchEnabled } from '../../../agent-launch/disabled-agent-launch-refusal'
+import { isChatOnlyAgent } from '../../../../shared/agent-launch/catalog/chat-only-agents'
+import { AgentLaunchSurfaceUnavailableError } from '../../../agent-launch/agent-launch-surface-refusal'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
 
 /** No launch command could be built for a requested `startupAgent`. */
@@ -99,6 +101,13 @@ export async function resolveAgentTerminalCreateOptions(
   })
   if (shellRefusal) {
     throw shellRefusal
+  }
+  // Also stops a chat launch that fell back to a terminal; a typed `doubao` command still runs.
+  const requestedAgent = opts.startupAgent ?? opts.launchAgent
+  if (isChatOnlyAgent(requestedAgent)) {
+    throw new AgentLaunchSurfaceUnavailableError(
+      `Agent ${requestedAgent} runs only as a chat in Orca, not in a terminal.`
+    )
   }
   if (opts.startupAgent) {
     // Missing plans must not fall through to a shell that never becomes ready; supplied commands/resume identities contradict fresh launch plans.

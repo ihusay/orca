@@ -13,6 +13,7 @@ export type TuiAgent =
   | 'omp' // OMP (omp.sh)
   | 'qoder'
   | 'qoder-cn' // Qoder CLI China
+  | 'doubao' // ByteDance doubao CLI, chat only (chat-only-agents.ts)
   | 'gemini'
   | 'antigravity'
   | 'aider'

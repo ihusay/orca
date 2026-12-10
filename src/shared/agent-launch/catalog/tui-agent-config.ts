@@ -4,6 +4,7 @@ import {
   skipsLinuxOrcaCliRename
 } from '../../cli/orca-cli-command-name'
 import type { TuiAgentConfig, TuiAgentConfigSource } from './tui-agent-config-types'
+import { QODER_TUI_AGENT_CONFIGS } from './tui-agent-config-qoder'
 import { MINIMAX_CODE_SUBCOMMANDS } from '../../agent-status/process/minimax-code-non-interactive-command'
 
 function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
@@ -158,19 +159,8 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     // Prime Agent embeds Pi’s CSI-u reader.
     windowsShiftEnterEncoding: 'csi-u'
   },
-  qoder: {
-    detectCmd: 'qodercli',
-    // The documented `qoder` dispatcher still launches the legacy CLI binary.
-    detectCmdAliases: ['qoder'],
-    promptInjectionMode: 'flag-prompt-interactive',
-    preflightTrust: 'qoder'
-  },
-  'qoder-cn': {
-    detectCmd: 'qoderclicn',
-    detectCmdAliases: ['qodercn'],
-    promptInjectionMode: 'flag-prompt-interactive',
-    preflightTrust: 'qoder-cn'
-  },
+  ...QODER_TUI_AGENT_CONFIGS,
+  doubao: { detectCmd: 'doubao', promptInjectionMode: 'stdin-after-start' },
   gemini: { detectCmd: 'gemini', promptInjectionMode: 'flag-prompt-interactive' },
   antigravity: {
     detectCmd: 'agy',
