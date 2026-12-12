@@ -198,7 +198,9 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     readsSkillFoldersOf: ['claude'],
     keepsScannedSkills: true,
     expandsSlashCommandsFromText: true
-  }
+  },
+  // Live sessions report their own commands.
+  doubao: null
 }
 
 /** Whether `skill` under `source` reaches `profile`'s agent: shared roots unless the profile sets

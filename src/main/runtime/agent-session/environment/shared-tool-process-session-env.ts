@@ -37,6 +37,8 @@ export type SharedToolProcessConfig = {
   sessionEnvGap: SharedToolProcessSessionEnvGap
   /** Publishes per-chat inline visuals env and prompt instructions through the shared tool process. */
   deliverVisuals?: true
+  /** Names the agent in its process environment, so a tool there that names no chat is refused. */
+  namesProvider?: true
 }
 
 /** A sealed child's caller identity, and the environment a shared process gives that session's

@@ -22,6 +22,7 @@ import type { MobileNewTabAgentLoadState } from './mobile-agent-load-state'
 import type { AgentSessionRegisteredAgent } from '#shared/agent-session/agent-discovery/agent-session-registered-agents'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import type { AgentLaunchSurface } from '#shared/agent-launch/contracts/agent-launch-surface'
+import { isChatOnlyAgent } from '#shared/agent-launch/catalog/chat-only-agents'
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '#shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { useMobileRegisteredAgentsState } from '../native-chat/agent-session/use-mobile-registered-agent'
 import { useSerializedStoredState } from '../../storage/use-serialized-stored-state'
@@ -49,15 +50,20 @@ function buildListedMobileNewTabAgents(args: {
   availableChatAgents: readonly string[] | undefined
   registered: readonly AgentSessionRegisteredAgent[] | undefined
   includeCustomChat: boolean
+  allowChatOnly: boolean
 }): MobileNewTabAgentOption[] {
   // Host availability also includes chat programs without a terminal launcher, such as dsh alone.
   const cli = new Set(args.detectedAgents)
   const ids = args.availableChatAgents
     ? [...args.detectedAgents, ...args.availableChatAgents]
     : args.detectedAgents
-  const builtIn = newTabAgentOptionsFrom(args.settings, ids).map((option) =>
-    cli.has(option.agent) ? option : { ...option, chatOnly: true, nativeChatDefault: true }
-  )
+  const builtIn = newTabAgentOptionsFrom(args.settings, ids)
+    .filter((option) => args.allowChatOnly || !isChatOnlyAgent(option.agent))
+    .map((option) =>
+      cli.has(option.agent) && !isChatOnlyAgent(option.agent)
+        ? option
+        : { ...option, chatOnly: true, nativeChatDefault: true }
+    )
   const custom = args.includeCustomChat
     ? buildMobileCustomChatAgentOptions(args.availableChatAgents, args.registered)
     : []
@@ -248,10 +254,19 @@ export function useMobileNewTabAgentOptions(args: {
             detectedAgents: detected.detectedAgents,
             availableChatAgents,
             registered,
-            includeCustomChat
+            includeCustomChat,
+            allowChatOnly: args.allowChatOnly !== false
           })
         : NO_OPTIONS,
-    [availableChatAgents, detected, includeCustomChat, loadState, registered, settings.data]
+    [
+      args.allowChatOnly,
+      availableChatAgents,
+      detected,
+      includeCustomChat,
+      loadState,
+      registered,
+      settings.data
+    ]
   )
   const picked = useSerializedStoredState<AgentLaunchSurface | null>(
     null,
