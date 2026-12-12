@@ -84,7 +84,6 @@ export abstract class UpdaterCheckFailure extends UpdaterReleaseFeed {
         return
       }
       this.clearAvailableUpdateContext()
-      this.persistLastUpdateCheckAt?.(Date.now())
       if (!userInitiated) {
         this.scheduleAutomaticUpdateCheck(this.getAutomaticRetryInterval())
       }

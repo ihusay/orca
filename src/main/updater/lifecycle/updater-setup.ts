@@ -6,7 +6,6 @@ import { updaterCodedMessage } from '../../../shared/updater/updater-failure-cop
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
-  requiredMinimumVersion,
   sameTeamUpdatePolicy,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
@@ -170,7 +169,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null
     this.onBeforeQuitFailure = opts?.onBeforeQuitFailure ?? 'continue'
     this.persistLastUpdateCheckAt = opts?.setLastUpdateCheckAt ?? null
-    this._getLastUpdateCheckAt = opts?.getLastUpdateCheckAt ?? null
+    this.lastAutomaticCheckAt = opts?.getLastUpdateCheckAt?.() ?? null
     this.nudgeCampaign.connectStore(opts ?? {})
     this.getReleaseChannelOverride = opts?.getReleaseChannelOverride ?? null
     this.getTeamUpdatePolicy = opts?.getTeamUpdatePolicy ?? null
@@ -322,11 +321,6 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       }
     })
 
-    this.startAutomaticUpdateMonitors({
-      lastUpdateCheckAt: opts?.getLastUpdateCheckAt?.() ?? null,
-      forceImmediate: Boolean(
-        previousPolicy?.forceUpdates || requiredMinimumVersion(previousPolicy, app.getVersion())
-      )
-    })
+    this.startAutomaticUpdateMonitors()
   }
 }

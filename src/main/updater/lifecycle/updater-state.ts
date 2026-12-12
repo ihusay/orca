@@ -14,7 +14,7 @@ import type { TeamUpdateApproval, TeamUpdatePolicy } from '../releases/updater-r
 import { PrereleaseFallback } from '../releases/prerelease-fallback'
 import { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
 
-export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
+export const AUTO_UPDATE_CHECK_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 export const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
 export const TEAM_POLICY_CHECK_RETRY_MS = 15_000
 // #7576: back off persistent feed failures up to this cap; completed checks reset the cadence.
@@ -94,7 +94,7 @@ export abstract class UpdaterState {
   // Only native-invoked failures can recover; pre-native errors must not clear quittingForUpdate.
   protected quitAndInstallNativeInvoked = false
   protected persistLastUpdateCheckAt: ((timestamp: number) => void) | null = null
-  protected _getLastUpdateCheckAt: (() => number | null) | null = null
+  protected lastAutomaticCheckAt: number | null = null
   protected backgroundCheckLaunchPending = false
   // Retain promotion on the launch because its error event can precede the promise catch.
   protected backgroundCheckPromotedToUserInitiated = false

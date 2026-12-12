@@ -214,7 +214,7 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   ...promptSuggestionsHost.PROMPT_SUGGESTIONS_HOST_SETTING_FALLBACKS,
   nativeChatInheritShellEnvironment: true,
   nativeChatShellEnvironmentVariables: [],
-  agentDefaultSurface: 'terminal',
+  agentDefaultSurface: 'chat',
   terminalScopeHistoryByWorktree: true,
   terminalThemeDark: DEFAULT_TERMINAL_THEME_DARK,
   terminalThemeLight: DEFAULT_TERMINAL_THEME_LIGHT,

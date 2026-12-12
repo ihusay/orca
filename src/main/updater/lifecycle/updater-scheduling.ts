@@ -12,6 +12,14 @@ import { UpdaterCheckFailure } from './updater-check-failure'
 import { getDelayedUpdateWakeDelayMs } from '../releases/updater-release-delay'
 
 export abstract class UpdaterScheduling extends UpdaterCheckFailure {
+  protected automaticCheckDelay(): number {
+    if (this.lastAutomaticCheckAt === null) {
+      return 0
+    }
+    const elapsed = Date.now() - this.lastAutomaticCheckAt
+    return elapsed < 0 ? 0 : Math.max(0, AUTO_UPDATE_CHECK_INTERVAL_MS - elapsed)
+  }
+
   protected getAutomaticRetryInterval(): number {
     return AUTO_UPDATE_RETRY_INTERVAL_MS
   }
@@ -42,15 +50,14 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
         // Deferred checks have no outcome handler; re-arm here or automatic checks stop forever.
         this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_CHECK_INTERVAL_MS)
       }
-    }, effectiveDelayMs)
+    }, this.automaticCheckDelay() || effectiveDelayMs)
   }
 
   protected recordCompletedUpdateCheck(): void {
     this.consecutiveAutomaticRetrySchedules = 0
-    this.persistLastUpdateCheckAt?.(Date.now())
   }
 
-  /** Returns false when the check was deferred instead of launched, so timer-driven callers can re-arm. */
+  /** Returns false when the caller needs to re-arm the timer. */
   protected runBackgroundUpdateCheck(
     nudgeId: string | null = this.nudgeCampaign.getPendingId()
   ): boolean {
@@ -86,6 +93,14 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
       this.sendStatus({ state: 'not-available' })
       return false
     }
+    const delay = this.automaticCheckDelay()
+    if (delay > 0) {
+      this.scheduleAutomaticUpdateCheck(delay)
+      return true
+    }
+    // Reserve the week before preflight so failed probes and relaunches cannot bypass it.
+    this.lastAutomaticCheckAt = Date.now()
+    this.persistLastUpdateCheckAt?.(this.lastAutomaticCheckAt)
     this.teamPolicyCheckPending = false
     // Set the campaign before events; persist its ID so the card remains dismissible after relaunch.
     this.nudgeCampaign.setActive(nudgeId)
@@ -162,7 +177,6 @@ export abstract class UpdaterScheduling extends UpdaterCheckFailure {
     this.sendSettledCheckStatus({ state: 'not-available', userInitiated })
   }
 
-  /** Offer a held release when it clears instead of up to a day later. */
   private scheduleCheckWhenDelayedUpdateClears(): void {
     if (!this.delayedUpdate) {
       return

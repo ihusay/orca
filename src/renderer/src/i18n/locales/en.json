@@ -1811,6 +1811,7 @@
       "chatChoiceDescription": "Open each agent in chat or its CLI.",
       "defaultSurfaceTitle": "Open agents as",
       "defaultSurfaceDescription": "The default for agents on this computer.",
+      "defaultSurfaceWebDescription": "The default for new agents on this server, whether you open them here or the server starts them (CLI, bots, workers).",
       "defaultSurfaceChatDescription": "Rich messages, visuals and images.",
       "defaultSurfaceTerminal": "Terminal",
       "defaultSurfaceTerminalDescription": "Each agent’s own CLI.",
