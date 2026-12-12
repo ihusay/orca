@@ -76,6 +76,8 @@ export type RuntimeWorktreeAgentRow = {
   programStatus?: ProgramStatusFacet
   /** How the desktop Agents list shows this agent. Omitted with no desktop window, by old hosts, and for a turn newer than the window's last verdicts. */
   activity?: AgentListVerdict
+  /** With no desktop window, the host's own verdict from its read marks. */
+  unread?: true
 }
 
 export type RuntimeWorktreePsSummary = {

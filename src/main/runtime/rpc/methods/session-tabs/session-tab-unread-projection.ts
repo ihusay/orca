@@ -1,71 +1,94 @@
-import type {
-  AgentListPublication,
-  AgentListVerdict
-} from '../../../../../shared/agent-status/presentation/agent-list-status'
+import type { AgentListPublication } from '../../../../../shared/agent-status/presentation/agent-list-status'
+import type { AgentStatusIpcPayload } from '../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import {
+  agentAttentionTurnAt,
+  isAgentTurnUnread
+} from '../../../../../shared/agent-status/presentation/agent-turn-unread'
 import type { RuntimeMobileSessionTabsResult } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { sessionTabPaneKey } from '../../../../../shared/remote-runtime/session-graph/session-tab-pane-key'
 
-type Verdicts = Readonly<Record<string, AgentListVerdict>> | undefined
+type UnreadRuntime = {
+  readAgentListPublication?: () => AgentListPublication | null
+  readWindowlessReadMarks?: () => Readonly<Record<string, number>> | null
+  readAgentStatusOfPanes?: (paneKeys: readonly string[]) => readonly AgentStatusIpcPayload[]
+}
 
-function unreadVerdict(
-  verdicts: Verdicts,
-  tab: RuntimeMobileSessionTabsResult['tabs'][number]
-): Extract<AgentListVerdict, { listed: true }> | null {
-  const paneKey = verdicts && sessionTabPaneKey(tab)
-  const verdict = paneKey ? verdicts[paneKey] : undefined
-  return verdict?.listed === true && verdict.unread ? verdict : null
+type Tab = RuntimeMobileSessionTabsResult['tabs'][number]
+
+/** When an unread tab's turn landed; null when the tab is read. */
+type UnreadAt = (tab: Tab) => number | null
+
+/** The window's verdicts, or with no window the host's own read marks. */
+function unreadSource(runtime: UnreadRuntime): UnreadAt | null {
+  const verdicts = runtime.readAgentListPublication?.()?.verdicts
+  if (verdicts) {
+    return (tab) => {
+      const paneKey = sessionTabPaneKey(tab)
+      const verdict = paneKey ? verdicts[paneKey] : undefined
+      return verdict?.listed === true && verdict.unread ? verdict.sortAt : null
+    }
+  }
+  const marks = runtime.readWindowlessReadMarks?.()
+  if (!marks) {
+    return null
+  }
+  return (tab) => {
+    const paneKey = sessionTabPaneKey(tab)
+    if (!paneKey) {
+      return null
+    }
+    let latest: AgentStatusIpcPayload | undefined
+    for (const row of runtime.readAgentStatusOfPanes?.([paneKey]) ?? []) {
+      if (!row.providerSessionOnly && (!latest || row.receivedAt > latest.receivedAt)) {
+        latest = row
+      }
+    }
+    return latest && isAgentTurnUnread(latest, marks[paneKey]) ? agentAttentionTurnAt(latest) : null
+  }
 }
 
 function projectSessionTabUnread(
   snapshot: RuntimeMobileSessionTabsResult,
-  verdicts: Verdicts
+  unreadAt: UnreadAt | null
 ): RuntimeMobileSessionTabsResult {
-  if (!verdicts || !snapshot.tabs.some((tab) => unreadVerdict(verdicts, tab) !== null)) {
+  if (!unreadAt || !snapshot.tabs.some((tab) => unreadAt(tab) !== null)) {
     return snapshot
   }
   return {
     ...snapshot,
     tabs: snapshot.tabs.map((tab) => {
-      const verdict = unreadVerdict(verdicts, tab)
-      if (!verdict) {
-        return tab
-      }
-      return {
-        ...tab,
-        unread: true,
-        ...(verdict.sortAt > 0 ? { unreadAt: verdict.sortAt } : {})
-      }
+      const at = unreadAt(tab)
+      return at === null ? tab : { ...tab, unread: true, ...(at > 0 ? { unreadAt: at } : {}) }
     })
   }
 }
 
-/** Phones mark each tab whose agent the desktop Agents list holds unread; with no window's verdicts, none. */
+/** Phones mark each tab whose agent is unread. */
 export function projectSessionTabUnreadForClient(
-  runtime: { readAgentListPublication?: () => AgentListPublication | null },
+  runtime: UnreadRuntime,
   snapshot: RuntimeMobileSessionTabsResult,
   clientKind: 'mobile' | 'runtime' | undefined
 ): RuntimeMobileSessionTabsResult {
   return clientKind === 'mobile'
-    ? projectSessionTabUnread(snapshot, runtime.readAgentListPublication?.()?.verdicts)
+    ? projectSessionTabUnread(snapshot, unreadSource(runtime))
     : snapshot
 }
 
-/** The tabs a phone's frame marks unread, read straight from the verdicts so an unchanged set costs no projection. */
+/** The tabs a phone's frame marks unread, read straight from the source so an unchanged set costs no projection. */
 export function sessionTabUnreadMarks(
-  runtime: { readAgentListPublication?: () => AgentListPublication | null },
+  runtime: UnreadRuntime,
   snapshot: RuntimeMobileSessionTabsResult,
   clientKind: 'mobile' | 'runtime' | undefined
 ): string {
-  const verdicts =
-    clientKind === 'mobile' ? runtime.readAgentListPublication?.()?.verdicts : undefined
-  if (!verdicts) {
+  const unreadAt = clientKind === 'mobile' ? unreadSource(runtime) : null
+  if (!unreadAt) {
     return ''
   }
   const marks: string[] = []
   for (const tab of snapshot.tabs) {
-    const verdict = unreadVerdict(verdicts, tab)
-    if (verdict) {
-      marks.push(`${tab.id}:${verdict.sortAt}`)
+    const at = unreadAt(tab)
+    if (at !== null) {
+      marks.push(`${tab.id}:${at}`)
     }
   }
   return marks.join('\n')

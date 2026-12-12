@@ -41,6 +41,11 @@ export function listedAgentVerdict(agent: RuntimeWorktreeAgentRow): ListedAgentV
   return agent.activity?.listed === true ? agent.activity : undefined
 }
 
+/** Unread by the desktop window's verdict, or with no window by the host's own. */
+export function isAgentUnread(agent: RuntimeWorktreeAgentRow): boolean {
+  return agent.activity ? listedAgentVerdict(agent)?.unread === true : agent.unread === true
+}
+
 export type AgentListRow = Readonly<{
   key: string
   hostId: string

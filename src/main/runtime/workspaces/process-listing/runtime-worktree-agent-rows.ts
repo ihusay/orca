@@ -1,3 +1,4 @@
+import { isAgentTurnUnread } from '../../../../shared/agent-status/presentation/agent-turn-unread'
 import {
   isFreshNonDoneAgentStatus,
   isAgentStatusFresh
@@ -113,6 +114,8 @@ export function attachRuntimeWorktreeAgentRows(args: {
   agentList?: AgentListPublication | null
   /** Reads and clears the host took without the window, by pane, newer than its verdicts. */
   agentListFallbacks?: ReadonlyMap<string, AgentListFallbackMarks>
+  /** The host's read marks, given only when there is no `agentList`. */
+  readMarks?: Readonly<Record<string, number>> | null
 }): void {
   const { rowSources } = args
   const now = Date.now()
@@ -172,6 +175,9 @@ export function attachRuntimeWorktreeAgentRows(args: {
         source,
         args.agentListFallbacks?.get(source.paneKey)
       )
+    }
+    if (args.readMarks && isAgentTurnUnread(row, args.readMarks[row.paneKey])) {
+      row.unread = true
     }
     const rows = rowsBySummary.get(summary)
     if (rows) {

@@ -1,31 +1,40 @@
-import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { radii, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { agentDotState } from '../agent-row-display'
+import { unreadTone } from '../../../../../src/shared/agent-status/presentation/unread-tone'
 import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 
-const MAX_VISIBLE_AGENTS = 3
+const MAX_VISIBLE_AGENTS = 8
 
 type Props = {
   agents: RuntimeWorktreeAgentRow[]
   expanded: boolean
-  unread: boolean
+  /** Whether this icon's agent, or one nested under it, finished unread. */
+  isUnread: (agent: RuntimeWorktreeAgentRow) => boolean
   now: number
   onToggle: () => void
 }
 
-export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }: Props) {
+export function WorktreeAgentSummary({ agents, expanded, isUnread, now, onToggle }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const visibleAgents = agents.slice(0, MAX_VISIBLE_AGENTS)
   const hiddenCount = agents.length - visibleAgents.length
   const subject = `${agents.length} agents`
+  // The state dot beside the icon already says needs-you and failed, which outrank unread.
+  const showsUnread = (agent: RuntimeWorktreeAgentRow): boolean => {
+    const tone = unreadTone(agentDotState(agent, now))
+    return tone !== 'needs' && tone !== 'failed' && isUnread(agent)
+  }
+  const unread = agents.some(showsUnread)
+  const hiddenUnread = agents.slice(MAX_VISIBLE_AGENTS).some(showsUnread)
 
   return (
     <Pressable
@@ -54,20 +63,16 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
           {visibleAgents.map((agent) => (
             <View key={agent.paneKey} style={styles.agentStatus}>
               <AgentStateDot state={agentDotState(agent, now)} />
-              {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
+              <View>
+                {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
+                {showsUnread(agent) ? <View style={styles.unreadDot} /> : null}
+              </View>
             </View>
           ))}
           {hiddenCount > 0 ? <Text style={styles.hiddenCount}>+{hiddenCount}</Text> : null}
+          {hiddenUnread ? <View style={styles.hiddenUnreadDot} /> : null}
         </View>
       )}
-      {unread ? (
-        <Bell
-          size={12}
-          color={colors.statusAmber}
-          fill={colors.statusAmber}
-          accessibilityLabel={t('agents.list.unread', 'Unread')}
-        />
-      ) : null}
       {expanded ? (
         <ChevronDown size={12} color={colors.textMuted} />
       ) : (
@@ -78,6 +83,16 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  unreadDot: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.unreadDot
+  },
+  hiddenUnreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.unreadDot },
   summary: {
     minHeight: 24,
     flexDirection: 'row',

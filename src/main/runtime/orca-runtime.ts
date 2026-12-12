@@ -209,7 +209,12 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
     publishBotViewChanges(this.store, this)
     publishNativeChatPreferenceChanges(this.store, (event) => this.emitClientEvent(event))
     publishSettingsChanges(this.store, (event) => this.emitClientEvent(event))
-    publishEveryonesActivityMarkChanges(this.store, (event) => this.emitClientEvent(event))
+    publishEveryonesActivityMarkChanges(this.store, (event) => {
+      this.emitClientEvent(event)
+      if (!event.accountId) {
+        this.noteActivityMarksChanged()
+      }
+    })
     announceAgentCliUpdatesFinished((event) => this.emitClientEvent(event))
     this.botSessions = botSessionHooks(this)
     this.botChatTreeIndex = runtimeBotChatTreeIndex(this)

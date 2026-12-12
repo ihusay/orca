@@ -1,3 +1,4 @@
+import { isAgentTurnUnread } from '../../shared/agent-status/presentation/agent-turn-unread'
 // A bot's chats as a read shows them: its base's chats with live status, tabs, read state and seen
 // marks laid over them, read fresh on every read.
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
@@ -14,6 +15,7 @@ export function overlayBotChats(
   live: {
     rowByPaneKey: ReadonlyMap<string, AgentStatusIpcPayload>
     readVerdicts: Readonly<Record<string, AgentListVerdict>> | undefined
+    readMarks?: Readonly<Record<string, number>> | null
     /** Each chat's tab title, by chat. */
     tabTitles: ReadonlyMap<string, string>
     tabbed: ReadonlySet<string>
@@ -34,7 +36,9 @@ export function overlayBotChats(
         ...(chat.liveSessionId ? { liveSessionId: chat.liveSessionId } : {}),
         lastActiveAt: chat.lastActiveAt,
         // The desktop window's read verdict, so the phone shows what it shows; a desktop re-reads against its own acks.
-        unread: chatReadUnread(live.readVerdicts?.[chat.paneKey]),
+        unread: live.readMarks
+          ? status?.state === 'done' && isAgentTurnUnread(status, live.readMarks[chat.paneKey])
+          : chatReadUnread(live.readVerdicts?.[chat.paneKey]),
         ...(status?.state === 'done' && status.stateStartedAt
           ? { turnDone: { paneKey: chat.paneKey, at: status.stateStartedAt } }
           : {}),

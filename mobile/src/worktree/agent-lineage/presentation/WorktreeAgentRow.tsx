@@ -2,15 +2,14 @@ import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/prese
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
-import { Bell } from 'lucide-react-native'
-import { listedAgentVerdict } from '../../../agents/agent-list-rows'
+import { unreadTone } from '../../../../../src/shared/agent-status/presentation/unread-tone'
+import { isAgentUnread } from '../../../agents/agent-list-rows'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { Pressable, Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { withoutNativeChatVisualDirectiveLines } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { spacing, pressedStyle } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
-import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import {
   agentDisplayForkedLead,
   agentDisplayLabel,
@@ -50,10 +49,11 @@ function WorktreeAgentRowComponent({
   onLongPress,
   trailing
 }: Props) {
-  const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
+  const unread = !childRow && isAgentUnread(agent)
+  const tone = unread ? unreadTone(dotState) : null
   // Visuals render only in transcript; row keeps surrounding prose and treats visual-only reply as empty.
   const reply = agent.lastAssistantMessage
   const label = agentDisplayLabel(
@@ -82,8 +82,9 @@ function WorktreeAgentRowComponent({
         <MobileAgentIcon agentId={agent.agentType} size={13} />
       ) : null}
       <Text
-        style={[styles.label, unvisited && styles.labelUnvisited]}
+        style={[styles.label, (unvisited || unread) && styles.labelUnvisited, tone && styles[tone]]}
         numberOfLines={1}
+        accessibilityHint={unread ? t('agents.list.unread', 'Unread') : undefined}
         accessibilityLabel={
           !childText && forkedLead
             ? `${mobileForkAccessibleName(forkedLead.name, t)}${forkedLead.rest}`
@@ -104,14 +105,6 @@ function WorktreeAgentRowComponent({
           label
         )}
       </Text>
-      {!childRow && listedAgentVerdict(agent)?.unread ? (
-        <Bell
-          size={12}
-          color={colors.statusAmber}
-          fill={colors.statusAmber}
-          accessibilityLabel={t('agents.list.unread', 'Unread')}
-        />
-      ) : null}
       {trailing}
       <Text style={styles.time}>{ts}</Text>
     </View>
@@ -153,6 +146,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     color: colors.textPrimary,
     fontWeight: '600'
   },
+  needs: { color: colors.agentQuestionText },
+  failed: { color: colors.statusRed },
+  done: { color: colors.unreadText },
   time: {
     fontSize: 10,
     color: colors.textMuted

@@ -106,7 +106,17 @@ export function WorktreeAgentList({
     )
   const descendantItemsOf = (node: AgentRowNode): ChildItem[] => withDescendants(childItemsOf(node))
   const hidesUnread = (hidden: readonly ChildItem[]): boolean =>
-    hidesUnreadAgent(hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])))
+    hidesUnreadAgent(
+      hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])),
+      now
+    )
+  const isSummaryUnread = (agent: RuntimeWorktreeAgentRow): boolean => {
+    const node = roots.find((root) => root.row.paneKey === agent.paneKey)
+    const nested = node
+      ? descendantItemsOf(node).flatMap((item) => (item.kind === 'agent' ? [item.node.row] : []))
+      : []
+    return hidesUnreadAgent([agent, ...nested], now)
+  }
 
   const renderNode = (node: AgentRowNode): ReactNode => {
     const parentKey = node.row.paneKey
@@ -167,7 +177,7 @@ export function WorktreeAgentList({
         <WorktreeAgentSummary
           agents={summaryAgents}
           expanded={expanded}
-          unread={hidesUnreadAgent(agents)}
+          isUnread={isSummaryUnread}
           now={now}
           onToggle={() => setExpanded((value) => !value)}
         />

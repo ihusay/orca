@@ -262,9 +262,7 @@ export function BotChatTreeGroup({
         <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
           <button
             type="button"
-            aria-label={[label, chat.unread ? t('bots.chats.unread', 'Unread') : null]
-              .filter(Boolean)
-              .join(' · ')}
+            aria-label={label}
             className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={pressRow}
             // A held key repeats its click; it must not open the chat again and again.

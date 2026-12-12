@@ -1,6 +1,7 @@
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
-import { listedAgentVerdict } from '../../agents/agent-list-rows'
-import type { AgentDotState } from './agent-row-display'
+import { unreadTone } from '../../../../src/shared/agent-status/presentation/unread-tone'
+import { isAgentUnread } from '../../agents/agent-list-rows'
+import { agentDotState, type AgentDotState } from './agent-row-display'
 
 // Mirrors desktop worktree-card-idle-child-agents: a lone idle child costs the same row as its group.
 const MIN_IDLE_CHILDREN_TO_GROUP = 2
@@ -36,9 +37,9 @@ export function collapsedChildrenSignalState(
   return SIGNAL_STATE_ORDER.find((state) => children.some((child) => child.dotState === state))
 }
 
-/** Every collapsed level (summary, child toggle, idle group) rings when an agent it hides is unread on the desktop. */
-export function hidesUnreadAgent(hidden: readonly RuntimeWorktreeAgentRow[]): boolean {
-  return hidden.some((row) => listedAgentVerdict(row)?.unread === true)
+/** Every collapsed level (summary, child toggle, idle group) shows blue when it hides a finished, unread agent. */
+export function hidesUnreadAgent(hidden: readonly RuntimeWorktreeAgentRow[], now: number): boolean {
+  return hidden.some((row) => isAgentUnread(row) && unreadTone(agentDotState(row, now)) === 'done')
 }
 
 // Lists remount as the workspace list scrolls; keep disclosures for the session, bounded like desktop's cache.

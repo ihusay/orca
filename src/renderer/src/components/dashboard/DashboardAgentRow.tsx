@@ -1,5 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { cn } from '@/lib/class-names'
+import { UNREAD_TITLE_CLASS } from '@/lib/unread-title-class'
+import { unreadTone } from '../../../../shared/agent-status/presentation/unread-tone'
 import {
   opensClaudeParentConversation,
   viewClaudeAgentFromRow
@@ -214,6 +216,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
     isUnvisited && dotState === 'done'
       ? t('workspace.activity.unreadLabel', '{{status}} · Unread', { status: dotStatusLabel })
       : dotStatusLabel
+  const tone = isUnvisited ? unreadTone(dotState, Boolean(presentation.attention)) : null
   // Unverifiable rows expose elapsed silence in their timestamp slot; do not hide their only content in a tooltip.
   const noUpdateLabel = dotState === 'unverifiable' ? rowNoUpdateLabel(agent, now, t) : null
 
@@ -248,7 +251,8 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
         isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
         // Why: the selected-row fill washes out muted text — keep it readable.
-        highlighted && !isUnvisited && 'text-foreground/90'
+        highlighted && !isUnvisited && 'text-foreground/90',
+        tone && UNREAD_TITLE_CLASS[tone]
       )}
       title={displayLabel}
     >

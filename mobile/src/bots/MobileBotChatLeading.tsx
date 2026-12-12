@@ -16,18 +16,22 @@ import type { BotChatTreeChat } from '../../../src/shared/bots/bot-chat-tree'
 import type { SuggestionSource } from '../../../src/shared/bots/bot-look-around'
 import { MobileConnectorSourceIcon, SOURCE_ICON_VIEW_BOX } from './MobileConnectorSourceIcon'
 
-type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live'>
+type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live'> &
+  Partial<Pick<BotChatTreeChat, 'unread'>>
 
 /** The chat's icon always, its state on the icon's corner (as the desktop sidebar's badge). */
 export function ChatBadgedIcon({ chat }: { chat: LeadingChat }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  const unread = chat.unread === true && chat.live !== 'needs-you'
   const badgeSize = chat.live === 'needs-you' ? AGENT_STATE_DOT_SIZE : WORKING_BADGE_SIZE
   const size = isSource(chat.origin) ? SOURCE_SIZE : LUCIDE_SIZE
   return (
     <View style={{ width: size, height: size }}>
-      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' ? undefined : badgeSize} />
-      {chat.live === 'replying' ? (
+      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' && !unread ? undefined : badgeSize} />
+      {unread ? (
+        <View style={styles.badgeUnread} />
+      ) : chat.live === 'replying' ? (
         <WorkingRing color={colors.agentWorking} style={styles.badgeRing} />
       ) : chat.live === 'needs-you' ? (
         <View style={badgePosition}>
@@ -139,7 +143,14 @@ export function useMobileBotChatLabel(chat: LeadingChat, title: string): string 
   return [title, kind === title ? null : kind, state].filter(Boolean).join(', ')
 }
 
-const stylesSheet = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
+  badgeUnread: {
+    ...badgePosition,
+    width: WORKING_BADGE_SIZE,
+    height: WORKING_BADGE_SIZE,
+    borderRadius: radii.pill,
+    backgroundColor: colors.unreadDot
+  },
   badgeRing: {
     ...badgePosition,
     width: WORKING_BADGE_SIZE,

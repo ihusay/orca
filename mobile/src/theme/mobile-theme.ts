@@ -66,6 +66,8 @@ const darkColors = {
   onCreateActionFill: '#ffffff',
 
   accentBlue: '#3276f2',
+  unreadDot: '#51a2ff',
+  unreadText: '#8ec5ff',
   // White text preserves contrast on saturated accent fills.
   onAccent: '#ffffff',
 
@@ -173,6 +175,8 @@ const lightColors: MobilePalette = {
   onCreateActionFill: '#ffffff',
 
   accentBlue: '#225be3',
+  unreadDot: '#2b7fff',
+  unreadText: '#1447e6',
   onAccent: '#ffffff',
 
   statusGreen: '#147638',
