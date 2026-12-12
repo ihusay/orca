@@ -16,6 +16,7 @@ import { getRepoHostIdentity } from '../../../../../shared/repository/repo-host-
 import { getPaletteWorktreeExecutionHostId } from '@/lib/workspace/search/palette-repo-resolution'
 import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
 import { getSettingsFocusedExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 
@@ -96,11 +97,20 @@ export function useWorktreeJumpPaletteFilter({
       }),
     [workspaces, defaultHostId, hostOptions, projectHostSetups, groupingSettings, projects, repos]
   )
+  const localHidden = isLocalRuntimeDisabled(settings)
+  // Keep user-visible filter chips empty when Jump opens, while still excluding hidden local hosts.
+  const scopeFilter = useMemo(
+    () =>
+      localHidden && filter.hostIds.length === 0 && hostOptions.length > 0
+        ? { ...filter, hostIds: hostOptions.map((option) => option.id) }
+        : filter,
+    [filter, hostOptions, localHidden]
+  )
   const filterActive = isPaletteFilterActive(filter)
   const hostFilterActive = filter.hostIds.length > 0
   const filterPredicate = useMemo(
-    () => buildPaletteFilterPredicate(filter, filterModel),
-    [filter, filterModel]
+    () => buildPaletteFilterPredicate(scopeFilter, filterModel),
+    [scopeFilter, filterModel]
   )
   const settingsFilterIndex = useMemo(
     () => buildPaletteSettingsFilterIndex({ repos, projectHostSetups, defaultHostId }),
@@ -109,7 +119,7 @@ export function useWorktreeJumpPaletteFilter({
   // Why a joined key: host options rebuild on every workspace activity stamp, which must not
   // re-filter and re-rank Settings. Host ids hold no line breaks.
   const settingsHostIdsKey = expandPaletteFilterHostIds(
-    filter.hostIds,
+    scopeFilter.hostIds,
     filterModel.equivalentHostIdsById
   ).join('\n')
   const matchesProjectSettingsRepoId = useMemo(

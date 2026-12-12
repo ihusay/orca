@@ -4,7 +4,7 @@ export type HostedEntry =
   | { kind: 'bot'; bot: { hostId: ExecutionHostId } }
   | { kind: 'group'; group: { hostId: ExecutionHostId } }
 
-function entryHostId(entry: HostedEntry): ExecutionHostId {
+export function entryHostId(entry: HostedEntry): ExecutionHostId {
   return entry.kind === 'bot' ? entry.bot.hostId : entry.group.hostId
 }
 

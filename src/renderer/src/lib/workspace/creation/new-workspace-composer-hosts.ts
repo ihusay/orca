@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import {
@@ -22,6 +23,7 @@ export function buildComposerHosts(
   return buildExecutionHostRegistry({
     repos: state.repos,
     settings: state.settings,
+    includeLocal: !isLocalRuntimeDisabled(state.settings),
     hostSource: 'configured-only',
     sshTargetLabels: state.sshTargetLabels,
     sshConnectionStates: state.sshConnectionStates,

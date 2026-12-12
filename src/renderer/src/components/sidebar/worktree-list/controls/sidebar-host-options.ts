@@ -1,9 +1,12 @@
 import { shallow } from '@/store/shallow'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import { isLocalRuntimeDisabled } from '../../../../../../shared/execution-host/local-runtime-setting'
+import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceHostScope } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
+  getLocalExecutionHostLabel,
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId,
   type ExecutionHostId
@@ -79,12 +82,23 @@ export type SidebarHostScopeOption = {
   vmState?: ExecutionHostVmState
 }
 
+export function sidebarFeedHostSettings(settings: GlobalSettings | null) {
+  return {
+    hostLabelOverrides: getHostDisplayLabelOverrides(settings),
+    localHostLabel: getLocalExecutionHostLabel(),
+    localHostHidden: isLocalRuntimeDisabled(settings)
+  }
+}
+
 export function buildSidebarHostOptions(
   args: {
     repos: readonly Pick<Repo, 'connectionId' | 'executionHostId'>[]
     sshTargetLabels: ReadonlyMap<string, string>
     sshConnectionStates?: ReadonlyMap<string, SshConnectionState>
-    settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
+    settings:
+      | Pick<GlobalSettings, 'activeRuntimeEnvironmentId' | 'localRuntimeDisabled'>
+      | null
+      | undefined
     // Reuse live server status for compatibility and health without re-probing.
     runtimeStatusByEnvironmentId?: ReadonlyMap<string, RuntimeEnvironmentStatus>
     runtimeEnvironments?: readonly Pick<
@@ -127,6 +141,7 @@ export function buildSidebarHostOptions(
   return buildExecutionHostRegistry({
     repos: args.repos,
     settings: args.settings,
+    includeLocal: !isLocalRuntimeDisabled(args.settings),
     sshTargetLabels: args.sshTargetLabels,
     sshConnectionStates: args.sshConnectionStates,
     runtimeEnvironments: args.runtimeEnvironments,

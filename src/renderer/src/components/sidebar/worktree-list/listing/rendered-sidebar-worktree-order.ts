@@ -1,3 +1,4 @@
+import { selectVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo,
@@ -98,9 +99,10 @@ export function computeRenderedSidebarRows(
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(state.settings)
   const projection = getProjectHostSetupProjectionFromState(state)
+  const visibleWorkspaceHostIds = selectVisibleWorkspaceHostIds(state)
   const visibleHostIdSet = projectWindowScope
     ? null
-    : getVisibleSidebarHostIdSet(state.visibleWorkspaceHostIds, state.workspaceHostScope)
+    : getVisibleSidebarHostIdSet(visibleWorkspaceHostIds, state.workspaceHostScope)
   const allProjectGroups = state.projectGroups ?? []
   const effectiveRepos = projectWindowScope
     ? filterReposForProjectWindow(state.repos, projectWindowScope)
@@ -276,7 +278,7 @@ export function computeRenderedSidebarRows(
         },
         {
           workspaceHostScope: state.workspaceHostScope,
-          visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+          visibleWorkspaceHostIds,
           defaultHostId,
           localHostLabel: getLocalExecutionHostLabel()
         },

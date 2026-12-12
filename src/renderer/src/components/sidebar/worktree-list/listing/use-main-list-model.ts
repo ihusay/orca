@@ -25,11 +25,7 @@ import {
   subscribeHiddenVmCheckouts,
   withoutHiddenVmCheckouts
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import {
-  getLocalExecutionHostLabel,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { EMPTY_SIDEBAR_FEED_DOMAINS } from '../../../../../../shared/sidebar-feed-client/sidebar-feed-snapshot'
 import {
   planSidebarFeedRows,
@@ -42,6 +38,7 @@ import {
 } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/hosts/host-section-order'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
+import { sidebarFeedHostSettings } from '../controls/sidebar-host-options'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
 import { selectPendingWorktreeCreationKeys as creationKeys } from './pending-worktree-creation-keys'
@@ -118,9 +115,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       workspaceStatuses: args.workspaceStatuses,
       pinnedDisplayPolicy: args.pinnedDisplayPolicy,
       defaultHostId,
-      hostLabelOverrides: getHostDisplayLabelOverrides(settings),
-      localHostLabel: getLocalExecutionHostLabel(),
-      workspaceHostOrder
+      workspaceHostOrder,
+      ...sidebarFeedHostSettings(settings)
     }),
     [
       groupBy,
