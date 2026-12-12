@@ -22,6 +22,7 @@ import {
   type WebSettingsApi
 } from './web-preferences-store'
 
+import { hostAgentDefaultSurface } from './web-native-chat-settings'
 import {
   requireActiveEnvironmentOrNull,
   resolveEnvironment,
@@ -111,6 +112,10 @@ export function createWebSettingsApi(): Pick<Partial<PreloadApi>, 'agentAwake'> 
         Object.assign(sanitizedUpdates, legacyMatchTerminalSidebarWrite(stored, sanitizedUpdates))
         const localUpdates = { ...sanitizedUpdates }
         delete localUpdates.nativeChatAutoContinueAfterUsageLimit
+        if (runtimeEnvironment && hostAgentDefaultSurface() !== undefined) {
+          // The serving host owns it; a browser copy would only drift from what agents launch as.
+          delete localUpdates.agentDefaultSurface
+        }
         if (runtimeEnvironment) {
           delete localUpdates.worktreeVisibilityDefaults
         }

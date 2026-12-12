@@ -11,6 +11,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { trackAgentDefaultSurfaceChanged } from '../../../feature-tips/feature-tip-telemetry'
 import {
   ChatSurfacePreview,
@@ -213,10 +214,15 @@ export function AgentDefaultSurfaceSection({
         title={title}
         description={
           !onServer
-            ? t(
-                'settings.agents.defaultSurfaceDescription',
-                'The default for agents on this computer.'
-              )
+            ? isWebClientLocation()
+              ? t(
+                  'settings.agents.defaultSurfaceWebDescription',
+                  'The default for new agents on this server, whether you open them here or the server starts them (CLI, bots, workers).'
+                )
+              : t(
+                  'settings.agents.defaultSurfaceDescription',
+                  'The default for agents on this computer.'
+                )
             : hostSurface.setting.state === 'unsupported'
               ? getHostSettingUnsupportedNote(hostLabel, t)
               : t(

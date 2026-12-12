@@ -277,10 +277,7 @@ export async function syncRuntimeBackedSettings(
         }
         return settleRuntimeSettings(runtimeSettings)
       } catch (error) {
-        if (
-          visibilityDefaults ||
-          typeof runtimeUpdates.nativeChatAutoContinueAfterUsageLimit === 'boolean'
-        ) {
+        if (visibilityDefaults || chatSettings.mustReachHost(runtimeUpdates)) {
           throw error
         }
         // Why: unpaired/offline web clients still need local settings persistence.
