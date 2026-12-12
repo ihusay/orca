@@ -7,6 +7,7 @@ import { isAgentChatPermissionMode } from '../../../../../shared/agent-launch/pe
 import { normalizeNativeChatAppearanceSettings } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import {
   normalizeAgentDefaultSurface,
+  normalizeAgentDefaultSurfaceDefault,
   carriedChatUiLaunchSettings
 } from '../../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeAutoRenameBranchFromWorkDefaultOn } from '../../../../../shared/source-control/ai/settings/auto-rename-branch-from-work-settings'
@@ -40,6 +41,7 @@ export function migrateStoredWebSettings(
   return {
     ...current,
     ...carryChatUiChoices(stored),
+    ...normalizeAgentDefaultSurfaceDefault(stored),
     ...migrateBrowserSavedAgentPermission(stored),
     ...normalizeAutoRenameBranchFromWorkDefaultOn(stored),
     ...normalizeTerminalCursorStyleDefault(stored),

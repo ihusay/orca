@@ -14,7 +14,22 @@ export type NativeChatProviderSettings = Pick<
 >
 
 export function normalizeAgentDefaultSurface(value: unknown): AgentDefaultSurface {
-  return value === 'chat' ? 'chat' : 'terminal'
+  return value === 'terminal' ? 'terminal' : 'chat'
+}
+
+/** Moves a saved Terminal default to Chat once; later choices stick. */
+export function normalizeAgentDefaultSurfaceDefault(
+  settings:
+    | Partial<Pick<GlobalSettings, 'agentDefaultSurface' | 'agentDefaultSurfaceDefaultedToChat'>>
+    | undefined
+): Pick<GlobalSettings, 'agentDefaultSurface' | 'agentDefaultSurfaceDefaultedToChat'> {
+  return {
+    agentDefaultSurface:
+      settings?.agentDefaultSurfaceDefaultedToChat === true
+        ? normalizeAgentDefaultSurface(settings.agentDefaultSurface)
+        : 'chat',
+    agentDefaultSurfaceDefaultedToChat: true
+  }
 }
 
 export function normalizeNativeChatProviderChoices(value: unknown): NativeChatProviderChoices {
