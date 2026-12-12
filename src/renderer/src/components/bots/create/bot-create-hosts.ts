@@ -1,4 +1,5 @@
 // The computers New bot can make a bot on, why the others can't yet, and whose Orca account each runs under.
+import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -56,6 +57,8 @@ type BotCreateHostsInput = Pick<AppState, 'runtimeEnvironments' | 'sshTargetLabe
   waking?: ReadonlySet<string>
   runtimeStatusByEnvironmentId: RuntimeStatuses
   settings?: Pick<NonNullable<AppState['settings']>, 'hostSettingOverrides'> | null
+  /** False when the user turned this computer off as a host. */
+  includeLocal?: boolean
   t?: Translate
 }
 
@@ -110,7 +113,7 @@ function botCreateHosts(input: BotCreateHostsInput): BotCreateHost[] {
       label: host.label,
       blocked: 'needs-server'
     }))
-  if (input.webServerId) {
+  if (input.webServerId || input.includeLocal === false) {
     return [...runtimes, ...sshOnly]
   }
   return [
@@ -200,6 +203,7 @@ export function useBotCreateHost(
   const sshTargetLabels = useAppStoreKey('sshTargetLabels')
   const wslHostStatuses = useAppStoreKey('wslHostStatuses')
   const settings = useAppStoreKey('settings', (settings) => settings?.hostSettingOverrides)
+  const localHidden = useAppStoreKey('settings', isLocalRuntimeDisabled)
   const ownEmail = useAppStoreKey('orcaProfileAuthStatus', (orcaProfileAuthStatus) =>
     orcaProfileAuthStatus?.state === 'connected' ? orcaProfileAuthStatus.cloud?.email : undefined
   )
@@ -216,6 +220,7 @@ export function useBotCreateHost(
       waking,
       webServerId: getPairedWebClientEnvironmentId({ runtimeEnvironments }),
       settings: { hostSettingOverrides: settings },
+      includeLocal: !localHidden,
       t
     })
     const allowed = onlyKey?.split('\n')
@@ -234,6 +239,7 @@ export function useBotCreateHost(
     wslHostStatuses,
     waking,
     settings,
+    localHidden,
     onlyKey,
     t
   ])

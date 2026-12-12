@@ -1,5 +1,6 @@
 import { unfoldBotFolder } from '../folders/bot-folder-storage'
 import { hydrateBotPins, isBotPin } from './ordering/bot-pins'
+import { isExecutionHostShown } from '#shared/execution-host/local-runtime-setting'
 import { useAppStore } from '@/store'
 import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import { selectSidebarShowingAgents } from '@/lib/activity-center-enabled'
@@ -166,6 +167,7 @@ export function canRevealBotSidebarEntry(entry: RevealableEntry, sidebarKey: str
       entry.homeWorkspaceKey !== undefined &&
       getWorkspaceMarkerWindowKey(entry.homeWorkspaceKey, entry.hostId) !== null
     ) &&
+    isExecutionHostShown(state.settings, entry.hostId) &&
     botSidebarHostShown(entry.hostId, state.botsVisibleHostIds, isSharedBotHost) &&
     !sidebarSearchHasQuery
   )
