@@ -123,6 +123,12 @@ it('names the stopped distro for a worktree it hides, but not for a link that le
       }
     )
 
-  await expect(open(link)).rejects.toThrow('Access denied: path resolves outside')
+  const dangling = join(allowed, 'one', 'dangling')
+  symlinkSync(join(root, 'missing'), dangling, 'junction')
+
+  // ihusay fork follows existing symlinks inside a project/folder workspace; dangling links stay refused
+  // and neither blames the stopped distro.
+  await expect(open(link)).resolves.toBe(outside)
+  await expect(open(dangling)).rejects.toThrow('Access denied: path resolves outside')
   await expect(open(hidden)).rejects.toThrow("WSL distro 'Ubuntu' is not running")
 })
