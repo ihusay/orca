@@ -1,0 +1,153 @@
+name: Build Windows Installer (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: Target Windows architecture
+        required: true
+        type: choice
+        default: x64
+        options:
+          - x64
+          - arm64
+      create_release:
+        description: Also publish a GitHub Release with the installer attached
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: Optional tag when create_release is true (defaults to win-<arch>-<short-sha>-<run_number>)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-win-manual-${{ github.ref }}-${{ inputs.arch }}
+  cancel-in-progress: false
+
+jobs:
+  build-win:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+      TrackFileAccess: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Resolve electron-builder cache key
+        id: eb-versions
+        shell: bash
+        run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
+
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: electron-builder-win-${{ steps.eb-versions.outputs.versions }}
+          restore-keys: |
+            electron-builder-win-
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build application assets and Windows native helpers
+        shell: bash
+        run: pnpm run build:release
+
+      - name: Prepare Electron native runtime
+        shell: bash
+        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+
+      - name: Package Windows installer (${{ inputs.arch }})
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 30
+          max_attempts: 2
+          retry_wait_seconds: 30
+          command: >-
+            ${{ inputs.arch == 'arm64'
+              && 'node config/scripts/build-windows-arm64.mjs'
+              || 'pnpm exec electron-builder --config config/electron-builder.config.cjs --win --x64 --publish never' }}
+        env:
+          ORCA_BUILD_COMMIT: ${{ github.sha }}
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+
+      - name: Verify installer output
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la dist/
+          shopt -s nullglob
+          installers=(dist/*.exe)
+          if (( ${#installers[@]} == 0 )); then
+            echo "::error::No Windows installer (.exe) was produced in dist/"
+            exit 1
+          fi
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-windows-${{ inputs.arch }}-${{ github.run_number }}
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          overwrite: true
+
+      - name: Create GitHub Release (optional)
+        if: ${{ inputs.create_release }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_ARCH: ${{ inputs.arch }}
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA:0:7}"
+          tag="${INPUT_TAG:-win-${INPUT_ARCH}-${short_sha}-${GITHUB_RUN_NUMBER}}"
+          shopt -s nullglob
+          files=(dist/*.exe dist/*.exe.blockmap dist/latest*.yml)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" \
+              --prerelease \
+              --title "Orca Windows (${INPUT_ARCH}) ${short_sha}" \
+              --notes "Built from \`${GITHUB_SHA}\` via workflow run #${GITHUB_RUN_NUMBER}."
+          fi
