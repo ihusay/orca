@@ -23,6 +23,7 @@ import {
   isPathAllowedByCanonicalRegisteredRoot,
   isRegisteredWorktreePath
 } from '../../workspaces/authorized-roots/registered-worktree-roots-cache'
+import { mayFollowProjectSymlink } from './project-symlink-escape'
 
 export const PATH_ACCESS_DENIED_MESSAGE = `${PATH_OUTSIDE_ALLOWED_DIRECTORIES}. If this blocks a legitimate workflow, please file a GitHub issue.`
 /** Lazily share allowed roots across every check in one authorization. */
@@ -32,16 +33,20 @@ type AllowedRootsSnapshot = {
   getCanonicalizable: () => Promise<readonly string[]>
   /** Matched as spelled only: the Unicode-identity fallback would stat through a swapped root link. */
   exactRoots: readonly string[]
+  /** The store's project roots alone, without one caller's extra or exact roots. */
+  getProjectRoots: () => Promise<readonly string[]>
 }
 
 function createAllowedRootsSnapshot(
   store: RuntimeStore,
   { extraRoots = [], exactRoots = [], refresh }: ResolveAuthorizedPathOptions
 ): AllowedRootsSnapshot {
+  let projectRoots: Promise<readonly string[]> | undefined
   let roots: Promise<readonly string[]> | undefined
+  const getProjectRoots = () => (projectRoots ??= getAllowedRoots(store, refresh))
   const getCanonicalizable = () =>
-    (roots ??= getAllowedRoots(store, refresh).then((found) => [...found, ...extraRoots]))
-  return { getCanonicalizable, exactRoots, refresh }
+    (roots ??= getProjectRoots().then((found) => [...found, ...extraRoots]))
+  return { getCanonicalizable, exactRoots, refresh, getProjectRoots }
 }
 
 export async function isPathAllowed(
@@ -102,7 +107,8 @@ export async function resolveAuthorizedPath(
       !(await isPathAllowedIncludingRegisteredWorktrees(candidateTarget, store, {
         canonicalSourcePath: resolvedTarget,
         allowedRoots
-      }))
+      })) &&
+      !(await mayFollowProjectSymlink(resolvedTarget, candidateTarget, store, allowedRoots))
     ) {
       throw new Error(PATH_ACCESS_DENIED_MESSAGE)
     }
@@ -129,7 +135,8 @@ export async function resolveAuthorizedPath(
       !(await isPathAllowedIncludingRegisteredWorktrees(realTarget, store, {
         canonicalSourcePath: resolvedTarget,
         allowedRoots
-      }))
+      })) &&
+      !(await mayFollowProjectSymlink(resolvedTarget, realTarget, store, allowedRoots))
     ) {
       throw new Error(PATH_ACCESS_DENIED_MESSAGE)
     }
@@ -158,7 +165,8 @@ async function resolveAuthorizedMissingPath(
         !(await isPathAllowedIncludingRegisteredWorktrees(candidateTarget, store, {
           canonicalSourcePath: resolvedTarget,
           allowedRoots
-        }))
+        })) &&
+        !(await mayFollowProjectSymlink(resolvedTarget, candidateTarget, store, allowedRoots))
       ) {
         throw new Error(PATH_ACCESS_DENIED_MESSAGE)
       }
