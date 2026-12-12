@@ -3,9 +3,14 @@ import { hashKey, useQueryClient } from '@tanstack/react-query'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { hostConnectionEpoch } from '../../query/host-status-query'
 import type { ConnectionState } from '../../transport/connection/connection-state'
+import { AGENT_LAUNCH_SURFACE_RUNTIME_CAPABILITY } from '../../../../src/shared/agent-launch/contracts/agent-launch-runtime-capability'
+import { isChatOnlyAgent } from '../../../../src/shared/agent-launch/catalog/chat-only-agents'
+import { supportsMobileExistingAgentLaunch } from './mobile-existing-agent-launch'
+import { useHostQuery } from '../../query/host-query'
 import { hostQueryKey } from '../../query/host-query-key'
 import {
   detectedAgentsQuery,
+  installedAgentsQuery,
   refreshDetectedAgents,
   reloadNewTabSettings,
   useMobileAgentLaunchQueries,
@@ -127,17 +132,47 @@ export function useMobileNewTabAgentOptions(args: {
         : detection.isError || settings.isError
           ? 'error'
           : 'loading'
-  const listed = useMemo(
-    () =>
-      loadState === 'loaded' && detected?.kind === 'detected'
-        ? newTabAgentOptionsFrom(settings.data?.settings, detected.detectedAgents)
-        : NO_OPTIONS,
-    [detected, loadState, settings.data]
-  )
   // The host runs an agent as a chat only when its agents list has it.
   const structuredHost =
     args.hostCapabilities?.includes(STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY) === true
   const registered = useMobileRegisteredAgents(client, connected && structuredHost && open)
+  const chatAgents = useMemo(
+    () => registered && new Set(registered.map((row) => row.agent)),
+    [registered]
+  )
+  const canCheckInstalled =
+    structuredHost &&
+    args.hostCapabilities?.includes(AGENT_LAUNCH_SURFACE_RUNTIME_CAPABILITY) === true &&
+    supportsMobileExistingAgentLaunch(args.hostCapabilities) &&
+    detected?.kind === 'detected' &&
+    !target.exec.startsWith('ssh:') &&
+    !detected.repo?.connectionId
+  const installed = useHostQuery(
+    installedAgentsQuery,
+    { hostId, client },
+    target,
+    { detectedAt: detection.dataUpdatedAt },
+    { enabled: connected && open && canCheckInstalled }
+  )
+  const installedAgents = canCheckInstalled && !installed.isError ? installed.data : undefined
+  const listed = useMemo(() => {
+    if (loadState !== 'loaded' || detected?.kind !== 'detected') {
+      return NO_OPTIONS
+    }
+    // Registration alone doesn't mean the chat program is installed (e.g. dsh without dsh-tui).
+    const cli = new Set(detected.detectedAgents)
+    const available = new Set(cli)
+    for (const agent of installedAgents ?? []) {
+      if (typeof agent === 'string' && chatAgents?.has(agent)) {
+        available.add(agent)
+      }
+    }
+    return newTabAgentOptionsFrom(settings.data?.settings, [...available]).map((option) =>
+      isChatOnlyAgent(option.agent) || !cli.has(option.agent)
+        ? { ...option, chatOnly: true, nativeChatDefault: true }
+        : option
+    )
+  }, [chatAgents, detected, installedAgents, loadState, settings.data])
   const picked = useSerializedStoredState<AgentLaunchSurface | null>(
     null,
     loadNewAgentSurface,
@@ -160,24 +195,29 @@ export function useMobileNewTabAgentOptions(args: {
     () =>
       structuredHost
         ? resolveNewTabAgentSurfaces({
-            agents: listed.map((option) => option.agent),
-            chatAgents: registered && new Set(registered.map((row) => row.agent)),
+            agents: listed.filter((option) => !option.chatOnly).map((option) => option.agent),
+            chatAgents,
             picked: picked.value,
             hostDefaults
           })
         : null,
-    [hostDefaults, listed, picked.value, registered, structuredHost]
+    [chatAgents, hostDefaults, listed, picked.value, structuredHost]
   )
   const options = useMemo(
     () =>
       surfaces
-        ? listed.map((option) => ({
-            ...option,
-            cliOnly: !surfaces.canChat(option.agent),
-            nativeChatDefault: surfaces.nativeChatDefaultFor(option.agent)
-          }))
+        ? listed.map((option) =>
+            option.chatOnly
+              ? option
+              : {
+                  ...option,
+                  cliOnly: !surfaces.canChat(option.agent),
+                  nativeChatDefault: surfaces.nativeChatDefaultFor(option.agent),
+                  terminalView: picked.value === 'terminal'
+                }
+          )
         : listed,
-    [listed, surfaces]
+    [listed, picked.value, surfaces]
   )
   const onSelect = useCallback(
     (surface: AgentLaunchSurface) => {
@@ -190,7 +230,8 @@ export function useMobileNewTabAgentOptions(args: {
     () => (surfaces ? { selected: surfaces.selected, onSelect } : null),
     [onSelect, surfaces]
   )
-  return { loadState, options, surfaceChoice }
+  const checkingEmptyList = loadState === 'loaded' && options.length === 0 && installed.isLoading
+  return { loadState: checkingEmptyList ? 'loading' : loadState, options, surfaceChoice }
 }
 
 /** Absent on hosts older than the field, which keep deciding each launch themselves. */

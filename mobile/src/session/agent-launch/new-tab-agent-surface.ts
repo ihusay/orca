@@ -3,7 +3,6 @@ import {
   type NativeChatDefaultSettings
 } from '../../../../src/shared/agent-launch/choices/structured-native-chat-launch-route'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
-import { isChatOnlyAgent } from '../../../../src/shared/agent-launch/catalog/chat-only-agents'
 import type { AgentLaunchSurface } from '../../../../src/shared/agent-launch/contracts/agent-launch-surface'
 
 export type NewTabAgentSurfaces = {
@@ -22,6 +21,7 @@ export type NewTabAgentSurfaces = {
  * host lists them. Older hosts publish no choice and keep deciding each launch themselves.
  */
 export function resolveNewTabAgentSurfaces(args: {
+  /** Only agents with a terminal launcher participate in the switch. */
   agents: readonly TuiAgent[]
   chatAgents: ReadonlySet<string> | undefined
   picked: AgentLaunchSurface | null
@@ -32,23 +32,20 @@ export function resolveNewTabAgentSurfaces(args: {
     return null
   }
   const canChat = (agent: TuiAgent) => chatAgents?.has(agent) ?? true
-  const listed = args.agents.filter(canChat)
-  if (listed.length === 0) {
+  const switchable = args.agents.filter(canChat)
+  if (switchable.length === 0) {
     return null
   }
   const startsAsChat = (agent: TuiAgent): boolean =>
-    isChatOnlyAgent(agent) ||
-    (canChat(agent) &&
-      (picked !== null ? picked === 'chat' : hostStartsAgentAsChat(hostDefaults, agent)))
-  const surfaces = new Set(listed.map((agent) => (startsAsChat(agent) ? 'chat' : 'terminal')))
+    canChat(agent) &&
+    (picked !== null ? picked === 'chat' : hostStartsAgentAsChat(hostDefaults, agent))
+  const surfaces = new Set(switchable.map((agent) => (startsAsChat(agent) ? 'chat' : 'terminal')))
   const [only] = surfaces
   return {
     selected: surfaces.size === 1 ? only : undefined,
     canChat,
     nativeChatDefaultFor: (agent) =>
-      picked !== null || hostDefaults === null || isChatOnlyAgent(agent)
-        ? startsAsChat(agent)
-        : undefined
+      picked !== null || hostDefaults === null ? startsAsChat(agent) : undefined
   }
 }
 

@@ -79,8 +79,6 @@ export function useMobileSessionTabApplication(scope: MobileSessionTerminalListM
     unsubscribeTerminal,
     lastKnownTerminalCountRef,
     clientRef,
-    creatingTerminalRef,
-    setCreating,
     setSplitTerminalHandles
   } = scope
   const { applySenderResult, ...senderSync } = useMobileSessionSenderSync(hostId, worktreeId)
@@ -203,15 +201,16 @@ export function useMobileSessionTabApplication(scope: MobileSessionTerminalListM
         clearPendingTerminalSelection(scopeRef.current, true)
         pendingBrowserFocusPageIdRef.current = null
       } else {
-        const pending = pendingSelectionRef.current
-        const launch = resolveLaunchedSelection(pending, nextTabs)
+        const launch = resolveLaunchedSelection(arrivedSelection, nextTabs)
         pendingSelectionRef.current = launch.selection
-        if (launch.landedTabId) {
+        if (launch.landedTabId && arrivedSelection?.kind === 'launched') {
+          const { nativeChatController } = scopeRef.current
+          if (launch.terminalView && nativeChatController.isTabChatView(launch.landedTabId)) {
+            nativeChatController.setTabView(launch.landedTabId, 'terminal')
+          }
           setPendingOpenTarget(scopeRef.current, launch.landedTabId)
-        }
-        if (launch.landedTabId && pending?.kind === 'launched') {
           // Release creation when its tab lands; prompt delivery can delay the reply by a minute.
-          releaseTerminalCreateLock({ creatingTerminalRef, setCreating }, pending.lock)
+          releaseTerminalCreateLock(scopeRef.current, arrivedSelection.lock)
         }
         if (launch.landedTabId && clientRef.current) {
           // Launches carry no navigation; persist the pick or this device stays on its old host tab.

@@ -12,6 +12,10 @@ export type MobileNewTabAgentOption = {
   label: string
   /** The host can't run this agent as a chat. */
   cliOnly?: boolean
+  /** This installation has no terminal launcher. */
+  chatOnly?: boolean
+  /** An explicit CLI pick overrides the device's default view for this tab. */
+  terminalView?: boolean
   /** Whether a tap asks for a chat; absent leaves it to the host. */
   nativeChatDefault?: boolean
 }
