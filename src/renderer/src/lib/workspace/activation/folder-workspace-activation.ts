@@ -1,5 +1,7 @@
 import { selectStartPageShown } from '@/store/slices/ui/start-page-state'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { refuseFolderActivation } from './hidden-local-host-guard'
+import { canInspectAgentActivationInventory } from './agent-activation-inventory'
 import { useAppStore } from '@/store/index'
 import { workspaceHasSleepingAgentSessions } from '@/lib/workspace/activation/worktree-agent-activation-gate'
 import { resumeSleepingAgentSessionsForWorktree } from '@/lib/agent-session/resume/resume-sleeping-agent-session'
@@ -31,11 +33,6 @@ import type {
   WorkspaceActivationOutcome
 } from '@/lib/workspace/activation/worktree-activation-outcome'
 
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
-
 export function activateAndRevealFolderWorkspaceWithOutcome(
   folderWorkspaceId: string,
   opts?: FolderWorkspaceActivationOptions
@@ -63,8 +60,9 @@ function activateAndRevealFolderWorkspaceInternal(
   const folderWorkspace = selectFolderWorkspaces(state).find(
     (workspace) => workspace === folderWorkspaceOwner
   )
-  if (!folderWorkspace) {
-    return { refused: { reason: 'workspace-missing', failureNotified: false } }
+  const refused = refuseFolderActivation(state, folderWorkspace, opts)
+  if (refused || !folderWorkspace) {
+    return refused ?? { refused: { reason: 'workspace-missing', failureNotified: false } }
   }
   const folderWorkspaceHostId =
     opts?.executionHostId ?? getFolderWorkspaceHostId(folderWorkspace, state.projectGroups)

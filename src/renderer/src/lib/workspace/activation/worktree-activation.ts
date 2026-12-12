@@ -1,7 +1,8 @@
-import { isWorktreeRetiredByRemoval } from '../../../../../shared/worktree/removal/removal-visibility'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { signalWorkspaceActivation } from './workspace-activation-signal'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../ownership/worktree-runtime-owner'
+import { refuseWorktreeActivation } from './hidden-local-host-guard'
+import { canInspectAgentActivationInventory } from './agent-activation-inventory'
 import { noteUserWorkspaceOpen } from './workspace-switch-user-act'
 import { selectStartPageShown } from '@/store/slices/ui/start-page-state'
 import { useAppStore } from '@/store/index'
@@ -42,11 +43,6 @@ import {
 } from '@/lib/workspace/activation/worktree-activation-outcome'
 
 export { activateAndRevealFolderWorkspaceWithOutcome }
-
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
 
 export function activateAndRevealWorktreeWithOutcome(
   worktreeId: string,
@@ -176,8 +172,9 @@ function activateAndRevealWorktreeInternal(
 ): WorkspaceActivationOutcome {
   const state = useAppStore.getState()
   const wt = state.getKnownWorktreeById(worktreeId, opts?.executionHostId)
-  if (!wt || isWorktreeRetiredByRemoval(wt)) {
-    return { refused: { reason: 'workspace-missing', failureNotified: false } }
+  const refused = refuseWorktreeActivation(state, worktreeId, wt, opts)
+  if (refused || !wt) {
+    return refused ?? { refused: { reason: 'workspace-missing', failureNotified: false } }
   }
   const pendingCreationId = findCreationCoveringWorktree(state, wt.id, opts)
   if (pendingCreationId) {
