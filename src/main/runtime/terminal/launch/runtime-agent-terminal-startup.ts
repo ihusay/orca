@@ -39,6 +39,7 @@ import {
 } from './qoder-terminal-command-resolution'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { assertTuiAgentLaunchEnabled } from '../../../agent-launch/disabled-agent-launch-refusal'
+import { assertNotChatOnlyTerminalAgent } from '../../../agent-launch/agent-launch-chat-only-refusal'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
 
 /** No launch command could be built for a requested `startupAgent`. */
@@ -101,12 +102,13 @@ export async function resolveAgentTerminalCreateOptions(
   if (shellRefusal) {
     throw shellRefusal
   }
+  // Also stops a chat launch that fell back to a terminal; a typed `doubao` command still runs.
+  assertNotChatOnlyTerminalAgent(opts.startupAgent ?? opts.launchAgent)
   if (opts.startupAgent) {
     // Missing plans must not fall through to a shell that never becomes ready; supplied commands/resume identities contradict fresh launch plans.
     if (callerSuppliedLaunch || opts.command || opts.resumeProviderSession) {
-      throw new Error(
-        `startupAgent ${opts.startupAgent} cannot combine with a caller-supplied launch.`
-      )
+      const agent = opts.startupAgent
+      throw new Error(`startupAgent ${agent} cannot combine with a caller-supplied launch.`)
     }
     if (!store) {
       throw new Error('runtime_unavailable')

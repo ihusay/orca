@@ -1,4 +1,5 @@
 import { DSH_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-dsh'
+import { DOUBAO_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-doubao'
 import {
   OPENCODE_LAUNCH_OPTION_CATALOG,
   OPENCODE2_LAUNCH_OPTION_CATALOG
@@ -111,5 +112,7 @@ export function getAgentSessionOptionLaunchCatalog(
           ? PI_LAUNCH_OPTION_CATALOG
           : agent === 'dsh'
             ? DSH_LAUNCH_OPTION_CATALOG
-            : getAgentSessionOptionCatalog(agent)
+            : agent === 'doubao'
+              ? DOUBAO_LAUNCH_OPTION_CATALOG
+              : getAgentSessionOptionCatalog(agent)
 }

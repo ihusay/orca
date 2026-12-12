@@ -202,7 +202,9 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<BuiltInAiVaultAgent, SessionScop
   devin: PARSE,
   kimi: PARSE,
   muse: PARSE,
-  jcode: PARSE
+  jcode: PARSE,
+  // Journal-only: the Orca journal supplies the cwd.
+  doubao: PARSE
 }
 
 /** Answer from scope sources alone, without the global recency pass (Workspace and Project). */

@@ -1,3 +1,4 @@
+import { ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 // What a chat's or probe's launch runs, and what resolving it reads.
 import { isAgentFullAccessBlocked } from '../../../shared/agent-launch/permissions/agent-full-access-policy'
 import type {
@@ -240,12 +241,18 @@ export function acpProcessEnvironment(launch: {
   // A shared tool process serves multiple chats, so per-chat scratch dirs travel per session, never in process env.
   const caseInsensitive = process.platform === 'win32'
   const scratchKeys = new Set([NATIVE_CHAT_SCRATCH_DIR_ENV, LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV])
+  const namesProvider = launch.spec.sharedToolProcess.namesProvider === true
   const isScratchKey = (key: string) => scratchKeys.has(caseInsensitive ? key.toUpperCase() : key)
   return {
-    env: Object.fromEntries(Object.entries(stripped.env).filter(([key]) => !isScratchKey(key))),
+    env: {
+      ...Object.fromEntries(Object.entries(stripped.env).filter(([key]) => !isScratchKey(key))),
+      ...(namesProvider ? { [ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV]: launch.spec.agent } : {})
+    },
     envToDelete: [
       ...new Set([
-        ...stripped.envToDelete,
+        ...stripped.envToDelete.filter(
+          (key) => !namesProvider || key !== ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV
+        ),
         NATIVE_CHAT_SCRATCH_DIR_ENV,
         LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV
       ])

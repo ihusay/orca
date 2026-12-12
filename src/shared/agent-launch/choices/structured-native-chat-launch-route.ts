@@ -9,6 +9,7 @@ import {
 } from '../../agent-session/capabilities/agent-session-runtime-capabilities'
 import { STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY } from '../../agent-session/capabilities/structured-agent-session-surface-capabilities'
 import type { AgentDefaultSurface } from '../../native-chat/settings/native-chat-appearance-settings'
+import { isChatOnlyAgent } from '../catalog/chat-only-agents'
 import type { WorkspaceLaunchKind } from '../contracts/workspace-launch-kind'
 
 /** Keyed by agent id so host-registered agents outside `TuiAgent` read the same preference. */
@@ -53,11 +54,14 @@ export type StructuredNativeChatSupportInput = {
   hostStructuredAgents?: readonly string[]
 }
 
-/** An explicit per-agent choice wins over the global default surface. */
+/** An explicit per-agent choice wins over the global default surface; chat-only agents have none. */
 export function nativeChatPreferenceFor(
   settings: NativeChatDefaultSettings | null | undefined,
   agent: string
 ): boolean {
+  if (isChatOnlyAgent(agent)) {
+    return true
+  }
   const override = settings?.nativeChatProviders?.[agent]
   return typeof override === 'boolean' ? override : settings?.agentDefaultSurface === 'chat'
 }
