@@ -25,6 +25,7 @@ export const AGENT_KIND_VALUES = [
   'prime-agent',
   'qoder',
   'qoder-cn',
+  'doubao',
   'gemini',
   'antigravity',
   'aider',

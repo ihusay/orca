@@ -21,6 +21,7 @@ const TUI_AGENT_KIND_BY_AGENT = {
   'prime-agent': 'prime-agent',
   qoder: 'qoder',
   'qoder-cn': 'qoder-cn',
+  doubao: 'doubao',
   gemini: 'gemini',
   antigravity: 'antigravity',
   aider: 'aider',

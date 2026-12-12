@@ -17,6 +17,7 @@ import { newTabAgentOptionsFrom } from './mobile-new-tab-agent-loader'
 import type { MobileNewTabAgentOption } from './mobile-new-tab-agent-options'
 import type { MobileNewTabAgentLoadState } from './mobile-agent-load-state'
 import type { AgentLaunchSurface } from '../../../../src/shared/agent-launch/contracts/agent-launch-surface'
+import { isChatOnlyAgent } from '../../../../src/shared/agent-launch/catalog/chat-only-agents'
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { useMobileRegisteredAgents } from '../native-chat/agent-session/use-mobile-registered-agent'
 import { useSerializedStoredState } from '../../storage/use-serialized-stored-state'
@@ -196,10 +197,17 @@ export function useMobileNewTabAgentOptions(args: {
     const ids = availableChatAgents
       ? [...detected.detectedAgents, ...availableChatAgents]
       : detected.detectedAgents
-    return newTabAgentOptionsFrom(settings.data?.settings, ids).map((option) =>
-      cli.has(option.agent) ? option : { ...option, chatOnly: true, nativeChatDefault: true }
+    const entries = newTabAgentOptionsFrom(settings.data?.settings, ids)
+    const visible =
+      args.allowChatOnly === false
+        ? entries.filter((option) => !isChatOnlyAgent(option.agent))
+        : entries
+    return visible.map((option) =>
+      !isChatOnlyAgent(option.agent) && cli.has(option.agent)
+        ? option
+        : { ...option, chatOnly: true, nativeChatDefault: true }
     )
-  }, [availableChatAgents, detected, loadState, settings.data])
+  }, [args.allowChatOnly, availableChatAgents, detected, loadState, settings.data])
   const registered = useMobileRegisteredAgents(client, connected && structuredHost && open)
   const picked = useSerializedStoredState<AgentLaunchSurface | null>(
     null,

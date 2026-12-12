@@ -1,3 +1,4 @@
+import { isChatOnlyAgent } from '../../agent-launch/catalog/chat-only-agents'
 import type { Automation } from '../automation-definition'
 import type { AutomationLaunchSetup, AutomationLaunchSetupPatch } from './automation-launch-types'
 import { AutomationLaunchSetupPatch as PatchSchema } from '../../rpc-contract/automations/automation-params'
@@ -69,6 +70,9 @@ export function applyAutomationLaunchSetupPatch<
   }
   if (patch?.surface !== undefined) {
     setup.surface = patch.surface
+  }
+  if (isChatOnlyAgent(agent)) {
+    setup.surface = 'chat'
   }
   const legacy =
     patch?.arguments?.kind === 'legacy-extras' ? patch.arguments.value : input.extraAgentArgs

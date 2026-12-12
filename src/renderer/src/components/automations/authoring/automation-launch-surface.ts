@@ -23,6 +23,7 @@ import {
   type ProspectiveWorkspace
 } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
 import { structuredAgentLaunchSupport } from '@/lib/agent-session/launch/routing/agent-launch-routing'
+import { isChatOnlyAgent } from '../../../../../shared/agent-launch/catalog/chat-only-agents'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import type { AutomationCreateDestinationResolution } from './automation-create-destination'
 
@@ -87,6 +88,9 @@ export function automationDraftSurface(
   settings: GlobalSettings | null,
   chatSupported: boolean | null
 ): 'chat' | 'terminal' {
+  if (isChatOnlyAgent(draft.agentId)) {
+    return 'chat'
+  }
   return (
     draft.surface ??
     (chatSupported !== false && nativeChatPreferenceFor(settings, draft.agentId)

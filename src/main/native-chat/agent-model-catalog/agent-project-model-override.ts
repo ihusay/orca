@@ -193,9 +193,10 @@ export function ancestry(cwd: string): string[] {
   }
 }
 
-// Grok, Antigravity and Hermes pick models from user-level config, not project model settings.
+// Grok, Antigravity and Hermes pick models from user-level config, not project model settings;
+// doubao takes a model only per launch or session.
 export function agentReadsProjectModelConfig(agent: string): boolean {
-  return agent !== 'grok' && agent !== 'antigravity' && agent !== 'hermes'
+  return agent !== 'grok' && agent !== 'antigravity' && agent !== 'hermes' && agent !== 'doubao'
 }
 
 export async function workspaceMayOverrideDefaultModel(input: {

@@ -17,6 +17,8 @@ import {
   type StructuredNativeChatBlocker
 } from '../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
+import { isChatOnlyAgent } from '../../shared/agent-launch/catalog/chat-only-agents'
+import { refuseTerminalForChatOnly } from './agent-launch-chat-only-refusal'
 import type { StructuredAgentCreateSupportReason } from '../../shared/agent-session/lifecycle/operations/structured-agent-create-support-reply'
 import type { WorkspaceLaunchKind } from '../../shared/agent-launch/contracts/workspace-launch-kind'
 import type { AgentLaunchSurface } from '../../shared/agent-launch/contracts/agent-launch-surface'
@@ -83,7 +85,13 @@ const HOST_SUPPORT_REASON: Record<StructuredAgentCreateSupportReason, AgentLaunc
   }
 
 /** Apply shared feasibility policy to facts available before resolving the workspace. */
-export function decideAgentLaunchMode(args: {
+export function decideAgentLaunchMode(
+  args: Parameters<typeof decideSurface>[0]
+): AgentLaunchModeReceipt {
+  return refuseTerminalForChatOnly(args.placement.agent, decideSurface(args))
+}
+
+function decideSurface(args: {
   placement: AgentLaunchModePlacement
   settings: AgentLaunchModeSettings | null | undefined
   terminalOnly?: boolean
@@ -286,7 +294,7 @@ function unavailableLaunchMode(
 ): AgentLaunchModeReceipt {
   if (preference === 'requested' && conclusive && context?.phase === 'before-effects') {
     throw new AgentLaunchSurfaceUnavailableError(
-      `${formatAgentTypeLabel(context.agent)} can't open as a chat here because ${detailOverride ?? DOWNGRADE_DETAIL[reason]}. Start it in a terminal instead.`,
+      `${formatAgentTypeLabel(context.agent)} can't open as a chat here because ${detailOverride ?? DOWNGRADE_DETAIL[reason]}.${isChatOnlyAgent(context.agent) ? '' : ' Start it in a terminal instead.'}`,
       reason
     )
   }
