@@ -5,6 +5,7 @@ import {
   toRuntimeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-setting-overrides'
+import { isLocalRuntimeDisabled } from '#shared/execution-host/local-runtime-setting'
 import { translateLocalExecutionHostLabel } from '../../../runtime/hosts/display/execution-host-label'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -43,6 +44,7 @@ export function SettingsHostScopePicker({
     (settings) => settings?.hostSettingOverrides
   )
   const renames = getHostDisplayLabelOverrides({ hostSettingOverrides })
+  const localHidden = useAppStoreKey('settings', isLocalRuntimeDisabled)
   const scopeEnvironmentId = runtimeTargetEnvironmentId(scope.target)
   const value = scopeEnvironmentId
     ? `${ENVIRONMENT_VALUE_PREFIX}${scopeEnvironmentId}`
@@ -53,11 +55,15 @@ export function SettingsHostScopePicker({
   )
   const localLabel = translateLocalExecutionHostLabel(getLocalExecutionHostLabel())
   const options: SettingsSearchableSelectOption[] = [
-    {
-      value: LOCAL_VALUE,
-      label: renames.get(LOCAL_EXECUTION_HOST_ID) ?? localLabel,
-      keywords: [localLabel]
-    },
+    ...(localHidden && value !== LOCAL_VALUE
+      ? []
+      : [
+          {
+            value: LOCAL_VALUE,
+            label: renames.get(LOCAL_EXECUTION_HOST_ID) ?? localLabel,
+            keywords: [localLabel]
+          }
+        ]),
     ...environments
       .filter((environment) => scope.available || environment.id !== scopeEnvironmentId)
       .map((environment) => ({
