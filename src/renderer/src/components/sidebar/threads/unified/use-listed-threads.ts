@@ -1,3 +1,4 @@
+import { useVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/use-visible-workspace-host-ids'
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import { useCallback, useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
@@ -260,7 +261,7 @@ export function useListedThreads(
   const { repos, repoMap, projectGroups, preview } = useSidebarProjectOrder()
   // The same project on two computers can be hidden on one of them.
   const repoOf = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
-  const hostIds = useAppStoreKey('visibleWorkspaceHostIds')
+  const hostIds = useVisibleWorkspaceHostIds()
   const savedRepoIds = useAppStoreKey('filterRepoIds')
   const filterRepoIds = useMemo(
     () =>

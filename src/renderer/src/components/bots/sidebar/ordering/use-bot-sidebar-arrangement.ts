@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
 import { useMemo, useState } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFieldsWhen, useAppStoreKey } from '@/store/use-app-store-keys'
@@ -52,7 +53,10 @@ import {
   withoutPoppedOutBots,
   withoutSharedBots
 } from '#shared/bots/sidebar/bot-sidebar-view'
-import { filterBotSidebarEntriesByHost } from '#shared/bots/sidebar/bot-sidebar-host-filter'
+import {
+  entryHostId,
+  filterBotSidebarEntriesByHost
+} from '#shared/bots/sidebar/bot-sidebar-host-filter'
 import {
   isSharedBotHost,
   useSharedBotHosts
@@ -60,7 +64,10 @@ import {
 import type { BotSidebarEntry } from '#shared/bots/sidebar/bot-sidebar-entries'
 import type { Bot } from '#shared/bot-types'
 import type { BotGroup } from '#shared/bots/groups/bot-group'
-import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
 
 export type BotHomeWorkerInput = { home: FolderWorkspace; bot: Bot | null }
 
@@ -247,6 +254,7 @@ export function useBotSidebarArrangement(
   const anyShared = useSharedBotHosts().length > 0
   const visibleHostIds = useAppStoreKey('botsVisibleHostIds')
   const canHide = !ignoreFilters && canHidePoppedOut()
+  const localHidden = useAppStoreKey('settings', isLocalRuntimeDisabled)
   // The Hosts filter picks among this account's own computers; a shared agent is never filtered by it.
   const isShared = (hostId: ExecutionHostId): boolean => anyShared && isSharedBotHost(hostId)
   const effectiveView = ignoreFilters
@@ -289,11 +297,16 @@ export function useBotSidebarArrangement(
       withoutSharedBots(
         filterBotSidebarEntriesByHost(
           // A pinned bot outlasts Hide paused. Only ids leave these copies.
-          entries.map((entry, index) =>
-            entry.kind === 'bot' && options?.pinned?.has(entry.id)
-              ? { ...entry, index, bot: { ...entry.bot, paused: false } }
-              : { ...entry, index }
-          ),
+          entries.flatMap((entry, index) => {
+            if (localHidden && entryHostId(entry) === LOCAL_EXECUTION_HOST_ID) {
+              return []
+            }
+            return [
+              entry.kind === 'bot' && options?.pinned?.has(entry.id)
+                ? { ...entry, index, bot: { ...entry.bot, paused: false } }
+                : { ...entry, index }
+            ]
+          }),
           effectiveVisibleHostIds,
           isShared
         ),

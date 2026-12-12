@@ -1,3 +1,4 @@
+import { useVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/use-visible-workspace-host-ids'
 import { useMemo, useState } from 'react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
@@ -72,7 +73,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
   )
   const alwaysShowDefaultBranchWorkspace = useAppStoreKey('alwaysShowDefaultBranchWorkspace')
   const workspaceHostScope = useAppStoreKey('workspaceHostScope')
-  const visibleWorkspaceHostIds = useAppStoreKey('visibleWorkspaceHostIds')
+  const visibleWorkspaceHostIds = useVisibleWorkspaceHostIds()
   const defaultHostId = useAppStoreKey('settings', (settings) =>
     getSettingsFocusedExecutionHostId(settings)
   )

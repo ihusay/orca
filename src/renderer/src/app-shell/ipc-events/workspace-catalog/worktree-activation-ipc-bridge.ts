@@ -1,6 +1,7 @@
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
-import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
+import { reportHiddenLocalRefusal } from '@/lib/workspace/activation/hidden-local-host-guard'
+import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import { showBrowserOpenFailure } from '@/lib/browser/workspace/workspace-browser-open-failure-toast'
 import * as tabReveal from '@/app-shell/window-ownership/window-ownership-tab-reveal'
 import { selectRevealedTabInWorktree } from '@/lib/workspace/ownership/select-revealed-tab'
@@ -33,13 +34,14 @@ export function registerWorktreeActivationIpcBridge(
       const reveal = (activated = true) =>
         tabReveal.finishWorktreeActivationReveal(folder, request, activated)
       if (parseWorkspaceKey(worktreeId)?.type === 'folder' || !repoId) {
-        const activated = activateAndRevealWorkspace(worktreeId, {
+        const outcome = activateAndRevealWorkspaceWithOutcome(worktreeId, {
           ...(executionHostId ? { executionHostId } : {}),
           ...(providesInitialSurface ? { providesInitialSurface } : {}),
           ...(keepFolds ? { keepFolds } : {}),
           fromOwnerRouting: true
         })
-        reveal(Boolean(activated))
+        reportHiddenLocalRefusal(outcome)
+        reveal(!('refused' in outcome))
         return
       }
       void worktreeRuntime

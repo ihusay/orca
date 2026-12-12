@@ -19,6 +19,7 @@ export type WorkspaceActivationOutcome =
         | { reason: 'workspace-missing'; failureNotified: false }
         | { reason: 'path-blocked'; failureNotified: true }
         | { reason: 'owned-by-other-window'; failureNotified: true }
+        | { reason: 'host-hidden'; failureNotified: boolean }
     }
 
 export type WorkspaceRevealOptions = WorktreeActivationSurfaceSelection & {

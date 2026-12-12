@@ -1,5 +1,6 @@
 // The computer New bot opens on: the owner's default host when it can take a bot right now (a WSL
 // owner's bot then runs the agent signed in there), else this computer. Opening never wakes a host.
+import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
 import { useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'
@@ -32,10 +33,15 @@ function botCreateDefaultHost(input: {
   windowsRuntimeDistro: string | null
   /** A paired web window's own computer is its one server, already the bots' home there. */
   pairedWeb: boolean
+  /** The user turned this computer off as a host: fall back to another computer instead. */
+  localHidden?: boolean
 }): BotCreateDefaultHost {
   if (input.pairedWeb) {
     const server = input.hosts.find((host) => host.own)
     return server ? { hostId: server.hostId, unavailable: null } : THIS_COMPUTER
+  }
+  if (input.localHidden) {
+    return otherComputerDefault(input.hosts, input.focusedHostId)
   }
   const distro = input.windowsRuntimeDistro
   const candidate =
@@ -51,6 +57,18 @@ function botCreateDefaultHost(input: {
   return candidate.blocked || candidate.sleeping || candidate.waking
     ? { ...THIS_COMPUTER, unavailable: candidate }
     : { hostId: candidate.hostId, unavailable: null }
+}
+
+/** The focused host when it can take a bot, else the first that can, else the first listed. */
+function otherComputerDefault(
+  hosts: readonly BotCreateHost[],
+  focusedHostId: ExecutionHostId
+): BotCreateDefaultHost {
+  const ready = (host: BotCreateHost): boolean => !host.blocked && !host.sleeping && !host.waking
+  const focused = hosts.find((host) => host.hostId === focusedHostId)
+  const pick =
+    (focused && ready(focused) ? focused : undefined) ?? hosts.find(ready) ?? focused ?? hosts[0]
+  return { hostId: pick?.hostId ?? LOCAL_EXECUTION_HOST_ID, unavailable: null }
 }
 
 /** {@link botCreateDefaultHost} from this window's settings, chosen once per open: a host that comes
@@ -73,7 +91,8 @@ export function useBotCreateDefaultHost(
       focusedHostId,
       isWindowsDesktopClient()
     ),
-    pairedWeb: isPairedWebClientWindow()
+    pairedWeb: isPairedWebClientWindow(),
+    localHidden: isLocalRuntimeDisabled(settings)
   })
   const [seed, setSeed] = useState<ExecutionHostId | null>(null)
   if (open && seed === null) {
