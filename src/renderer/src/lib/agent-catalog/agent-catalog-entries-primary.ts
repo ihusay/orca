@@ -113,6 +113,13 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://docs.qoder.cn/cli/overview'
     },
     {
+      id: 'doubao',
+      label: translate('auto.lib.agent.catalog.doubao_label', 'Doubao'),
+      cmd: 'doubao',
+      searchAliases: ['doubao', '豆包', 'bytedance'],
+      homepageUrl: 'https://www.doubao.com'
+    },
+    {
       id: 'zcode',
       label: translate('auto.lib.agent.catalog.zcode_label', 'ZCode'),
       cmd: 'zcode',

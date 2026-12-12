@@ -14,6 +14,7 @@ import {
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import type { RuntimeClient } from './client'
 import { resolveHermesActiveProfileHome } from '../../shared/hermes/hermes-active-profile-home'
+import { readDoubaoToolSession } from './doubao-session-tool-caller'
 import { RuntimeClientError } from './connection/types'
 
 const SESSION_ID_RE = new RegExp(`^${SHARED_TOOL_PROCESS_SESSION_ID_PATTERN}$`)
@@ -211,9 +212,14 @@ export async function adoptSessionToolCaller(
   env: NodeJS.ProcessEnv,
   trade: (token: string) => Promise<unknown>
 ): Promise<void> {
+  // A doubao tool's inherited token and provider belong to whoever started its service.
+  const doubao = await readDoubaoToolSession(env)
+  if (doubao) {
+    env[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV] = doubao.token
+  }
   let token = env[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV]?.trim()
-  let matched: Record<string, unknown> | undefined
-  const sharedProvider = env[ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV]?.trim()
+  let matched = doubao?.record
+  const sharedProvider = doubao ? undefined : env[ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV]?.trim()
   if (!token && sharedProvider) {
     const required = await readRequiredSharedProviderSession(env, sharedProvider)
     if (required) {

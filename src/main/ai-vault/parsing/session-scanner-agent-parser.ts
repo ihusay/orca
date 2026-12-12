@@ -184,5 +184,8 @@ export async function parseAgentSessionFile(
         : parseKiroSessionFile(candidate.file, platform, messages, onSkippedRecords, signal)
     case 'dsh':
       return parseDshSessionFile(candidate.file, platform, messages, signal, onSkippedRecords)
+    case 'doubao':
+      // Why: doubao is chat-only and has no native transcript parser; its chats reach History via the Orca journal.
+      return null
   }
 }

@@ -1,4 +1,5 @@
 import { parseExecutionHostId, type ExecutionHostId } from '../../execution-host/execution-host'
+import { isChatOnlyAgent } from '../catalog/chat-only-agents'
 import type { TextActionPickerCatalog } from './agent-launch-picker-text-action'
 import { agentPickerLaunchChoices } from './agent-launch-picker-effective-choices'
 import { codexChatPickDefaults } from './agent-launch-picker-codex-defaults'
@@ -247,9 +248,9 @@ export function agentPickerEntriesFromRows(
       rows: own,
       surfaces: [
         ...(chat ? ['chat' as const] : []),
-        ...(detected.includes(agent) ? ['terminal' as const] : [])
+        ...(detected.includes(agent) && !isChatOnlyAgent(agent) ? ['terminal' as const] : [])
       ],
-      defaultSurface: chatDefault ? 'chat' : 'terminal',
+      defaultSurface: chatDefault || isChatOnlyAgent(agent) ? 'chat' : 'terminal',
       ...seed(agent),
       catalog: { origin: 'unknown' }
     }
