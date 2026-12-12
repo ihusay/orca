@@ -16,6 +16,8 @@ export type LaunchedSurface = {
   pane: { tabId: string; leafId: string } | null
   sessionId: string | null
   handle: string | null
+  /** An explicit CLI launch opens the terminal even when legacy terminal tabs default to chat. */
+  terminalView?: boolean
 }
 
 // Why: a launch reply can beat its tab's publication; a few snapshots cover that without a timer.
@@ -91,7 +93,11 @@ export function withoutPendingHandle(
 export function resolveLaunchedSelection(
   selection: PendingSessionSelection | null,
   tabs: readonly MobileSessionTab[]
-): { selection: PendingSessionSelection | null; landedTabId: string | null } {
+): {
+  selection: PendingSessionSelection | null
+  landedTabId: string | null
+  terminalView?: boolean
+} {
   if (selection?.kind !== 'launched') {
     return { selection, landedTabId: null }
   }
@@ -102,7 +108,8 @@ export function resolveLaunchedSelection(
         landed.type === 'terminal' && landed.terminal
           ? { kind: 'terminal', handle: landed.terminal, tabId: landed.id }
           : { kind: 'tab', tabId: landed.id },
-      landedTabId: landed.id
+      landedTabId: landed.id,
+      terminalView: landed.type === 'terminal' && selection.surface.terminalView === true
     }
   }
   if (selection.snapshotsLeft === null) {
