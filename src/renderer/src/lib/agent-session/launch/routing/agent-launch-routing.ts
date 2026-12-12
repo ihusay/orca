@@ -6,6 +6,7 @@ import {
   type StructuredNativeChatBlocker
 } from '#shared/agent-launch/choices/structured-native-chat-launch-route'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { isChatOnlyAgent } from '#shared/agent-launch/catalog/chat-only-agents'
 import type { WorkspaceLaunchKind } from '#shared/agent-launch/contracts/workspace-launch-kind'
 import type { NativeChatLaunchPromptDelivery } from '@/lib/agent-session/launch/prompt/native-chat-launch-prompt-delivery'
 
@@ -32,6 +33,10 @@ export type AgentLaunchRoutingInput = {
 }
 
 export function resolveAgentLaunchRoute(input: AgentLaunchRoutingInput): AgentLaunchRoute {
+  // A chat-only agent where no chat can open gets the chat's own refusal, never a terminal.
+  if (isChatOnlyAgent(input.agent)) {
+    return 'structured-native-chat'
+  }
   return (input.preferredSurface === 'chat' ||
     !isTuiAgent(input.agent) ||
     nativeChatPreferenceFor(input.settings, input.agent)) &&

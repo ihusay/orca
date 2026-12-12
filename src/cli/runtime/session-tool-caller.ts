@@ -15,6 +15,7 @@ import {
 import type { RuntimeClient } from './client'
 import { resolveHermesActiveProfileHome } from '#shared/hermes/hermes-active-profile-home'
 import { errorMessage } from '#shared/errors/error-message'
+import { readDoubaoToolSession } from './doubao-session-tool-caller'
 import { RuntimeClientError } from './connection/types'
 import { isRecord } from '#shared/validation/record'
 
@@ -209,15 +210,27 @@ export async function adoptSessionToolCaller(
   env: NodeJS.ProcessEnv,
   trade: (token: string) => Promise<unknown>
 ): Promise<void> {
+  // A doubao tool's inherited token and provider belong to whoever started its service.
+  const doubao = await readDoubaoToolSession(env)
+  if (doubao) {
+    env[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV] = doubao.token
+  }
   let token = env[ORCA_AGENT_SESSION_TOOL_TOKEN_ENV]?.trim()
-  let matched: Record<string, unknown> | undefined
-  const sharedProvider = env[ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV]?.trim()
+  let matched = doubao?.record
+  const sharedProvider = doubao ? undefined : env[ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV]?.trim()
   if (!token && sharedProvider) {
     const required = await readRequiredSharedProviderSession(env, sharedProvider)
     if (required) {
       token = required.token
       matched = required.record
     }
+  }
+  // doubao's service runs every chat's tools; one that can't name its chat must not pass as the owner.
+  if (!token && sharedProvider === 'doubao') {
+    throw new RuntimeClientError(
+      'session_tool_caller_missing',
+      "doubao ran this command without saying which chat it belongs to, so Orca can't tell who is asking and ran nothing."
+    )
   }
   if (!token) {
     const entries = await readPluginPublishedSessions(env)
