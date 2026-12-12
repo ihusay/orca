@@ -7,6 +7,7 @@ import {
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { filterEnabledTuiAgents, TUI_AGENT_AUTO_PICK_ORDER } from '../catalog/tui-agent-selection'
+import { isChatOnlyAgent } from '../catalog/chat-only-agents'
 import type { AgentSessionChatProgram } from '../../agent-session/agent-discovery/agent-session-agent-availability'
 import { agentSessionInstallCommand } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
 
@@ -96,10 +97,9 @@ export function buildNewTabAgentMenuRows(args: {
   const defaultAgent = settings?.defaultTuiAgent
   const installed = filterEnabledTuiAgents(args.detectedOnHost ?? [], settings?.disabledTuiAgents)
   if (args.hostChatAnswer('claude') === 'no-chats') {
-    return orderAgentLaunchPickerAgents(defaultAgent, installed).map((agent) => ({
-      kind: 'terminal',
-      agent
-    }))
+    return orderAgentLaunchPickerAgents(defaultAgent, installed)
+      .filter((agent) => !isChatOnlyAgent(agent))
+      .map((agent) => ({ kind: 'terminal', agent }))
   }
   const runnable: TuiAgent[] = []
   const unavailable = new Map<TuiAgent, ChatUnavailableReason>()
@@ -171,7 +171,7 @@ export function buildNewTabAgentMenuRows(args: {
     })),
     ...orderAgentLaunchPickerAgents(
       defaultAgent,
-      installed.filter((agent) => !runnable.includes(agent))
+      installed.filter((agent) => !runnable.includes(agent) && !isChatOnlyAgent(agent))
     ).map((agent) => ({
       kind: 'cli' as const,
       agent,

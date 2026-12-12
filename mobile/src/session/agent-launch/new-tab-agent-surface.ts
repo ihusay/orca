@@ -3,6 +3,7 @@ import {
   type NativeChatDefaultSettings
 } from '../../../../src/shared/agent-launch/choices/structured-native-chat-launch-route'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
+import { isChatOnlyAgent } from '../../../../src/shared/agent-launch/catalog/chat-only-agents'
 import type { AgentLaunchSurface } from '../../../../src/shared/agent-launch/contracts/agent-launch-surface'
 
 export type NewTabAgentSurfaces = {
@@ -36,15 +37,18 @@ export function resolveNewTabAgentSurfaces(args: {
     return null
   }
   const startsAsChat = (agent: TuiAgent): boolean =>
-    canChat(agent) &&
-    (picked !== null ? picked === 'chat' : hostStartsAgentAsChat(hostDefaults, agent))
+    isChatOnlyAgent(agent) ||
+    (canChat(agent) &&
+      (picked !== null ? picked === 'chat' : hostStartsAgentAsChat(hostDefaults, agent)))
   const surfaces = new Set(listed.map((agent) => (startsAsChat(agent) ? 'chat' : 'terminal')))
   const [only] = surfaces
   return {
     selected: surfaces.size === 1 ? only : undefined,
     canChat,
     nativeChatDefaultFor: (agent) =>
-      picked !== null || hostDefaults === null ? startsAsChat(agent) : undefined
+      picked !== null || hostDefaults === null || isChatOnlyAgent(agent)
+        ? startsAsChat(agent)
+        : undefined
   }
 }
 
