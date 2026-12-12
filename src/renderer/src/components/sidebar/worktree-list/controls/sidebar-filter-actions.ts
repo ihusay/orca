@@ -5,6 +5,10 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
 import type { AppState } from '../../../../store/types'
+import {
+  hostFilterOnlyHidesLocal,
+  selectVisibleWorkspaceHostIds
+} from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import type {
   ExecutionHostId,
   ExecutionHostScope
@@ -22,6 +26,8 @@ export type SidebarFilterState = {
   alwaysShowDefaultBranchWorkspace?: boolean
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
+  /** The host list only hides this computer, which the user turned off; not a filter to clear. */
+  hostFilterOnlyHidesLocal?: boolean
 }
 
 export function sidebarWorkspaceRowFilters(state: SidebarFilterState): WorkspaceRowFilters {
@@ -41,12 +47,18 @@ export function sidebarWorkspaceRowFilters(state: SidebarFilterState): Workspace
   }
 }
 
-let cachedSidebarFilterState: Pick<AppState, keyof SidebarFilterState> | undefined
+type SelectedSidebarFilterState = Pick<
+  AppState,
+  Exclude<keyof SidebarFilterState, 'hostFilterOnlyHidesLocal'>
+> &
+  Pick<SidebarFilterState, 'hostFilterOnlyHidesLocal'>
+
+let cachedSidebarFilterState: SelectedSidebarFilterState | undefined
 
 /** The store fields behind the sidebar filters, referentially stable while unchanged. */
-export function selectSidebarFilterState(
-  state: AppState
-): Pick<AppState, keyof SidebarFilterState> {
+export function selectSidebarFilterState(state: AppState): SelectedSidebarFilterState {
+  const visibleWorkspaceHostIds = selectVisibleWorkspaceHostIds(state)
+  const onlyHidesLocal = hostFilterOnlyHidesLocal(state)
   if (
     cachedSidebarFilterState &&
     cachedSidebarFilterState.showSleepingWorkspaces === state.showSleepingWorkspaces &&
@@ -60,12 +72,13 @@ export function selectSidebarFilterState(
       state.hideWorkspacesFromOtherDevices &&
     cachedSidebarFilterState.alwaysShowDefaultBranchWorkspace ===
       state.alwaysShowDefaultBranchWorkspace &&
-    cachedSidebarFilterState.visibleWorkspaceHostIds === state.visibleWorkspaceHostIds &&
+    cachedSidebarFilterState.visibleWorkspaceHostIds === visibleWorkspaceHostIds &&
+    cachedSidebarFilterState.hostFilterOnlyHidesLocal === onlyHidesLocal &&
     cachedSidebarFilterState.workspaceHostScope === state.workspaceHostScope
   ) {
     return cachedSidebarFilterState
   }
-  cachedSidebarFilterState = {
+  const next: SelectedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     filterRepoIds: state.filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
@@ -74,14 +87,18 @@ export function selectSidebarFilterState(
     hideDetachedHeadWorkspaces: state.hideDetachedHeadWorkspaces,
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
     alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
-    visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+    visibleWorkspaceHostIds,
+    hostFilterOnlyHidesLocal: onlyHidesLocal,
     workspaceHostScope: state.workspaceHostScope
   }
-  return cachedSidebarFilterState
+  cachedSidebarFilterState = next
+  return next
 }
 
 export function sidebarHasActiveFilters(state: SidebarFilterState): boolean {
-  return activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state)).length > 0
+  return activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state)).some(
+    (key) => !(key === 'visibleHostIds' && state.hostFilterOnlyHidesLocal)
+  )
 }
 
 export type SidebarFilterSetters = Pick<

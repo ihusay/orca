@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import { useMemo, useSyncExternalStore } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -85,6 +86,7 @@ function useDefaultWorktreeHostOptions(
 ): DefaultWorktreeHostOption[] {
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const localHidden = useAppStore((s) => isLocalRuntimeDisabled(s.settings))
   const relayManagedSshTargetKey = useAppStore(selectRelayManagedSshTargetKey)
   const relayedWslHosts = useSyncExternalStore(
     subscribeRelayedWslHosts,
@@ -110,6 +112,7 @@ function useDefaultWorktreeHostOptions(
         const hosts = buildExecutionHostRegistry({
           repos: EMPTY_REPOS,
           settings: null,
+          includeLocal: !localHidden,
           hostSource: 'configured-only',
           sshTargetLabels,
           sshConnectionStates: relayStates,
@@ -144,6 +147,7 @@ function useDefaultWorktreeHostOptions(
       }),
     [
       hostSettingOverrides,
+      localHidden,
       relayManagedSshTargetKey,
       relayedWslHosts,
       runtimeEnvironments,

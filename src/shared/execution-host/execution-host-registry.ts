@@ -122,16 +122,20 @@ export function buildExecutionHostRegistry(args: {
   localHostLabelIsDefault?: boolean
   /** VM runtime records by the server they host; their lifecycle outranks transport health. */
   ephemeralVmHosts?: readonly EphemeralVmHostLifecycle[]
+  /** False leaves this computer out, as the user's "Use this computer as a host" off does. */
+  includeLocal?: boolean
 }): ExecutionHostRegistryEntry[] {
   const hosts = new Map<ExecutionHostId, ExecutionHostRegistryEntry>()
-  hosts.set(LOCAL_EXECUTION_HOST_ID, {
-    id: LOCAL_EXECUTION_HOST_ID,
-    kind: 'local',
-    label: args.localHostLabel ?? getLocalExecutionHostLabel(),
-    isDefaultLocalLabel: args.localHostLabelIsDefault ?? args.localHostLabel == null,
-    detail: 'This computer',
-    health: 'local'
-  })
+  if (args.includeLocal !== false) {
+    hosts.set(LOCAL_EXECUTION_HOST_ID, {
+      id: LOCAL_EXECUTION_HOST_ID,
+      kind: 'local',
+      label: args.localHostLabel ?? getLocalExecutionHostLabel(),
+      isDefaultLocalLabel: args.localHostLabelIsDefault ?? args.localHostLabel == null,
+      detail: 'This computer',
+      health: 'local'
+    })
+  }
 
   for (const environment of args.runtimeEnvironments ?? []) {
     const environmentId = normalizeHostPart(environment.id)

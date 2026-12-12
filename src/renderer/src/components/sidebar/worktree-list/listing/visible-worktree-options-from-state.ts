@@ -1,3 +1,4 @@
+import { selectVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { getSettingsFocusedExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -46,7 +47,7 @@ export function buildVisibleWorktreeOptionsFromState(
     repoMap,
     hiddenProjects: indexHiddenProjects(state.repos, defaultHostId),
     workspaceHostScope: state.workspaceHostScope,
-    visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+    visibleWorkspaceHostIds: selectVisibleWorkspaceHostIds(state),
     defaultHostId,
     worktreeLineageById: state.worktreeLineageById,
     lineageParentIdentities: selectSidebarLineageParentIdentities(state, statuses),

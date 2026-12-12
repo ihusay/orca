@@ -24,6 +24,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
+import { isLocalRuntimeDisabled } from '../../../../../../shared/execution-host/local-runtime-setting'
 import { EMPTY_SIDEBAR_FEED_DOMAINS } from '../../../../../../shared/sidebar-feed-client/sidebar-feed-snapshot'
 import {
   planSidebarFeedRows,
@@ -119,7 +120,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       defaultHostId,
       hostLabelOverrides: getHostDisplayLabelOverrides(settings),
       localHostLabel: getLocalExecutionHostLabel(),
-      workspaceHostOrder
+      workspaceHostOrder,
+      localHostHidden: isLocalRuntimeDisabled(settings)
     }),
     [
       groupBy,

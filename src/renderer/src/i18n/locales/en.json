@@ -3189,6 +3189,19 @@
         "readFailed": "Could not read config: {{message}}",
         "readFileFallback": "Could not read config file"
       }
+    },
+    "localRuntime": {
+      "title": "Use this computer as a host",
+      "switchFailed": "Orca couldn’t switch new projects to that server. Check that it is connected, then try again.",
+      "offDescription": "Off: this computer’s projects and bots are hidden, and it isn’t offered as a host. Nothing on it was deleted or stopped.",
+      "needsServer": "Pair a server below before you turn this off, so there is somewhere to work.",
+      "onDescription": "Turn off to work only on your servers: this computer’s projects, bots and host choices are hidden.",
+      "confirmTitle": "Stop using this computer as a host?",
+      "confirmDescription": "Orca hides this computer’s projects and bots and stops offering it as a host. Nothing is deleted, and anything already running here keeps running. Turn it back on to see everything again.",
+      "newProjectsOn": "Open new projects on",
+      "cancel": "Cancel",
+      "confirm": "Turn off",
+      "workspaceHidden": "This workspace is on this computer, which is turned off as a host. Turn it back on in Settings › Remote Orca Servers to open it."
     }
   },
   "menu": {

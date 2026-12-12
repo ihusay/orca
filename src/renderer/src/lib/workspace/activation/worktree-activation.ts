@@ -1,6 +1,7 @@
-import { isWorktreeRetiredByRemoval } from '../../../../../shared/worktree/removal/removal-visibility'
 import { signalWorkspaceActivation } from './workspace-activation-signal'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../ownership/worktree-runtime-owner'
+import { refuseFolderActivation, refuseWorktreeActivation } from './hidden-local-host-guard'
+import { canInspectAgentActivationInventory } from './agent-activation-inventory'
 import { noteUserWorkspaceOpen } from './workspace-switch-user-act'
 import { useAppStore } from '@/store/index'
 import { activateWebRuntimeSessionWorktree } from '@/runtime/web-session-tabs-sync/actions/web-runtime-worktree-activation'
@@ -53,11 +54,6 @@ import {
   type WorkspaceRevealOptions
 } from '@/lib/workspace/activation/worktree-activation-outcome'
 
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
-
 export function activateAndRevealFolderWorkspaceWithOutcome(
   folderWorkspaceId: string,
   opts?: FolderWorkspaceActivationOptions
@@ -71,8 +67,9 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
   const folderWorkspace = selectFolderWorkspaces(state).find(
     (workspace) => workspace === folderWorkspaceOwner
   )
-  if (!folderWorkspace) {
-    return { refused: { reason: 'workspace-missing', failureNotified: false } }
+  const refused = refuseFolderActivation(state, folderWorkspace, opts)
+  if (refused || !folderWorkspace) {
+    return refused ?? { refused: { reason: 'workspace-missing', failureNotified: false } }
   }
   const runtimeEnvironmentId =
     opts && 'runtimeEnvironmentId' in opts
@@ -164,8 +161,9 @@ export function activateAndRevealWorktreeWithOutcome(
     return openFloatingWorkspace(state)
   }
   const wt = state.getKnownWorktreeById(worktreeId, opts?.executionHostId)
-  if (!wt || isWorktreeRetiredByRemoval(wt)) {
-    return { refused: { reason: 'workspace-missing', failureNotified: false } }
+  const refused = refuseWorktreeActivation(state, worktreeId, wt, opts)
+  if (refused || !wt) {
+    return refused ?? { refused: { reason: 'workspace-missing', failureNotified: false } }
   }
   signalWorkspaceActivation()
   const pendingCreationId = findPendingWorktreeCreationId(state.pendingWorktreeCreations, wt.id)

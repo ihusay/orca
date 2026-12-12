@@ -488,6 +488,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalCompactWorktreeCards?: boolean
   /** Active non-local runtime environment for client-routed RPC; null keeps local desktop behavior. */
   activeRuntimeEnvironmentId?: string | null
+  /** Desktop: hide this computer as a host (its projects, bots and host rows); nothing local stops. */
+  localRuntimeDisabled?: boolean
   /** GitHub Project pinned/recent/active/last-view state; persistence hydrates defaults for older profiles. */
   githubProjects?: GitHubProjectSettings
   /** AI commit-message config (agent, model, per-model thinking, prompt suffix). Optional to avoid migrating existing profiles. */

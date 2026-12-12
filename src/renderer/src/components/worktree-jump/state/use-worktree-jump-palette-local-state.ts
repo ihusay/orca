@@ -1,3 +1,4 @@
+import { selectVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { WorktreePaletteRequestGuard } from '@/lib/workspace/search/worktrees/worktree-palette-create-action'
@@ -22,7 +23,7 @@ export function useWorktreeJumpPaletteLocalState({
   const sidebarScope = useAppStore(
     useShallow((state) => ({
       filterRepoIds: state.filterRepoIds,
-      visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+      visibleWorkspaceHostIds: selectVisibleWorkspaceHostIds(state),
       workspaceHostScope: state.workspaceHostScope
     }))
   )

@@ -8,6 +8,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 
 export function renderServersSettingsSection(
   context: SettingsRenderContext,
@@ -36,7 +37,8 @@ export function renderServersSettingsSection(
             settings={model.settings}
             setActiveRuntimeEnvironmentPreference={model.setActiveRuntimeEnvironmentPreference}
             canGeneratePairingUrl={!model.isWebClient}
-            allowLocalRuntime={!model.isWebClient}
+            allowLocalRuntime={!model.isWebClient && !isLocalRuntimeDisabled(model.settings)}
+            showLocalRuntimeSwitch={!model.isWebClient}
             addServerIntentSignal={model.remoteServerAddIntentSignal}
           />
         ) : null}

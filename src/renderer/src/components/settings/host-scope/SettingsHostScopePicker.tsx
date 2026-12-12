@@ -1,4 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store/index'
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import { getLocalExecutionHostLabel } from '../../../../../shared/execution-host/execution-host'
 import { translateLocalExecutionHostLabel } from '../../../runtime/hosts/display/execution-host-label'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -32,6 +34,7 @@ export function SettingsHostScopePicker({
   onChoose
 }: SettingsHostScopePickerProps): React.JSX.Element {
   const t = useTranslate()
+  const localHidden = useAppStore((s) => isLocalRuntimeDisabled(s.settings))
   const scopeEnvironmentId = runtimeTargetEnvironmentId(scope.target)
   const value = scopeEnvironmentId
     ? `${ENVIRONMENT_VALUE_PREFIX}${scopeEnvironmentId}`
@@ -41,10 +44,14 @@ export function SettingsHostScopePicker({
     (environment) => environment.id === scopeEnvironmentId
   )
   const options: SettingsSearchableSelectOption[] = [
-    {
-      value: LOCAL_VALUE,
-      label: translateLocalExecutionHostLabel(getLocalExecutionHostLabel())
-    },
+    ...(localHidden && value !== LOCAL_VALUE
+      ? []
+      : [
+          {
+            value: LOCAL_VALUE,
+            label: translateLocalExecutionHostLabel(getLocalExecutionHostLabel())
+          }
+        ]),
     ...environments
       .filter((environment) => scope.available || environment.id !== scopeEnvironmentId)
       .map((environment) => ({

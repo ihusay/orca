@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -35,7 +36,10 @@ import {
   arrangeBotSidebarEntries,
   withoutSharedBots
 } from '../../../../shared/bots/bot-sidebar-view'
-import { filterBotSidebarEntriesByHost } from '../../../../shared/bots/bot-sidebar-host-filter'
+import {
+  entryHostId,
+  filterBotSidebarEntriesByHost
+} from '../../../../shared/bots/bot-sidebar-host-filter'
 import {
   isSharedBotHost,
   useSharedBotHosts
@@ -43,7 +47,10 @@ import {
 import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 
 export type BotHomeWorkersEntry = {
   own: WorktreeStatus
@@ -140,6 +147,7 @@ export function useBotSidebarArrangement(
   // Read so a share coming or going re-arranges the list.
   const anyShared = useSharedBotHosts().length > 0
   const visibleHostIds = useAppStore((s) => s.botsVisibleHostIds)
+  const localHidden = useAppStore((s) => isLocalRuntimeDisabled(s.settings))
   // The Hosts filter picks among this account's own computers; a shared agent is never filtered by it.
   const isShared = (hostId: ExecutionHostId): boolean => anyShared && isSharedBotHost(hostId)
   // Why gated: Manual and Name order read no activity, so stamps must not rerank them.
@@ -168,7 +176,9 @@ export function useBotSidebarArrangement(
   const ranked = arrangeBotSidebarEntries(
     withoutSharedBots(
       filterBotSidebarEntriesByHost(
-        entries.map((entry, index) => ({ ...entry, index })),
+        entries.flatMap((entry, index) =>
+          localHidden && entryHostId(entry) === LOCAL_EXECUTION_HOST_ID ? [] : [{ ...entry, index }]
+        ),
         visibleHostIds,
         isShared
       ),

@@ -29,12 +29,16 @@ import { useRuntimeEnvironmentCatalog } from './use-runtime-environment-catalog'
 import { useRuntimeEnvironmentConnectionActions } from './use-runtime-environment-connection-actions'
 import { useRuntimeEnvironmentMutationActions } from './use-runtime-environment-mutation-actions'
 import { LOCAL_RUNTIME_VALUE, NO_RUNTIME_VALUE } from './runtime-environment-selection'
+import { LocalRuntimeSwitch } from './LocalRuntimeSwitch'
+import { isLocalRuntimeDisabled } from '../../../../../../shared/execution-host/local-runtime-setting'
 
 type RuntimeEnvironmentsPaneProps = {
   settings: GlobalSettings
   setActiveRuntimeEnvironmentPreference: (environmentId: string | null) => Promise<boolean>
   canGeneratePairingUrl?: boolean
   allowLocalRuntime?: boolean
+  /** The desktop's "Use this computer as a host" switch; a web client has no computer of its own. */
+  showLocalRuntimeSwitch?: boolean
   addServerIntentSignal?: number
 }
 
@@ -43,6 +47,7 @@ export function RuntimeEnvironmentsPane({
   setActiveRuntimeEnvironmentPreference,
   canGeneratePairingUrl = true,
   allowLocalRuntime = true,
+  showLocalRuntimeSwitch = false,
   addServerIntentSignal
 }: RuntimeEnvironmentsPaneProps): React.JSX.Element {
   const t = useTranslate()
@@ -206,7 +211,16 @@ export function RuntimeEnvironmentsPane({
       keywords={searchEntry.keywords}
       className="max-w-none space-y-6"
     >
-      {canGeneratePairingUrl ? (
+      {showLocalRuntimeSwitch ? (
+        <LocalRuntimeSwitch
+          settings={settings}
+          defaultIsLocal={activeValue === LOCAL_RUNTIME_VALUE}
+          environments={environments}
+          setActiveRuntimeEnvironmentPreference={setActiveRuntimeEnvironmentPreference}
+        />
+      ) : null}
+
+      {canGeneratePairingUrl && !isLocalRuntimeDisabled(settings) ? (
         <RuntimeShareComputerSection
           isDefault={activeValue === LOCAL_RUNTIME_VALUE && environments.length > 0}
         />

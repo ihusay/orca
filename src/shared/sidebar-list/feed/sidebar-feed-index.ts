@@ -96,6 +96,7 @@ export function buildFeedHostOptions(
     settings: {
       activeRuntimeEnvironmentId: focused?.kind === 'runtime' ? focused.environmentId : null
     },
+    includeLocal: !view.localHostHidden,
     sshTargetLabels: new Map(
       Object.entries(domains.desktop?.sshHosts ?? {}).flatMap(([hostId, host]) => {
         const targetId = getSshTargetIdForExecutionHost(hostId)

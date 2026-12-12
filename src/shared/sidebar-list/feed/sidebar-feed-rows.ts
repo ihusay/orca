@@ -76,6 +76,8 @@ export type SidebarFeedView = {
   localHostLabel: string
   /** The desktop window's own saved host order, which it writes; a phone reads the host's. */
   workspaceHostOrder?: readonly ExecutionHostId[]
+  /** The desktop user turned this computer off as a host: no section of its own. */
+  localHostHidden?: boolean
 }
 
 /** The catalog the feed does not carry: every host's repos (repo.list), groups and projects. */

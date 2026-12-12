@@ -1,3 +1,4 @@
+import { selectVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import { useMemo, useState } from 'react'
 import { useAppStore } from '@/store/index'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
@@ -50,7 +51,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
   )
   const alwaysShowDefaultBranchWorkspace = useAppStore((s) => s.alwaysShowDefaultBranchWorkspace)
   const workspaceHostScope = useAppStore((s) => s.workspaceHostScope)
-  const visibleWorkspaceHostIds = useAppStore((s) => s.visibleWorkspaceHostIds)
+  const visibleWorkspaceHostIds = useAppStore(selectVisibleWorkspaceHostIds)
   const settings = useAppStore((s) => s.settings)
   const filterRepoIds = useAppStore((s) => s.filterRepoIds)
   const tabsByWorktree = useAppStore((s) =>

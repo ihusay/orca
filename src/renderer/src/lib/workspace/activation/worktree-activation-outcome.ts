@@ -18,6 +18,7 @@ export type WorkspaceActivationOutcome =
       refused:
         | { reason: 'workspace-missing'; failureNotified: false }
         | { reason: 'path-blocked'; failureNotified: true }
+        | { reason: 'host-hidden'; failureNotified: boolean }
     }
 
 export type WorkspaceRevealOptions = WorktreeActivationSurfaceSelection & {

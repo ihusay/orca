@@ -1,4 +1,5 @@
 // "Reveal current" over the app's own state: the store, and the bot and group lists.
+import { isExecutionHostShown } from '../../../../shared/execution-host/local-runtime-setting'
 import { useCallback, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -161,6 +162,7 @@ function ownerInputs(
     hidden:
       (hidePausedBots && entry.paused) ||
       (hideShared && entry.kind === 'bot' && isSharedBotHost(entry.hostId)) ||
+      !isExecutionHostShown(state.settings, entry.hostId) ||
       !botSidebarHostShown(entry.hostId, visibleHostIds, isSharedBotHost),
     hostDown: isBotHostDown(entry.hostId)
   }))

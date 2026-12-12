@@ -1,3 +1,4 @@
+import { isExecutionHostShown } from '../../../../shared/execution-host/local-runtime-setting'
 import { useAppStore } from '@/store'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { readBotsEnabled } from '@/lib/bot-catalog'
@@ -128,6 +129,7 @@ export function canRevealBotSidebarEntry(entry: RevealableEntry): boolean {
       state.botSidebarView.hideSharedBots &&
       isSharedBotHost(entry.hostId)
     ) &&
+    isExecutionHostShown(state.settings, entry.hostId) &&
     botSidebarHostShown(entry.hostId, state.botsVisibleHostIds, isSharedBotHost) &&
     !sidebarSearchHasQuery
   )

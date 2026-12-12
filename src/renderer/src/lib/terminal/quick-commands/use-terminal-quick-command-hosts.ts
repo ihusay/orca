@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shallow } from 'zustand/shallow'
@@ -98,6 +99,7 @@ export function getTerminalQuickCommandHostOptions(
   return buildExecutionHostRegistry({
     repos: [],
     settings,
+    includeLocal: !isLocalRuntimeDisabled(settings),
     hostSource: 'configured-only',
     runtimeEnvironments,
     hostLabelOverrides: getHostDisplayLabelOverrides(settings)

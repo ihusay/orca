@@ -1,5 +1,6 @@
 import { shallow } from 'zustand/shallow'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import { isLocalRuntimeDisabled } from '../../../../../../shared/execution-host/local-runtime-setting'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceHostScope } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import {
@@ -82,7 +83,10 @@ export function buildSidebarHostOptions(
     repos: readonly Pick<Repo, 'connectionId' | 'executionHostId'>[]
     sshTargetLabels: ReadonlyMap<string, string>
     sshConnectionStates?: ReadonlyMap<string, SshConnectionState>
-    settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
+    settings:
+      | Pick<GlobalSettings, 'activeRuntimeEnvironmentId' | 'localRuntimeDisabled'>
+      | null
+      | undefined
     // Reuse live server status for compatibility and health without re-probing.
     runtimeStatusByEnvironmentId?: ReadonlyMap<string, RuntimeEnvironmentStatus>
     runtimeEnvironments?: readonly Pick<
@@ -125,6 +129,7 @@ export function buildSidebarHostOptions(
   return buildExecutionHostRegistry({
     repos: args.repos,
     settings: args.settings,
+    includeLocal: !isLocalRuntimeDisabled(args.settings),
     sshTargetLabels: args.sshTargetLabels,
     sshConnectionStates: args.sshConnectionStates,
     runtimeEnvironments: args.runtimeEnvironments,

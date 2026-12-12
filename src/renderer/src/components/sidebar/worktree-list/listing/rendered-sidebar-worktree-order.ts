@@ -1,3 +1,4 @@
+import { selectVisibleWorkspaceHostIds } from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo,
@@ -68,7 +69,7 @@ export function computeRenderedSidebarRows(
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(state.settings)
   const projection = getProjectHostSetupProjectionFromState(state)
   const visibleHostIdSet = getVisibleSidebarHostIdSet(
-    state.visibleWorkspaceHostIds,
+    selectVisibleWorkspaceHostIds(state),
     state.workspaceHostScope
   )
   const projectGroups = state.projectGroups ?? []
@@ -144,7 +145,8 @@ export function computeRenderedSidebarRows(
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
   const hostScoped =
-    state.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE || state.visibleWorkspaceHostIds != null
+    state.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE ||
+    selectVisibleWorkspaceHostIds(state) != null
   // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
   return hostScoped
     ? renderSidebarFeedRows(
@@ -166,7 +168,7 @@ export function computeRenderedSidebarRows(
         },
         {
           workspaceHostScope: state.workspaceHostScope,
-          visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+          visibleWorkspaceHostIds: selectVisibleWorkspaceHostIds(state),
           defaultHostId,
           localHostLabel: getLocalExecutionHostLabel()
         },

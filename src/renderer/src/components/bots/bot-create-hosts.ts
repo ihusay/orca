@@ -1,4 +1,5 @@
 // The computers New bot can make a bot on, why the others can't yet, and whose Orca account each runs under.
+import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -51,6 +52,8 @@ export type BotCreateHostsInput = Pick<AppState, 'runtimeEnvironments' | 'sshTar
   waking?: ReadonlySet<string>
   runtimeStatusByEnvironmentId: RuntimeStatuses
   settings?: Pick<NonNullable<AppState['settings']>, 'hostSettingOverrides'> | null
+  /** False when the user turned this computer off as a host. */
+  includeLocal?: boolean
   t?: Translate
 }
 
@@ -104,15 +107,17 @@ export function botCreateHosts(input: BotCreateHostsInput): BotCreateHost[] {
       label: host.label,
       blocked: 'needs-server'
     }))
-  return [
-    {
-      hostId: LOCAL_EXECUTION_HOST_ID,
-      label: translateHostDisplayLabel(registry[0], input.t),
-      platform: getRendererAppPlatform()
-    },
-    ...runtimes,
-    ...sshOnly
-  ]
+  const local: BotCreateHost[] =
+    input.includeLocal === false
+      ? []
+      : [
+          {
+            hostId: LOCAL_EXECUTION_HOST_ID,
+            label: translateHostDisplayLabel(registry[0], input.t),
+            platform: getRendererAppPlatform()
+          }
+        ]
+  return [...local, ...runtimes, ...sshOnly]
 }
 
 /** Why a bot can't go on `host`, naming it; `updatable` when the server-update dialog can update it. */
@@ -190,6 +195,7 @@ export function useBotCreateHost(
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
   const wslHostStatuses = useAppStore((s) => s.wslHostStatuses)
   const settings = useAppStore((s) => s.settings?.hostSettingOverrides)
+  const localHidden = useAppStore((s) => isLocalRuntimeDisabled(s.settings))
   const ownEmail = useAppStore((s) =>
     s.orcaProfileAuthStatus?.state === 'connected'
       ? s.orcaProfileAuthStatus.cloud?.email
@@ -207,6 +213,7 @@ export function useBotCreateHost(
       wslHostStatuses,
       waking,
       settings: { hostSettingOverrides: settings },
+      includeLocal: !localHidden,
       t
     })
     const allowed = onlyKey?.split('\n')
@@ -220,6 +227,7 @@ export function useBotCreateHost(
     wslHostStatuses,
     waking,
     settings,
+    localHidden,
     onlyKey,
     t
   ])
