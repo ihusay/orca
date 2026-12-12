@@ -31,6 +31,12 @@ function sameHostScope(previous: AppState, next: AppState): boolean {
     previous.workspaceHostScope === next.workspaceHostScope &&
     previous.visibleWorkspaceHostIds === next.visibleWorkspaceHostIds &&
     previous.settings?.activeRuntimeEnvironmentId === next.settings?.activeRuntimeEnvironmentId &&
+    previous.settings?.localRuntimeDisabled === next.settings?.localRuntimeDisabled &&
+    // While this computer is hidden, the shown hosts are every other one these lists name.
+    (next.settings?.localRuntimeDisabled !== true ||
+      (previous.repos === next.repos &&
+        previous.runtimeEnvironments === next.runtimeEnvironments &&
+        previous.sshTargetLabels === next.sshTargetLabels)) &&
     previous.hideWorkspacesFromOtherDevices === next.hideWorkspacesFromOtherDevices
   )
 }

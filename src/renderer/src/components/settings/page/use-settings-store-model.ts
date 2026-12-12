@@ -1,6 +1,6 @@
 import { useSupportedGroupHookSettings } from '@/components/settings/repository/hooks/use-supported-group-hook-settings'
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
-import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
+import { useSettingsVisibleRepos } from '@/runtime/hosts/local-runtime/settings-visible-repos'
 import type { GeneralSubPage } from '../general/general-sub-pages'
 import type { McpServerSubPage } from '../mcp-servers/mcp-server-sub-page'
 import type { ProjectSettingsSubpage } from '../repository/project/ProjectSettingsHub'
@@ -64,7 +64,7 @@ export function useSettingsStoreModel() {
   const fetchSettings = appStoreActions.fetchSettings
   const fetchKeybindings = appStoreActions.fetchKeybindings
   const closeSettingsPage = appStoreActions.closeSettingsPage
-  const repos = useUserManagedRepos()
+  const repos = useSettingsVisibleRepos()
   const projects = useAppStoreKey('projects')
   const projectHostSetups = useAppStoreKey('projectHostSetups')
   const updateProject = appStoreActions.updateProject

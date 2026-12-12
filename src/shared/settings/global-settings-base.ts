@@ -62,6 +62,7 @@ import type {
 } from '../remote-runtime/wsl-hosts/wsl-hosts-setting'
 import type { WslDriveRuntimeAskSetting } from '../wsl-move/wsl-drive-runtime-ask'
 import type { DefaultWorktreeHostSettings } from '../execution-host/default-worktree-host'
+import type { LocalRuntimeSettings } from '../execution-host/local-runtime-setting'
 import type { PairingInterfaceSettings } from '../remote-runtime/pairing/pairing-interface-settings'
 
 type DesktopWindowSettings = {
@@ -77,6 +78,7 @@ type DesktopWindowSettings = {
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
   PairingInterfaceSettings &
   DefaultWorktreeHostSettings &
+  LocalRuntimeSettings &
   UncHostGlobalSettings &
   TerminalDividerSettings &
   TerminalPredictiveEchoGlobalSettings &

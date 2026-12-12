@@ -1,4 +1,5 @@
 import { unfoldBotFolder } from './bot-folder-storage'
+import { isExecutionHostShown } from '../../../../shared/execution-host/local-runtime-setting'
 import { useAppStore } from '@/store'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { readBotsEnabled } from '@/lib/bot-catalog'
@@ -147,6 +148,7 @@ export function canRevealBotSidebarEntry(entry: RevealableEntry): boolean {
       entry.homeWorkspaceKey !== undefined &&
       getWorkspaceMarkerWindowKey(entry.homeWorkspaceKey, entry.hostId) !== null
     ) &&
+    isExecutionHostShown(state.settings, entry.hostId) &&
     botSidebarHostShown(entry.hostId, state.botsVisibleHostIds, isSharedBotHost) &&
     !sidebarSearchHasQuery
   )

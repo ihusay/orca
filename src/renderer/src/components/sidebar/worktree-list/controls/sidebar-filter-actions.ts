@@ -9,6 +9,10 @@ import {
   type ProjectWindowScope
 } from '../../../../../../shared/sidebar-list/project-window-scope'
 import type { AppState } from '../../../../store/types'
+import {
+  hostFilterOnlyHidesLocal,
+  selectVisibleWorkspaceHostIds
+} from '@/runtime/hosts/local-runtime/visible-workspace-host-ids'
 import type {
   ExecutionHostId,
   ExecutionHostScope
@@ -27,6 +31,8 @@ export type SidebarFilterState = {
   alwaysShowDefaultBranchWorkspace?: boolean
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
+  /** The host list only hides this computer, which the user turned off; not a filter to clear. */
+  hostFilterOnlyHidesLocal?: boolean
 }
 
 export function sidebarWorkspaceRowFilters(
@@ -61,20 +67,47 @@ export const SIDEBAR_FILTER_KEYS = [
   'hidePoppedOutWorkspaces',
   'alwaysShowDefaultBranchWorkspace',
   'visibleWorkspaceHostIds',
-  'workspaceHostScope'
-] as const satisfies readonly (keyof SidebarFilterState)[]
+  'workspaceHostScope',
+  // Inputs to the effective host list once this computer is turned off as a host.
+  'settings',
+  'repos',
+  'sshTargetLabels',
+  'runtimeEnvironments'
+] as const satisfies readonly (keyof AppState)[]
 
 type StoreFilters = Pick<AppState, (typeof SIDEBAR_FILTER_KEYS)[number]>
 
-let cachedSidebarFilterState: StoreFilters | undefined
+type SelectedSidebarFilterState = Pick<
+  AppState,
+  Exclude<keyof SidebarFilterState, 'hostFilterOnlyHidesLocal'>
+> &
+  Pick<SidebarFilterState, 'hostFilterOnlyHidesLocal'>
+
+let cachedSidebarFilterState: SelectedSidebarFilterState | undefined
 
 /** The store fields behind the sidebar filters, referentially stable while unchanged. */
-export function selectSidebarFilterState(state: StoreFilters): StoreFilters {
+export function selectSidebarFilterState(state: StoreFilters): SelectedSidebarFilterState {
+  const visibleWorkspaceHostIds = selectVisibleWorkspaceHostIds(state)
+  const onlyHidesLocal = hostFilterOnlyHidesLocal(state)
   const cached = cachedSidebarFilterState
-  if (cached && SIDEBAR_FILTER_KEYS.every((key) => cached[key] === state[key])) {
+  if (
+    cached &&
+    cached.showSleepingWorkspaces === state.showSleepingWorkspaces &&
+    cached.filterRepoIds === state.filterRepoIds &&
+    cached.hideDefaultBranchWorkspace === state.hideDefaultBranchWorkspace &&
+    cached.hideAutomationGeneratedWorkspaces === state.hideAutomationGeneratedWorkspaces &&
+    cached.hideCliCreatedWorkspaces === state.hideCliCreatedWorkspaces &&
+    cached.hideDetachedHeadWorkspaces === state.hideDetachedHeadWorkspaces &&
+    cached.hideWorkspacesFromOtherDevices === state.hideWorkspacesFromOtherDevices &&
+    cached.hidePoppedOutWorkspaces === state.hidePoppedOutWorkspaces &&
+    cached.alwaysShowDefaultBranchWorkspace === state.alwaysShowDefaultBranchWorkspace &&
+    cached.visibleWorkspaceHostIds === visibleWorkspaceHostIds &&
+    cached.hostFilterOnlyHidesLocal === onlyHidesLocal &&
+    cached.workspaceHostScope === state.workspaceHostScope
+  ) {
     return cached
   }
-  cachedSidebarFilterState = {
+  const next: SelectedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     filterRepoIds: state.filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
@@ -84,16 +117,18 @@ export function selectSidebarFilterState(state: StoreFilters): StoreFilters {
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
     hidePoppedOutWorkspaces: state.hidePoppedOutWorkspaces,
     alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
-    visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
+    visibleWorkspaceHostIds,
+    hostFilterOnlyHidesLocal: onlyHidesLocal,
     workspaceHostScope: state.workspaceHostScope
   }
-  return cachedSidebarFilterState
+  cachedSidebarFilterState = next
+  return next
 }
 
 export function getWindowSidebarFilters(
-  filterState: StoreFilters,
+  filterState: SelectedSidebarFilterState,
   projectWindowScope?: ProjectWindowScope
-): StoreFilters {
+): SelectedSidebarFilterState {
   const isTabScope = projectWindowScope?.kind === 'tab'
   return projectWindowScope
     ? {
@@ -122,7 +157,9 @@ export function sidebarHasActiveFilters(
   options?: { ignoreProjectAndHost?: boolean; ignorePoppedOut?: boolean }
 ): boolean {
   return (
-    activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state, options)).length > 0 ||
+    activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state, options)).some(
+      (key) => !(key === 'visibleHostIds' && state.hostFilterOnlyHidesLocal)
+    ) ||
     (!options?.ignorePoppedOut && state.hidePoppedOutWorkspaces === true)
   )
 }

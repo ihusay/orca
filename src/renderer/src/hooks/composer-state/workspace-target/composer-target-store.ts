@@ -1,3 +1,4 @@
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import { useMemo } from 'react'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
@@ -147,6 +148,7 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
       buildExecutionHostRegistry({
         repos,
         settings,
+        includeLocal: !isLocalRuntimeDisabled(settings),
         hostSource: 'configured-only',
         sshTargetLabels,
         sshConnectionStates,
