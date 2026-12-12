@@ -1,5 +1,6 @@
 import { parseExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
-import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
+import { reportHiddenLocalRefusal } from '@/lib/workspace/activation/hidden-local-host-guard'
+import { activateAndRevealWorktreeWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import type { RuntimeClientEvent } from '#shared/remote-runtime/session-graph/runtime-client-events'
 import { patchWorktreeSortOrderBatch } from '@/store/slices/worktrees/listing/worktree-sort-order-patch'
 import { createWorktreeSortOrderPublicationBatch } from './worktree-sort-order-publication-batch'
@@ -97,7 +98,7 @@ export function createWorktreeEventRuntime(
       return
     }
     // Canonical activation records CLI switches in back/forward history.
-    activateAndRevealWorktree(worktreeId, {
+    const outcome = activateAndRevealWorktreeWithOutcome(worktreeId, {
       ...(setup ? { setup } : {}),
       ...(startup ? { startup } : {}),
       ...(defaultTabs ? { defaultTabs } : {}),
@@ -109,6 +110,7 @@ export function createWorktreeEventRuntime(
       ...(options.fromOwnerRouting ? { fromOwnerRouting: true } : {}),
       ...(options.keepFolds ? { keepFolds: true } : {})
     })
+    reportHiddenLocalRefusal(outcome)
   }
 
   return { worktreeChangeRefreshQueue, activateNotifiedWorktree }
