@@ -1,6 +1,6 @@
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import React from 'react'
-import { ChevronRight, CircleAlert, CircleSlash, Link, Loader2 } from 'lucide-react'
+import { ChevronRight, CircleAlert, CircleSlash, FolderSymlink, Link, Loader2 } from 'lucide-react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { cn } from '@/lib/class-names'
 import { FileTypeIcon, FolderIcon } from '@/components/icons/FileTypeIcon'
@@ -241,6 +241,9 @@ export function FileExplorerRow({
                 <Loader2 className="size-3 shrink-0 animate-spin text-muted-foreground" />
               ) : showLoadError ? (
                 <CircleAlert className="size-3 shrink-0 text-destructive" />
+              ) : node.isSymlink ? (
+                // ihusay fork: a followed link keeps a link mark so it is not mistaken for a real folder.
+                <FolderSymlink className="size-3 shrink-0 text-muted-foreground" />
               ) : (
                 <FolderIcon
                   folderPath={compactSegment?.tail.name ?? node.name}
