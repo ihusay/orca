@@ -1,19 +1,11 @@
-import {
-  Copy,
-  ExternalLink,
-  FileText,
-  Globe,
-  History,
-  Quote,
-  Reply,
-  Search,
-  Trash2
-} from 'lucide-react'
+import { Copy, ExternalLink, FileText, Globe, History, Reply, Search, Trash2 } from 'lucide-react'
 import {
   useNativeChatRewindConfirm,
   useNativeChatSlackMirrorContext
 } from '../../slack-mirror/native-chat-slack-mirror'
 import { startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
+import { useNativeChatAnnotations } from '../../annotations/native-chat-annotations'
+import { SelectionQuoteLabel } from '../../selection-quotes/SelectionAddToChatPopover'
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -59,16 +51,26 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
-    target
+  const { quote, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } = target
+  const draft = useNativeChatAnnotations()
+  const citation = draft && quote?.annotation
   const slackMirror = useNativeChatSlackMirrorContext()
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
     <>
-      {quoteText ? (
-        <DropdownMenuItem onSelect={() => onQuote(quoteText)}>
-          <Quote />
-          {t('components.native-chat.addSelectionToChat', 'Add to Chat')}
+      {quote ? (
+        <DropdownMenuItem
+          disabled={Boolean(citation && draft.editing)}
+          onSelect={(event) => {
+            if (citation && event.currentTarget instanceof HTMLElement) {
+              const button = event.currentTarget.getBoundingClientRect()
+              draft.setEditor({ item: citation, comment: '', origin: 'cite', button })
+            } else {
+              onQuote(quote.text)
+            }
+          }}
+        >
+          <SelectionQuoteLabel cite={Boolean(citation)} />
         </DropdownMenuItem>
       ) : null}
       {linkRows.map((action) =>
