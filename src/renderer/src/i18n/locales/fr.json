@@ -24022,6 +24022,18 @@
       },
       "dismissDeliveryNotice": "Ignorer",
       "editDeliveryNotice": "Modifier",
+      "annotations": {
+        "cite": "Citer",
+        "placeholder": "Ajouter un commentaire (facultatif)",
+        "add": "Ajouter une annotation",
+        "saveFailed": "Impossible d’enregistrer l’annotation. Réessayez.",
+        "unsaved": "Enregistrez ou annulez l’annotation avant d’envoyer le message.",
+        "number": "Annotation {{number}}",
+        "single": "1 annotation",
+        "count": "{{count}} annotations",
+        "edit": "Modifier l’annotation",
+        "remove": "Retirer l’annotation"
+      },
       "addSelectionToChat": "Ajouter au chat",
       "messageNotSent": "Message non envoyé",
       "userMessage": {

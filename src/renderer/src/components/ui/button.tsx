@@ -116,6 +116,8 @@ const buttonVariants = cva(
         // A chat notice's quiet icon tool: faint until hovered or open; pressed fills with the theme accent.
         'chat-tool':
           'text-chat-foreground-faint hover:bg-accent hover:text-chat-foreground aria-expanded:bg-accent aria-expanded:text-chat-foreground aria-pressed:bg-theme-accent/16 aria-pressed:text-theme-accent aria-pressed:hover:bg-theme-accent/22 aria-pressed:hover:text-theme-accent',
+        'chat-annotation':
+          'border-border bg-transparent text-chat-foreground-faint tabular-nums hover:border-current hover:text-(color:--chat-link) focus-visible:border-current focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-current data-[active=true]:text-(color:--chat-link) @max-[512px]/native-chat-scroll:border @max-[512px]/native-chat-scroll:px-1',
         // The chat media viewer (theme-adaptive frosted chrome): active affirmative action in mark blue.
         'media-note':
           'bg-media-note text-media-note-foreground hover:bg-media-note-hover focus-visible:ring-media-note-ring',
@@ -190,6 +192,8 @@ const buttonVariants = cva(
         'responsive-sm':
           'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5 @max-xs:gap-1 @max-xs:px-1.5 @max-xs:text-xs @max-xs:has-[>svg]:px-1.5',
         pill: "h-7 gap-1.5 rounded-full px-3 text-xs [&_svg:not([class*='size-'])]:size-3",
+        'pill-compact':
+          "h-5 min-w-5 gap-1 rounded-full px-1.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
         // The shared "Send N notes" button; send-notes-sm is for rows shorter than 36px.
         'send-notes': 'h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium has-[>svg]:px-2.5',
         'send-notes-sm': 'h-6 gap-1.5 rounded-md px-2.5 text-xs font-medium has-[>svg]:px-2.5',

@@ -24241,6 +24241,18 @@
         "noSessionContext": "Sohbet bağlamı yok."
       },
       "dismissDeliveryNotice": "Kapat",
+      "annotations": {
+        "cite": "Alıntıla",
+        "placeholder": "Yorum ekle (isteğe bağlı)",
+        "add": "Not ekle",
+        "saveFailed": "Not kaydedilemedi. Tekrar deneyin.",
+        "unsaved": "Mesajı göndermeden önce açıklamayı kaydedin veya iptal edin.",
+        "number": "Not {{number}}",
+        "single": "1 not",
+        "count": "{{count}} not",
+        "edit": "Notu düzenle",
+        "remove": "Notu kaldır"
+      },
       "addSelectionToChat": "Sohbete ekle",
       "messageNotSent": "Mesaj gönderilmedi",
       "userMessage": {

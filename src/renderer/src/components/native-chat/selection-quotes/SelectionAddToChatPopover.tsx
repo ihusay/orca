@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react'
-import { Quote } from 'lucide-react'
+import { MessageCirclePlus, Quote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { addViewportSizeChangeListener } from '@/lib/window-activity/viewport-size-change-listener'
@@ -12,17 +12,34 @@ const DOUBLE_CLICK_SETTLE_MS = 500
 
 type QuoteRequest = {
   text: string
+  cite?: (button: DOMRect) => void
   anchor: { getBoundingClientRect: () => DOMRect; contextElement?: Element }
 }
 
 export type QuotableSelection = { text: string; range: Range }
 
-/** Offers "Add to chat" beside a settled selection inside `rootRef` that `readQuotable` accepts. */
+export function SelectionQuoteLabel({ cite }: { cite: boolean }): React.JSX.Element {
+  const t = useTranslate()
+  return cite ? (
+    <>
+      <MessageCirclePlus />
+      {t('components.native-chat.annotations.cite', 'Cite')}
+    </>
+  ) : (
+    <>
+      <Quote />
+      {t('components.native-chat.addSelectionToChat', 'Add to Chat')}
+    </>
+  )
+}
+
+/** Offer Cite for an annotatable passage, or a plain quote for other selections. */
 export function SelectionAddToChatPopover({
   rootRef,
   enabled,
   readQuotable,
   onSelectionSettled,
+  prepareCitation,
   onAdd
 }: {
   rootRef: RefObject<HTMLElement | null>
@@ -30,14 +47,17 @@ export function SelectionAddToChatPopover({
   readQuotable: (root: HTMLElement) => QuotableSelection | null
   /** Runs once per changed selection, before the offer is read. */
   onSelectionSettled?: (root: HTMLElement) => void
+  prepareCitation?: (selection: QuotableSelection) => ((button: DOMRect) => void) | undefined
   /** `button` is where the offer was clicked, for a surface that opens a menu from it. */
   onAdd: (text: string, button: DOMRect) => void
 }): React.JSX.Element {
-  const t = useTranslate()
   const [request, setRequest] = useState<QuoteRequest | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const virtualRef = useMemo(() => ({ current: request?.anchor ?? null }), [request])
   // Why: inline callbacks must not re-install the document listeners every render.
+  const prepareLatestCitation = useEffectEvent((selection: QuotableSelection) =>
+    prepareCitation?.(selection)
+  )
   const readLatestQuotable = useEffectEvent(readQuotable)
   const settleSelection = useEffectEvent((root: HTMLElement) => onSelectionSettled?.(root))
 
@@ -95,6 +115,7 @@ export function SelectionAddToChatPopover({
         const dy = (point?.y ?? end.top) - held.top
         show({
           text,
+          cite: prepareLatestCitation(quotable),
           anchor: {
             getBoundingClientRect: () => {
               const now = range.getBoundingClientRect()
@@ -167,13 +188,16 @@ export function SelectionAddToChatPopover({
               variant="ghost"
               size="xs"
               onClick={(event) => {
-                // Taken or not (the composer may have locked since), the offer is spent.
+                const button = event.currentTarget.getBoundingClientRect()
                 setRequest(null)
-                onAdd(request.text, event.currentTarget.getBoundingClientRect())
+                if (request.cite) {
+                  request.cite(button)
+                } else {
+                  onAdd(request.text, button)
+                }
               }}
             >
-              <Quote />
-              {t('components.native-chat.addSelectionToChat', 'Add to Chat')}
+              <SelectionQuoteLabel cite={Boolean(request.cite)} />
             </Button>
           </div>
         </PopoverContent>

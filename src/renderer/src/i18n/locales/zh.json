@@ -23108,6 +23108,18 @@
         }
       },
       "dismissDeliveryNotice": "关闭",
+      "annotations": {
+        "cite": "引用",
+        "placeholder": "添加评论（可选）",
+        "add": "添加注释",
+        "saveFailed": "未能保存注释，请重试。",
+        "unsaved": "请先保存或取消注释，再发送消息。",
+        "number": "注释 {{number}}",
+        "single": "1 条注释",
+        "count": "{{count}} 条注释",
+        "edit": "编辑注释",
+        "remove": "移除注释"
+      },
       "addSelectionToChat": "添加到聊天",
       "messageNotSent": "消息未发送",
       "userMessage": {

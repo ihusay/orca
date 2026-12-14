@@ -24405,6 +24405,18 @@
       },
       "dismissDeliveryNotice": "Dismiss",
       "editDeliveryNotice": "Edit",
+      "annotations": {
+        "cite": "Cite",
+        "placeholder": "Add a comment (optional)",
+        "add": "Add annotation",
+        "saveFailed": "Couldn't save the annotation. Try again.",
+        "unsaved": "Save or cancel the annotation before sending.",
+        "number": "Annotation {{number}}",
+        "single": "1 annotation",
+        "count": "{{count}} annotations",
+        "edit": "Edit annotation",
+        "remove": "Remove annotation"
+      },
       "addSelectionToChat": "Add to Chat",
       "messageNotSent": "Message not sent",
       "userMessage": {

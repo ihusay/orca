@@ -24242,6 +24242,18 @@
       },
       "dismissDeliveryNotice": "Ausblenden",
       "editDeliveryNotice": "Bearbeiten",
+      "annotations": {
+        "cite": "Zitieren",
+        "placeholder": "Kommentar hinzufügen (optional)",
+        "add": "Anmerkung hinzufügen",
+        "saveFailed": "Die Anmerkung konnte nicht gespeichert werden. Versuche es erneut.",
+        "unsaved": "Speichere oder verwirf die Anmerkung vor dem Senden.",
+        "number": "Anmerkung {{number}}",
+        "single": "1 Anmerkung",
+        "count": "{{count}} Anmerkungen",
+        "edit": "Anmerkung bearbeiten",
+        "remove": "Anmerkung entfernen"
+      },
       "addSelectionToChat": "Zum Chat hinzufügen",
       "messageNotSent": "Nachricht nicht gesendet",
       "userMessage": {

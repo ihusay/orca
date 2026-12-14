@@ -23079,6 +23079,18 @@
       },
       "dismissDeliveryNotice": "閉じる",
       "editDeliveryNotice": "編集",
+      "annotations": {
+        "cite": "引用",
+        "placeholder": "コメントを追加（任意）",
+        "add": "注釈を追加",
+        "saveFailed": "注釈を保存できませんでした。もう一度お試しください。",
+        "unsaved": "送信する前に、注釈を保存またはキャンセルしてください。",
+        "number": "注釈 {{number}}",
+        "single": "注釈 1 件",
+        "count": "注釈 {{count}} 件",
+        "edit": "注釈を編集",
+        "remove": "注釈を削除"
+      },
       "addSelectionToChat": "チャットに追加",
       "messageNotSent": "メッセージは送信されませんでした",
       "userMessage": {

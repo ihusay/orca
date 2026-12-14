@@ -31,6 +31,7 @@ import {
   useNativeChatSlackMirror
 } from './slack-mirror/native-chat-slack-mirror'
 import { useStructuredNativeChatPaneCommands } from './pane/actions/use-structured-native-chat-pane-commands'
+import { structuredAgentSessionDraftScopeKey } from './drafts/native-chat-draft-scope'
 import { useNativeChatSurface } from './use-native-chat-surface'
 import { NativeChatHostFindContext } from './viewport/find/native-chat-host-find'
 import { useStructuredNativeChatHostFind } from './viewport/find/use-structured-native-chat-host-find'
@@ -258,7 +259,12 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   return (
     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
-        <NativeChatSurface surface={surface} working={controller.isWorking} className="relative">
+        <NativeChatSurface
+          annotationScope={structuredAgentSessionDraftScopeKey(props.sessionId)}
+          surface={surface}
+          working={controller.isWorking}
+          className="relative"
+        >
           <NativeChatSubagentSheetLayer {...subagents.layer}>
             {nativeChatPaneHeader(
               activeProps,
@@ -384,10 +390,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               />
               <NativeChatStructuredDockFooter
                 pane={activeProps}
-                paneKey={paneKey}
-                composerRef={composerRef}
-                composerShown={composerShown}
-                install={install}
+                {...{ paneKey, composerRef, composerShown, install }}
                 setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
                 composerStopControls={bot.stopControls.composer}
                 steerHead={bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead}

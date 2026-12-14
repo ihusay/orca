@@ -24358,6 +24358,18 @@
       },
       "dismissDeliveryNotice": "關閉",
       "editDeliveryNotice": "編輯",
+      "annotations": {
+        "cite": "引用",
+        "placeholder": "新增評論（選填）",
+        "add": "新增註解",
+        "saveFailed": "無法儲存註解，請再試一次。",
+        "unsaved": "請先儲存或取消註解，再傳送訊息。",
+        "number": "註解 {{number}}",
+        "single": "1 則註解",
+        "count": "{{count}} 則註解",
+        "edit": "編輯註解",
+        "remove": "移除註解"
+      },
       "addSelectionToChat": "新增到聊天",
       "messageNotSent": "訊息未傳送",
       "userMessage": {

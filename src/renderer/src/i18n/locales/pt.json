@@ -25513,6 +25513,18 @@
         "noSessionContext": "Nenhum contexto de bate-papo está disponível."
       },
       "dismissDeliveryNotice": "Dispensar",
+      "annotations": {
+        "cite": "Citar",
+        "placeholder": "Adicionar comentário (opcional)",
+        "add": "Adicionar anotação",
+        "saveFailed": "Não foi possível salvar a anotação. Tente novamente.",
+        "unsaved": "Salve ou cancele a anotação antes de enviar a mensagem.",
+        "number": "Anotação {{number}}",
+        "single": "1 anotação",
+        "count": "{{count}} anotações",
+        "edit": "Editar anotação",
+        "remove": "Remover anotação"
+      },
       "addSelectionToChat": "Adicionar ao chat",
       "messageNotSent": "Mensagem não enviada",
       "userMessage": {

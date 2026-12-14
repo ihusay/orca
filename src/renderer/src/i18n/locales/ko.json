@@ -23079,6 +23079,18 @@
       },
       "dismissDeliveryNotice": "닫기",
       "editDeliveryNotice": "편집",
+      "annotations": {
+        "cite": "인용",
+        "placeholder": "댓글 추가(선택 사항)",
+        "add": "주석 추가",
+        "saveFailed": "주석을 저장할 수 없습니다. 다시 시도하세요.",
+        "unsaved": "메시지를 보내기 전에 주석을 저장하거나 취소하세요.",
+        "number": "주석 {{number}}",
+        "single": "주석 1개",
+        "count": "주석 {{count}}개",
+        "edit": "주석 편집",
+        "remove": "주석 삭제"
+      },
       "addSelectionToChat": "채팅에 추가",
       "messageNotSent": "메시지가 전송되지 않음",
       "userMessage": {

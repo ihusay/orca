@@ -23059,6 +23059,18 @@
       },
       "dismissDeliveryNotice": "Descartar",
       "editDeliveryNotice": "Editar",
+      "annotations": {
+        "cite": "Citar",
+        "placeholder": "Añadir un comentario (opcional)",
+        "add": "Añadir anotación",
+        "saveFailed": "No se pudo guardar la anotación. Vuelve a intentarlo.",
+        "unsaved": "Guarda o cancela la anotación antes de enviar el mensaje.",
+        "number": "Anotación {{number}}",
+        "single": "1 anotación",
+        "count": "{{count}} anotaciones",
+        "edit": "Editar anotación",
+        "remove": "Quitar anotación"
+      },
       "addSelectionToChat": "Añadir al chat",
       "messageNotSent": "Mensaje no enviado",
       "userMessage": {

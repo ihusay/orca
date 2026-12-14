@@ -1,4 +1,11 @@
-import type { RefObject } from 'react'
+import { useMemo, type RefObject } from 'react'
+import { Popover, PopoverAnchor } from '@/components/ui/popover'
+import { annotationForSelection } from '../annotations/annotation-range'
+import { AnnotationEditor, AnnotationPanel } from '../annotations/AnnotationEditor'
+import {
+  useAnnotationEditor,
+  useNativeChatAnnotations
+} from '../annotations/native-chat-annotations'
 import { copySelectedTextFromUserInput } from '@/lib/clipboard/copy-selected-text-from-user-input'
 import { useAppStore } from '../../../store/index'
 import type { NativeChatComposerHandle } from '../composer/native-chat-composer-types'
@@ -42,8 +49,49 @@ export function NativeChatSelectionQuote({
   composerRef: RefObject<NativeChatQuoteTarget | null>
   enabled: boolean
 }): React.JSX.Element {
+  const draft = useNativeChatAnnotations()
+  const editor = useAnnotationEditor()
+  const button = editor?.button
+  const anchor = useMemo(
+    () => ({ current: button ? { getBoundingClientRect: () => button } : null }),
+    [button]
+  )
+  if (editor && draft) {
+    const adding = editor.origin === 'cite'
+    const cancel = (): void => draft.setEditor(null)
+    return (
+      <Popover key={editor.item.id} open={enabled} onOpenChange={(open) => !open && cancel()}>
+        <PopoverAnchor virtualRef={anchor} />
+        <AnnotationPanel align={editor.origin === 'source' ? 'end' : 'start'} dirty={draft.dirty}>
+          <AnnotationEditor
+            adding={adding}
+            dirty={draft.dirty}
+            item={{ ...editor.item, comment: editor.comment }}
+            scopeKey={draft.scopeKey}
+            onChange={(comment) => draft.setEditor({ ...editor, comment })}
+            onCancel={cancel}
+            onSave={(item) => {
+              if (adding && !composerRef.current?.acceptsText()) {
+                return false
+              }
+              draft.save(item)
+              return true
+            }}
+          />
+        </AnnotationPanel>
+      </Popover>
+    )
+  }
   return (
     <SelectionAddToChatPopover
+      key={draft?.key}
+      prepareCitation={(selection) => {
+        const item = draft && annotationForSelection(selection)
+        if (!draft || !item) {
+          return undefined
+        }
+        return (button) => draft.setEditor({ item, comment: '', origin: 'cite', button })
+      }}
       rootRef={rootRef}
       enabled={enabled}
       readQuotable={(root) =>
