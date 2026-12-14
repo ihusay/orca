@@ -299,6 +299,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
         <QueuedMessagesBlockedReason.Provider value={controller.rewind.memberReason}>
           <NativeChatSurface
+            annotationScope={structuredAgentSessionDraftScopeKey(props.sessionId)}
             surface={surface}
             findFoldMode={hostFind.foldSearchVariants}
             working={controller.isWorking}

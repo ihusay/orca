@@ -11,6 +11,7 @@ import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
 import { NativeChatEscapeStopToast } from '../controls/NativeChatEscapeStopToast'
+import { AnnotationBubble } from '../../annotations/AnnotationBubble'
 import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 import {
@@ -325,6 +326,7 @@ export function NativeChatComposerField({
               <p className="px-1.5 pt-1 text-xs text-chat-foreground-faint">{placeholderHint}</p>
             ) : null}
             <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
+            {docked ? <AnnotationBubble scopeKey={draftScopeKey} /> : null}
             <ComposerAttachmentRow
               hasImages={imageAttachments.length > 0}
               hint={docked && acceptsImages ? dropHint : null}

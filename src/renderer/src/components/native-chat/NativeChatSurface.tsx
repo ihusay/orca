@@ -1,3 +1,4 @@
+import { NativeChatAnnotationProvider } from './annotations/native-chat-annotations'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
@@ -24,6 +25,7 @@ export function NativeChatSurface({
   surface,
   findFoldMode = 'turkish-i',
   working,
+  annotationScope,
   children,
   className,
   ...dataAttributes
@@ -31,6 +33,7 @@ export function NativeChatSurface({
   surface: NativeChatSurfaceState
   findFoldMode?: NativeChatHostFind['foldSearchVariants']
   working: boolean
+  annotationScope?: string
   children: ReactNode
   /** Extra root classes, e.g. `relative` for panes with a sliding sheet layer. */
   className?: string
@@ -71,17 +74,23 @@ export function NativeChatSurface({
       style={appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
-        <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
-          <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
-            <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
-              <NativeChatFindFoldContext value={findFoldMode}>{children}</NativeChatFindFoldContext>
-            </NativeChatFindQueryContext>
-          </NativeChatSessionHistoryScopeContext.Provider>
-        </NativeChatLinkProviders>
-      </SyntaxColorSchemeContext.Provider>
+      <NativeChatAnnotationProvider scopeKey={annotationScope} conversation={surface.findKey}>
+        <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
+          <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
+            <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
+              <NativeChatFindQueryContext
+                value={find.isOpen ? nativeChatFindQuery(find.query) : ''}
+              >
+                <NativeChatFindFoldContext value={findFoldMode}>
+                  {children}
+                </NativeChatFindFoldContext>
+              </NativeChatFindQueryContext>
+            </NativeChatSessionHistoryScopeContext.Provider>
+          </NativeChatLinkProviders>
+        </SyntaxColorSchemeContext.Provider>
 
-      {menu}
+        {menu}
+      </NativeChatAnnotationProvider>
       <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />
       <NativeChatVideoNotesHost root={rootRef} />
     </div>
