@@ -1,4 +1,9 @@
-import { readNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
+import { useNativeChatAnnotations } from '../../annotations/native-chat-annotations'
+import {
+  appendToNativeChatComposerDraft,
+  readNativeChatComposerDraft,
+  updateNativeChatComposerDraft
+} from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { recoverUnsentSlashDraft } from './recover-unsent-slash-draft'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
@@ -103,17 +108,19 @@ export function useNativeChatPtyComposerSend(args: {
   clearImageAttachments: () => void
   setNotice: (notice: string | null) => void
 }): (retry?: { text: string; imagePaths?: string[] }) => boolean {
+  const annotations = useNativeChatAnnotations(args.draftScopeKey)
   return useCallback(
     (retry) => {
       let text = retry?.text ?? args.draft
       const imagePaths =
         retry?.imagePaths ??
         (retry ? [] : args.imageAttachments.map((attachment) => attachment.path))
-      if ((text.trim() === '' && imagePaths.length === 0) || args.disabled) {
+      const hasAnnotations = !retry && annotations?.read().length
+      if (args.disabled || (text.trim() === '' && imagePaths.length === 0 && !hasAnnotations)) {
         return false
       }
       // Why: keep option-command and prompt writes from interleaving on the PTY input line.
-      if (args.isDispatchingSessionOption) {
+      if (args.isDispatchingSessionOption || (!retry && annotations?.isDirty())) {
         return false
       }
       const target = args.resolveTarget()
@@ -134,10 +141,10 @@ export function useNativeChatPtyComposerSend(args: {
       // Quoted once into the sent text; a retry resends that text and never reads the current reply.
       const route = nativeChatPtySendRoute(classification, imagePaths.length)
       // Only a message carries the reply; a real command keeps it for the next message.
-      const reply =
-        !retry && nativeChatSendCarriesReply(classification, imagePaths.length)
-          ? readNativeChatReplyTarget(args.draftScopeKey)
-          : null
+      const message = !retry && nativeChatSendCarriesReply(classification, imagePaths.length)
+      const expanded = message ? annotations?.expand(text) : null
+      text = expanded?.text ?? text
+      const reply = message ? readNativeChatReplyTarget(args.draftScopeKey) : null
       if (reply) {
         text = withNativeChatReplyContext(text, reply, formatAgentTypeLabel(args.agent))
       }
@@ -148,6 +155,13 @@ export function useNativeChatPtyComposerSend(args: {
         readInputLine: () => args.readTerminalDraft?.()
       })
       if (launchSendOptions.clearInput === null) {
+        if (expanded) {
+          updateNativeChatComposerDraft(
+            args.draftScopeKey,
+            expanded.asDraft(submitted),
+            'immediate'
+          )
+        }
         args.setNotice(translate('components.native-chat.messageNotSent', 'Message not sent'))
         return false
       }
@@ -237,6 +251,9 @@ export function useNativeChatPtyComposerSend(args: {
           settleNativeChatReplySend(args.draftScopeKey, reply?.id) && !pendingId ? reply : null
         const takenAt = nativeChatReplyCustody(args.draftScopeKey)
         const restoreReply = (): void => {
+          if (expanded && !pendingId) {
+            appendToNativeChatComposerDraft(args.draftScopeKey, expanded.asDraft(submitted))
+          }
           if (unshownReply) {
             restoreNativeChatReplyTarget(args.draftScopeKey, unshownReply, takenAt)
           }
@@ -264,6 +281,6 @@ export function useNativeChatPtyComposerSend(args: {
       }
       return true
     },
-    [args]
+    [annotations, args]
   )
 }

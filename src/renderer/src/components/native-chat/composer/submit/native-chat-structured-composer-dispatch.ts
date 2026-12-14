@@ -1,3 +1,4 @@
+import { nativeChatAttachImagesAgainReason } from '../../attachments/chips/native-chat-image-reattach'
 import {
   agentSessionInteractionCommand,
   parseAgentSessionInteractionCommand,
@@ -41,6 +42,20 @@ export function nativeChatStructuredPrompt(
   )
 }
 
+export function structuredComposerImageBlock(
+  attachments: readonly NativeChatComposerImageAttachment[],
+  hostCommand: boolean
+): string | null {
+  return (
+    nativeChatAttachImagesAgainReason(attachments) ??
+    (hostCommand && attachments.length > 0
+      ? translate(
+          'components.native-chat.composer.commandAttachmentsUnsupported',
+          'Remove attachments before using a chat-session command.'
+        )
+      : null)
+  )
+}
 export function classifyNativeChatStructuredSubmission(
   agent: AgentType,
   text: string,
