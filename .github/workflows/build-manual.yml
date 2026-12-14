@@ -1,0 +1,463 @@
+name: Build Installers (Manual)
+run-name: Build manual (${{ inputs.build_win && format('win-{0}', inputs.win_arch) || '' }}${{ inputs.build_win && (inputs.build_mac || inputs.build_android) && '+' || '' }}${{ inputs.build_mac && format('mac-{0}', inputs.mac_arch) || '' }}${{ inputs.build_mac && inputs.build_android && '+' || '' }}${{ inputs.build_android && format('android-{0}-{1}', inputs.android_variant, inputs.android_abi) || '' }}) from ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_win:
+        description: Build Windows installer (.exe)
+        required: false
+        type: boolean
+        default: true
+      win_arch:
+        description: Target Windows architecture
+        required: true
+        type: choice
+        default: x64
+        options:
+          - x64
+          - arm64
+      build_mac:
+        description: Build macOS ad-hoc signed installer (.dmg)
+        required: false
+        type: boolean
+        default: true
+      mac_arch:
+        description: Target macOS architecture
+        required: true
+        type: choice
+        default: arm64
+        options:
+          - arm64
+          - x64
+      build_android:
+        description: Build Android APK
+        required: false
+        type: boolean
+        default: true
+      android_variant:
+        description: Android variant (release keeps dev.orca.app + FCM push; preview uses dev.orca.app.preview to coexist)
+        required: true
+        type: choice
+        default: release
+        options:
+          - release
+          - preview
+      android_abi:
+        description: Target Android ABI
+        required: true
+        type: choice
+        default: arm64-v8a
+        options:
+          - arm64-v8a
+          - universal
+      create_release:
+        description: Also publish a GitHub Pre-release with all built installers attached
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: Optional tag when create_release is true (defaults to manual-<short-sha>-<run_number>)
+        required: false
+        type: string
+        default: ''
+      app_version:
+        description: Optional desktop app version override (e.g. 1.4.315; patches package.json for this build)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-manual-${{ github.ref }}-${{ inputs.win_arch }}-${{ inputs.mac_arch }}-${{ inputs.android_variant }}-${{ inputs.android_abi }}
+  cancel-in-progress: false
+
+jobs:
+  build-win:
+    if: ${{ inputs.build_win }}
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+      TrackFileAccess: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Override desktop app version
+        if: ${{ inputs.app_version != '' }}
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const v = process.env.APP_VERSION.trim();
+            if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v)) {
+              throw new Error(`Invalid app_version: ${v}`);
+            }
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = v;
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+            console.log(`Overrode package.json version -> ${v}`);
+          '
+
+      - name: Resolve electron-builder cache key
+        id: eb-versions
+        shell: bash
+        run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
+
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: electron-builder-win-${{ steps.eb-versions.outputs.versions }}
+          restore-keys: |
+            electron-builder-win-
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build application assets and Windows native helpers
+        shell: bash
+        run: pnpm run build:release
+
+      - name: Prepare Electron native runtime
+        shell: bash
+        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+
+      - name: Package Windows installer (${{ inputs.win_arch }})
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 30
+          max_attempts: 2
+          retry_wait_seconds: 30
+          command: >-
+            ${{ inputs.win_arch == 'arm64'
+              && 'node config/scripts/build-windows-arm64.mjs'
+              || 'pnpm exec electron-builder --config config/electron-builder.config.cjs --win --x64 --publish never' }}
+        env:
+          ORCA_BUILD_COMMIT: ${{ github.sha }}
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+
+      - name: Verify installer output
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la dist/
+          shopt -s nullglob
+          installers=(dist/*.exe)
+          if (( ${#installers[@]} == 0 )); then
+            echo "::error::No Windows installer (.exe) was produced in dist/"
+            exit 1
+          fi
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-windows-${{ inputs.win_arch }}-${{ github.run_number }}
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          overwrite: true
+
+  build-mac:
+    if: ${{ inputs.build_mac }}
+    runs-on: ${{ inputs.mac_arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: 90
+    env:
+      ARCH: ${{ inputs.mac_arch }}
+      NODE_OPTIONS: --max-old-space-size=4096
+      ORCA_BACKGROUND_LAUNCH: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Override desktop app version
+        if: ${{ inputs.app_version != '' }}
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const v = process.env.APP_VERSION.trim();
+            if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v)) {
+              throw new Error(`Invalid app_version: ${v}`);
+            }
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = v;
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+            console.log(`Overrode package.json version -> ${v}`);
+          '
+
+      - name: Check runner and set local build version
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          set -euo pipefail
+          test "$(node -p 'process.arch')" = "$ARCH"
+          node --input-type=module <<'JS' >> "$GITHUB_ENV"
+          import { getLocalBuildIdentity } from './config/scripts/desktop-distribution/macos/build-mac-local.mjs'
+          const { commit, version } = getLocalBuildIdentity()
+          console.log('ORCA_BUILD_COMMIT=' + commit)
+          if (!process.env.APP_VERSION?.trim()) {
+            console.log('ORCA_LOCAL_BUILD_VERSION=' + version)
+          }
+          JS
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build desktop, mobile web and native helpers
+        run: pnpm run build:release
+
+      - name: Prepare the pinned Node and Electron runtimes
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs "darwin-$ARCH"
+          pnpm run ensure:electron-runtime
+
+      - name: Package an ad hoc signed DMG
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          pnpm exec electron-builder --config config/electron-builder.config.cjs \
+            --mac dmg "--$ARCH" --config.mac.identity=- --publish never
+
+      - name: Verify the disk image, app signature and architecture
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          dmg="orca-macos-$ARCH.dmg"
+          hdiutil verify "$dmg"
+          mount_dir="$(mktemp -d)"
+          hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          app="$mount_dir/Orca.app"
+          codesign --verify --verbose=2 "$app"
+          expected="$ARCH"
+          if [[ "$ARCH" == x64 ]]; then expected=x86_64; fi
+          test "$(lipo -archs "$app/Contents/MacOS/Orca")" = "$expected"
+          shasum -a 256 "$dmg" | tee "$dmg.sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload macOS installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-macos-${{ inputs.mac_arch }}-${{ github.run_number }}
+          path: |
+            dist/orca-macos-${{ inputs.mac_arch }}.dmg
+            dist/orca-macos-${{ inputs.mac_arch }}.dmg.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+
+  build-android:
+    if: ${{ inputs.build_android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install mobile dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm -C mobile install --frozen-lockfile
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Configure preview variant
+        if: ${{ inputs.android_variant == 'preview' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const cfg = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            cfg.expo.name = "Orca Preview";
+            cfg.expo.android.package = "dev.orca.app.preview";
+            delete cfg.expo.android.googleServicesFile;
+            fs.writeFileSync("app.json", JSON.stringify(cfg, null, 2) + "\n");
+          '
+
+      - name: Expo prebuild
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build Android release APK (${{ inputs.android_variant }} / ${{ inputs.android_abi }})
+        env:
+          ORCA_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
+          ORCA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
+          ORCA_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
+          ORCA_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
+          ANDROID_ABI: ${{ inputs.android_abi }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ORCA_ANDROID_KEYSTORE_BASE64" && -n "$ORCA_ANDROID_KEYSTORE_PASSWORD" && -n "$ORCA_ANDROID_KEY_ALIAS" && -n "$ORCA_ANDROID_KEY_PASSWORD" ]]; then
+            umask 077
+            printf '%s' "$ORCA_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orca-release.keystore"
+            export ORCA_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/orca-release.keystore"
+            echo "Signing APK with configured release keystore."
+          else
+            unset ORCA_ANDROID_KEYSTORE_PATH ORCA_ANDROID_KEYSTORE_PASSWORD ORCA_ANDROID_KEY_ALIAS ORCA_ANDROID_KEY_PASSWORD
+            echo "No release keystore secrets configured; signing APK with Expo debug keystore."
+          fi
+
+          gradle_args=(assembleRelease --parallel --build-cache)
+          if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
+            gradle_args+=(-PreactNativeArchitectures=arm64-v8a)
+          fi
+          (cd android && ./gradlew "${gradle_args[@]}")
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/orca-release.keystore"
+
+      - name: Package and checksum APK
+        env:
+          ANDROID_VARIANT: ${{ inputs.android_variant }}
+          ANDROID_ABI: ${{ inputs.android_abi }}
+        run: |
+          set -euo pipefail
+          src="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$src"
+          mkdir -p build
+          out="build/orca-android-${ANDROID_VARIANT}-${ANDROID_ABI}.apk"
+          cp "$src" "$out"
+          (cd build && sha256sum "$(basename "$out")" | tee "$(basename "$out").sha256" >> "$GITHUB_STEP_SUMMARY")
+          ls -lh build/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-android-${{ inputs.android_variant }}-${{ inputs.android_abi }}-${{ github.run_number }}
+          path: |
+            mobile/build/orca-android-${{ inputs.android_variant }}-${{ inputs.android_abi }}.apk
+            mobile/build/orca-android-${{ inputs.android_variant }}-${{ inputs.android_abi }}.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+
+  publish-release:
+    needs: [build-win, build-mac, build-android]
+    if: ${{ always() && inputs.create_release && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (inputs.build_win || inputs.build_mac || inputs.build_android) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or update GitHub Pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA:0:7}"
+          tag="${INPUT_TAG:-manual-${short_sha}-${GITHUB_RUN_NUMBER}}"
+          shopt -s nullglob
+          files=(release-assets/*)
+          if (( ${#files[@]} == 0 )); then
+            echo "::error::No artifacts downloaded for release."
+            exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "${files[@]}" --clobber
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" "${files[@]}" \
+              --prerelease \
+              --title "Orca Manual Build ${short_sha}" \
+              --notes "Built from \`${GITHUB_SHA}\` via workflow run #${GITHUB_RUN_NUMBER}."
+          fi
