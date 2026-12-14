@@ -7,6 +7,7 @@ import { cn } from '@/lib/class-names'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+import { AnnotationBubble } from '../../annotations/AnnotationBubble'
 import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 
@@ -280,6 +281,7 @@ export function NativeChatComposerField({
             )}
           >
             <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
+            {docked ? <AnnotationBubble scopeKey={draftScopeKey} /> : null}
             {imageAttachments.length > 0 ? (
               <div
                 data-native-chat-composer-attachments=""

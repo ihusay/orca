@@ -1,3 +1,4 @@
+import { useNativeChatAnnotations } from '../../annotations/native-chat-annotations'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
 import { mayHoldAgentReferences } from '../../../../../../shared/orchestration/mailbox/orchestration-agent-reference'
@@ -76,6 +77,7 @@ export function useNativeChatComposerSubmit(args: {
   orcaCommand: boolean
 } {
   const { caret, disabled, draft, draftScopeKey, imageAttachments, sendPty, sendStructured } = args
+  const annotations = useNativeChatAnnotations(draftScopeKey)
   const held = args.held === true
   const heldReason = args.heldReason
   const { agent, orcaCommands, setCaret, setDraft, structuredTransport, submitEmpty, textareaRef } =
@@ -222,7 +224,7 @@ export function useNativeChatComposerSubmit(args: {
   const send = useCallback(
     (intent?: NativeChatComposerSendIntent) => {
       // Before goal mode too: a navigation command must never become an objective.
-      if (orcaCommands?.consume(draft)) {
+      if (annotations?.isDirty() || orcaCommands?.consume(draft)) {
         return
       }
       if (held) {
@@ -252,7 +254,12 @@ export function useNativeChatComposerSubmit(args: {
         }
       } else if (!structuredTransport) {
         sendPty()
-      } else if (!disabled && draft.trim() === '' && imageAttachments.length === 0) {
+      } else if (
+        !disabled &&
+        draft.trim() === '' &&
+        imageAttachments.length === 0 &&
+        !annotations?.read().length
+      ) {
         submitEmpty?.()
       } else if (!disabled) {
         if (intent) {
@@ -264,6 +271,7 @@ export function useNativeChatComposerSubmit(args: {
     },
     [
       active,
+      annotations,
       submitEmpty,
       orcaCommands,
       disabled,

@@ -1,0 +1,30 @@
+.native-chat-annotation-response {
+  --annotation-accent: var(--text-link, var(--callout-note));
+  --annotation-outset: calc(var(--spacing) * 3);
+  padding-right: calc(var(--spacing) * 5);
+  text-underline-offset: calc(var(--spacing) * 0.75);
+}
+
+/* Share the transcript gutter with the message rail, keeping text width independent of note count. */
+@container native-chat-scroll (width >= 512px) {
+  .native-chat-annotation-response {
+    --annotation-outset: clamp(0px, 50cqi - 50% - var(--spacing) * 9, var(--spacing) * 10);
+    padding-right: calc(var(--spacing) * 10 - var(--annotation-outset));
+  }
+}
+
+.native-chat-annotation-response ::highlight(native-chat-annotation) {
+  text-decoration: underline solid 1.5px;
+  text-decoration-color: light-dark(
+    color-mix(in srgb, var(--annotation-accent) 50%, transparent),
+    color-mix(in srgb, var(--annotation-accent) 60%, transparent)
+  );
+}
+
+.native-chat-annotation-response ::highlight(native-chat-annotation-active) {
+  text-decoration: underline solid 2px var(--annotation-accent);
+  background-color: light-dark(
+    color-mix(in srgb, var(--annotation-accent) 12%, transparent),
+    color-mix(in srgb, var(--annotation-accent) 18%, transparent)
+  );
+}
