@@ -15,6 +15,7 @@ import {
 } from '../citations/rich-markdown-html-superscript-link-source'
 import { cutColumns } from '../lists/rich-markdown-ordered-item-dedent'
 import { createListContentColumnReader } from './markdown-list-content-column'
+import { isRawHtmlTagStart } from '../color/rich-markdown-html-color-span'
 import {
   hasBacktick,
   hasClosingFenceSuffix,
@@ -90,7 +91,7 @@ export function matchRawMarkdownAtomAt(
   index: number,
   scan: RawMarkdownAtomScan
 ): RawMarkdownAtom | null {
-  if (source[index] === '<' && !isEscaped(source, index)) {
+  if (isRawHtmlTagStart(scan, source, index)) {
     if (scan.htmlSuperscriptLinks) {
       const superscriptLink = matchHtmlSuperscriptLinkSource(source, index)
       if (superscriptLink) {
