@@ -38,6 +38,7 @@ import { RichMarkdownCodeBlock } from '../code-blocks/RichMarkdownCodeBlock'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 import { positionStableNodeViewUpdate } from './position-stable-node-view-update'
 import { DragSelectionGuard } from './drag-selection-guard'
+import { richMarkdownTextColorExtensions } from '../color/rich-markdown-html-color-span'
 import { createRichMarkdownAnnotationHighlightExtension } from '../review/rich-markdown-annotation-highlight'
 import type { RichMarkdownEditorCodec } from '../document/rich-markdown-source-transport'
 import { createRichMarkdownHtmlSuperscriptLink } from '../citations/rich-markdown-html-superscript-link'
@@ -299,6 +300,7 @@ export function createRichMarkdownExtensions({
         gfm: true
       }
     }),
+    ...richMarkdownTextColorExtensions,
     createRichMarkdownAnnotationHighlightExtension()
   ]
 
