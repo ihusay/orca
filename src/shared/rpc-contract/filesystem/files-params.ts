@@ -1,3 +1,4 @@
+import { HTML_PREVIEW_ID } from '../../file-preview/html-host'
 import {
   HOST_PATH_EXISTENCE_MAX_LENGTH,
   PATH_EXISTENCE_BATCH_MAX
@@ -8,6 +9,33 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS } from '../../quick-open/quick-open-path-search'
 import { RUNTIME_NAVIGATION_TARGETS } from '../../remote-runtime/session-graph/runtime-navigation'
 import { FileOpen, WorktreeSelector } from './files-target-params'
+
+export const FileHostHtml = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    relativePath: z
+      .string()
+      .max(4096)
+      .refine((path) => !path.startsWith('/') && !path.startsWith('\\')),
+    entry: z.string().min(1).max(4096).optional(),
+    // Serve only relativePath, as an attachment, with no page or sibling files.
+    downloadOnly: z.boolean().optional(),
+    // Inject an in-page comment tool whose notes are saved beside each page.
+    cite: z.boolean().optional(),
+    downloads: z
+      .array(
+        z
+          .string()
+          .min(1)
+          .max(4096)
+          .refine((path) => !path.startsWith('/') && !path.startsWith('\\'))
+      )
+      .max(8)
+      .optional()
+  })
+)
+export const FileUnhostHtml = lazyZodSchema(() =>
+  z.object({ id: z.string().regex(HTML_PREVIEW_ID) })
+)
 
 export const FilePathsExist = lazyZodSchema(() =>
   WorktreeSelector.extend({

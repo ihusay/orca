@@ -2035,6 +2035,8 @@
       "dismissNotice": "关闭通知"
     },
     "htmlPreview": {
+      "openInSystemBrowser": "在系统浏览器中预览",
+      "systemBrowserFailed": "无法打开 HTML 预览。",
       "previewRenderedHtml": "预览渲染后的 HTML",
       "title": "HTML 预览",
       "viewHtmlSource": "查看 HTML 源码"

@@ -19,6 +19,7 @@ import {
   terminalLinkWslDistro
 } from '../../host-files/terminal-file-path-mapping'
 import { isHtmlFilePath, localHtmlFileDestinations } from './local-html-file-destinations'
+import { hostedHtmlOpenFileRow, hostedHtmlSystemBrowserRow } from './terminal-hosted-html-link-rows'
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { requestTerminalLinkAction } from '../terminal-link-action-request'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
@@ -261,13 +262,39 @@ export function buildFileLinkActions(
             })
         }
       : null
-  const secondaryActions = [downloadRow, openInGroupRow, revealRow].filter((row) => row !== null)
+  const systemBrowserRow = hostedHtmlSystemBrowserRow({
+    eligible:
+      !worktreeRoot &&
+      !canOpenWithSystemDefault &&
+      !looksLikeFolder &&
+      fileContext.sourceHostResolved &&
+      isHtmlFilePath(mappedPath),
+    mappedPath,
+    deps,
+    t
+  })
   const canPreviewRemoteHtml =
     !worktreeRoot &&
     !canOpenWithSystemDefault &&
     !looksLikeFolder &&
     isHtmlFilePath(mappedPath) &&
     canShowWorkspaceFileBrowserAction(useAppStore.getState(), deps.worktreeId, mappedPath)
+  const secondaryActions = [
+    systemBrowserRow,
+    canPreviewRemoteHtml
+      ? hostedHtmlOpenFileRow(
+          () =>
+            openDetectedFilePath(filePath, line, column, {
+              ...deps,
+              explicitDestination: 'editor'
+            }),
+          t
+        )
+      : null,
+    downloadRow,
+    openInGroupRow,
+    revealRow
+  ].filter((row) => row !== null)
   const rows =
     !worktreeRoot && canOpenWithSystemDefault && isHtmlFilePath(mappedPath)
       ? buildHttpLinkActions(

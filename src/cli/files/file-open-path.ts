@@ -58,13 +58,17 @@ const CWD_RELATIVE_PREFIX = /^\.\.?(?:[\\/]|$)/
 export async function resolveFilePath(
   ctx: HandlerContext,
   worktree: string,
-  typedPath: string
+  typedPath: string,
+  options?: { allowRoot: boolean }
 ): Promise<string> {
   const cwdRelative = CWD_RELATIVE_PREFIX.test(typedPath)
   if (cwdRelative && ctx.client.isRemote) {
     // The client cwd can't locate server files, so anchor remote paths at the worktree root.
     const relativePath = typedPath.replace(/^(?:\.[\\/]+)+/, '')
     if (relativePath === '' || relativePath === '.') {
+      if (options?.allowRoot) {
+        return ''
+      }
       throw worktreeRootTargetError()
     }
     return relativePath
@@ -82,7 +86,7 @@ export async function resolveFilePath(
   const relativePath =
     relativePathInsideRoot(rootPath, toWorktreeRootPathFlavor(rootPath, ctx.cwd, path)) ??
     (cwdRelative ? relativePathInsideRealRoot(rootPath, ctx.cwd, typedPath) : null)
-  if (relativePath === '') {
+  if (relativePath === '' && !options?.allowRoot) {
     throw worktreeRootTargetError()
   }
   return relativePath ?? path

@@ -26,6 +26,8 @@ export type ShellApi = {
   openUrl: (url: string) => Promise<void>
   /** Desktop only: hands a validated mailto: URL to the mail app. */
   openMailto?: (url: string) => Promise<void>
+  /** Web only. Reserve a tab during the gesture that starts an asynchronous URL lookup. */
+  reserveBrowserTab?: () => { navigate: (url: string) => void; close: () => void } | null
   /** Desktop only: opens a forward's local URL, choosing 127.0.0.1 when another app holds [::1]. */
   openForwardedUrl?: (request: ForwardedUrlOpenRequest) => Promise<ForwardedUrlOpenResult>
   openFilePath: (

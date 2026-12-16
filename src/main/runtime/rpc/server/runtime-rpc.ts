@@ -237,6 +237,7 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcPairing implements BotShareD
   }
 
   async stop(): Promise<void> {
+    this.htmlPreviews?.clear()
     this.stopFollowingSharing()
     this.stopFollowingLanes()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).

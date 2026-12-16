@@ -6,7 +6,8 @@ description: >-
   "$orca-cli", "Orca worktree", "child worktree", "spawn codex/claude in a worktree",
   "read/wait/send Orca terminal", "handoff" / "handover" / "give this to another agent",
   "ask/tell/message another agent" (including an agent on a paired Orca server), or
-  "Orca browser". Also use for opening, testing, screenshotting, or checking how a local or
+  "Orca browser". Use for hosting HTML files or static folders on orcad and generating
+  temporary remote preview links. Also use for opening, testing, screenshotting, or checking how a local or
   external web page renders while working in Orca, unless the user or project names another
   browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer it over raw git
   worktree, ad hoc PTYs, or Computer Use when Orca state is involved. Use Computer Use only
@@ -113,6 +114,39 @@ ORCA terminal close --terminal <handle> --json
 - `close --worktree <selector> --all` also removes saved tabs and resume records; when sessions should resume later, the user can put the workspace to Sleep instead. If Orca cannot confirm the stop, do not report it as stopped or try another host.
 - `terminal switch` changes what the user sees, so run it only when asked. It is a request: with `navigated: false`, or no answer, do not say the screen changed.
 - In `terminal split`, `--direction vertical` puts panes side by side and `horizontal` stacks them.
+
+## Live HTML previews on orcad
+
+When asked to host a local HTML file or static site on orcad, run the matching command
+from its Orca workspace. Use an explicit `--worktree <selector>` for a remote runtime.
+
+```text
+ORCA file host ./report.html --json
+ORCA file host ./dist/ --json
+ORCA file host ./dist/ --entry dashboard.html --json
+ORCA file host-list --json
+ORCA file unhost <id> --json
+```
+
+Return `result.url` as a clickable link. Anyone who can reach the server with the link
+can view live edits. Reloading the page renews the one-hour timeout. Restarting orcad
+or revoking the ID ends access. Keep other preview URLs private when listing links.
+
+Prefer a single file for a report and its statically linked resources. For dynamic
+assets (fetch, XHR) add `--folder` to share the file's parent folder, or host a
+requested static output folder. All eligible files under it, including JSON, are
+accessible. Keep secrets and source trees out.
+To let the page offer one large file such as a `.zip` for download, add
+`--download ./orca.zip` (the file must be inside the hosted folder; link it with
+`<a href="orca.zip" download>`). Only that exact file is granted, as an attachment.
+For a download with no page, run `ORCA file host --download ./orca.zip --json`: `result.url` is a
+direct attachment link and nothing else is exposed.
+To collect review comments on a page, add `--cite` (`ORCA file host ./report.html --cite`).
+orcad injects a Cite tool: viewers select text and add a comment, and orcad saves them to
+`report.html.comment.json` beside the page. Only run this when asked, since it makes the
+link write to disk.
+Use relative URLs. The sandbox isolates browser storage. A request for a preview
+does not authorize uploading the page to an external artifact service.
 
 <!-- host-capability: artifact-publishing -->
 

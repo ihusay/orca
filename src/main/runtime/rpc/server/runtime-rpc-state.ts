@@ -1,3 +1,4 @@
+import { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import { randomBytes } from 'node:crypto'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -69,6 +70,7 @@ export class RuntimeRpcState {
   protected readonly serveNetworkSources: ServeNetworkSourceOptions | null
   protected readonly onRemoteRuntimeClientReady: OrcaRuntimeRpcServerOptions['onRemoteRuntimeClientReady']
   protected webSocketSourceGuard: WebSocketSourceGuard | null = null
+  protected readonly htmlPreviews: HtmlPreviewRegistry | undefined
   protected readonly webClientRoot: string | undefined
   // Track actual WS bind host for pairing exposure transitions (STA-2370).
   protected wsBoundHost: string | null = null
@@ -171,6 +173,7 @@ export class RuntimeRpcState {
     this.pinnedBindHost = pinnedBindHost ?? null
     this.serveNetworkSources = serveNetworkSources ?? null
     this.onRemoteRuntimeClientReady = onRemoteRuntimeClientReady
+    this.htmlPreviews = webClientRoot && serveNetworkSources ? new HtmlPreviewRegistry() : undefined
     this.webClientRoot = webClientRoot
     this.keepaliveIntervalMs = keepaliveIntervalMs
     this.longPolls = new LongPollAdmission(longPollCap)

@@ -190,6 +190,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       host: options.host,
       port: options.port,
       staticRoot: this.webClientRoot,
+      htmlPreviews: this.htmlPreviews,
       ...this.webSocketSourceGuardOption(),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),
@@ -210,10 +211,9 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       throw error
     }
     this.wsBoundHost = options.host
-    return {
-      transport: wsTransport,
-      endpoint: formatWsEndpoint(options.host, wsTransport.resolvedPort)
-    }
+    const endpoint = formatWsEndpoint(options.host, wsTransport.resolvedPort)
+    this.htmlPreviews?.setEndpoint(endpoint, this.serveNetworkSources?.pairingAddress ?? null)
+    return { transport: wsTransport, endpoint }
   }
 
   // Direct/relay sockets share session wiring captured by brokers; swap transports within it during rebind or relay identity/binary/revocation state is lost.

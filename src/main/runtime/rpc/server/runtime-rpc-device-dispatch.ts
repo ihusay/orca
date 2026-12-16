@@ -57,6 +57,7 @@ type PairedDeviceContext = Pick<
   | 'delegatedMobileDevices'
   | 'delegatedPhoneServerOffers'
   | 'pairedDesktopMobileOffers'
+  | 'htmlPreviews'
   | 'pairingDirectEndpoints'
 >
 
@@ -110,6 +111,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcMobileDevices {
       renewPhonePass: authenticatedSocket
         ? (token) => this.accountPhones.renew(device.accountPhone, token)
         : undefined,
+
+      htmlPreviews: this.htmlPreviews,
       pairingDirectEndpoints:
         authenticatedSocket && device.scope === 'mobile'
           ? this.readPairingDirectEndpoints

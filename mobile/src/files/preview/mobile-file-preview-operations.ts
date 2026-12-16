@@ -1,3 +1,4 @@
+import * as z from 'zod'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 import {
@@ -83,3 +84,14 @@ export const terminalArtifactPathResolve = bindDeferredRpcOperation(
 )
 
 export type MobileFilePreviewRpcSender = Parameters<typeof filePreviewTextRead.request>[0]
+
+// The host serves the saved file at a short-lived URL; the phone only needs the link to open it.
+export const htmlPreviewHostRun = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'files.host-html-preview',
+    method: 'files.hostHtml',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('html-preview-link', z.looseObject({ url: z.string() }))
+  })
+)

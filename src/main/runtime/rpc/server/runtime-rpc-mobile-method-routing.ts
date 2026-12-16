@@ -14,6 +14,7 @@ export type MobileRpcMethodRoute = 'execution-host' | 'paired-desktop' | 'defaul
 
 const taskFileMethods = [
   'files.createFile',
+  'files.hostHtml',
   'files.list',
   'files.open',
   'files.pathsExist',

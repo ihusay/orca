@@ -22,6 +22,7 @@ export type RpcDispatchStreamingOptions = Pick<
   | 'updateClientCapabilities'
   | 'pairing'
   | 'pairingDirectEndpoints'
+  | 'htmlPreviews'
   | 'pairingAdmin'
   | 'deviceSelf'
   | 'renewPhonePass'
@@ -84,6 +85,7 @@ export function rpcContextFromTransport(
     authenticatedCallerFingerprint: options?.authenticatedCallerFingerprint,
     pairing: options?.pairing,
     pairingDirectEndpoints: options?.pairingDirectEndpoints,
+    htmlPreviews: options?.htmlPreviews,
     pairingAdmin: options?.pairingAdmin,
     deviceSelf: options?.deviceSelf,
     renewPhonePass: options?.renewPhonePass,
