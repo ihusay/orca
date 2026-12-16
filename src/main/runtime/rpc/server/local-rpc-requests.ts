@@ -1,5 +1,6 @@
 import { isLocalChatAppSource } from '../../../../shared/connectors/chat-app-registry'
 import { errorMessage } from '../../../../shared/errors/error-message'
+import type { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import { LOCAL_CLI_RPC_CALLER } from '../callers/rpc-caller-identity'
 import { OWNER_RPC_CALLER_SCOPE, type RpcCallerScope } from '../callers/rpc-caller-scope'
 import { localSocketRpcCaller } from '../callers/sidecar-person-input'
@@ -47,6 +48,7 @@ export class LocalRpcRequests {
       longPolls: Pick<LongPollAdmission, 'admit' | 'release'>
       dispatcher: Pick<RpcDispatcher, 'dispatch' | 'dispatchStreaming'>
       buildError: BuildRpcError
+      htmlPreviews: HtmlPreviewRegistry | undefined
       ownerPairingAdmin: () => PairingAdminRpcContext
     }
   ) {}
@@ -87,6 +89,7 @@ export class LocalRpcRequests {
         connectionSignal: context?.signal,
         caller: localSocketRpcCaller(request),
         callerScope,
+        htmlPreviews: callerScope.kind === 'owner' ? this.host.htmlPreviews : undefined,
         pairingAdmin:
           callerScope.kind === 'owner' && request.method.startsWith('pairing.')
             ? this.host.ownerPairingAdmin()

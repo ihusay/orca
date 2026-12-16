@@ -2,6 +2,8 @@
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
+import type { HtmlPreviewRegistry } from '../../../html-preview/html-preview-registry'
+import { withHtmlPreviews } from '../../../html-preview/html-preview-handler'
 import type { RpcTransport } from '../../transport'
 import { answerWithoutWebClient, createStaticWebClientHandler } from './static-web-client-handler'
 import {
@@ -53,6 +55,7 @@ export type WebSocketTransportOptions = {
   preAuthTimeoutMs?: number
   // Serve browser assets from the pairing server to avoid another listener.
   staticRoot?: string
+  htmlPreviews?: HtmlPreviewRegistry
   // Source-address policy checked at TCP accept; absent admits every source.
   sourceGuard?: WebSocketSourceGuard
   // Retry persisted fallback first so previously paired endpoints remain reachable (STA-1511).
@@ -70,7 +73,7 @@ export class WebSocketTransport implements RpcTransport {
   private readonly port: number
   private readonly heartbeat: RemoteRuntimeServerHeartbeat
   private readonly preAuthTimeoutMs: number
-  private readonly staticRoot: string | undefined
+  private readonly web: Pick<WebSocketTransportOptions, 'staticRoot' | 'htmlPreviews'>
   private readonly sourceGuard: WebSocketSourceGuard | undefined
   private readonly fallbackPort: number | undefined
   private readonly preferPinnedPort: boolean
@@ -97,6 +100,7 @@ export class WebSocketTransport implements RpcTransport {
     heartbeatNow,
     preAuthTimeoutMs,
     staticRoot,
+    htmlPreviews,
     sourceGuard,
     fallbackPort,
     preferPinnedPort,
@@ -111,7 +115,7 @@ export class WebSocketTransport implements RpcTransport {
       WEBSOCKET_TRANSPORT_MAX_CONNECTIONS
     )
     this.preAuthTimeoutMs = preAuthTimeoutMs ?? PRE_AUTH_TIMEOUT_MS
-    this.staticRoot = staticRoot
+    this.web = { staticRoot, htmlPreviews }
     this.sourceGuard = sourceGuard
     this.fallbackPort = fallbackPort
     this.preferPinnedPort = preferPinnedPort === true
@@ -227,9 +231,9 @@ export class WebSocketTransport implements RpcTransport {
   private async tryListen(port: number): Promise<void> {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
-    const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
-    )
+    const { staticRoot, htmlPreviews } = this.web
+    const web = staticRoot ? createStaticWebClientHandler(staticRoot) : answerWithoutWebClient
+    const httpServer = createHttpServer(htmlPreviews ? withHtmlPreviews(htmlPreviews, web) : web)
 
     await new Promise<void>((resolve, reject) => {
       httpServer.once('error', reject)

@@ -6,6 +6,7 @@ import {
   daemonSocketDirIsTrusted,
   ensureDaemonSocketDir
 } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
+import type { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import { loadHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { RuntimeBotsPart } from '../../agent-session/runtime-bots-part'
 import type { RuntimeHostPart } from '../../construction/runtime-host-part'
@@ -57,6 +58,7 @@ type RuntimeRpcLifecycleHost = {
   phoneCredentials: Pick<BotSharePhoneCredentialOutbox, 'drain' | 'stop'>
   serverRelay: Pick<PairedServerRelay, 'queuePhonesChanged' | 'detach'>
   sharingCutoff: Pick<SharingCutoff, 'stopFollowing'>
+  htmlPreviews: Pick<HtmlPreviewRegistry, 'clear'> | undefined
 }
 
 /** The order the server opens its listeners in, and closes them. */
@@ -146,6 +148,7 @@ export class RuntimeRpcLifecycle {
 
   async stop(): Promise<void> {
     const { host } = this
+    host.htmlPreviews?.clear()
     host.sharingCutoff.stopFollowing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     const pendingExposure = host.listener.fenceExposure()
