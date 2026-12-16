@@ -35,6 +35,7 @@ import {
   filePreviewKeys,
   openFileInBrowserTab
 } from '@/lib/browser/documents/file-preview'
+import { openHtmlInSystemBrowser } from '@/lib/browser/documents/open-html-in-system-browser'
 import { useTranslate } from '@/i18n/use-translate'
 import { LocalOnlyMenuHint } from '@/components/ui/local-only-menu-hint'
 import {
@@ -42,7 +43,10 @@ import {
   getWorkspaceFileRevealOwner,
   revealInFileManager
 } from '@/lib/files/os-open/reveal-in-file-manager'
-import { isRevealOrEditorOpenBlocked } from '@/lib/files/os-open/local-path-open-guard'
+import {
+  isLocalPathOpenBlocked,
+  isRevealOrEditorOpenBlocked
+} from '@/lib/files/os-open/local-path-open-guard'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { OpenInContextSubmenu } from '../../../file-actions/OpenInContextSubmenu'
 import type { FileExplorerRowProps } from './FileExplorerRow'
@@ -53,6 +57,7 @@ import {
   shouldShowFindInFolderAction,
   shouldShowOpenInTerminalAction,
   shouldShowRemoteDownloadAction,
+  shouldShowSystemBrowserAction,
   shouldShowViewFileAction
 } from './file-explorer-row-action-visibility'
 import { copyFileToOsClipboard, downloadRemoteFile } from './file-explorer-row-file-transfer'
@@ -264,6 +269,31 @@ function FileExplorerRowActions({
           {t('auto.components.right.sidebar.FileExplorerRow.dd112c81d2', 'Open in Orca Browser')}
         </ContextMenuItem>
       )}
+      {activeWorktreeId &&
+        !connectionId &&
+        shouldShowSystemBrowserAction(
+          node,
+          selectionSize,
+          runtimeDownloadContext,
+          !isLocalPathOpenBlocked(revealOwner)
+        ) && (
+          <ContextMenuItem
+            onSelect={() =>
+              void openHtmlInSystemBrowser(
+                node.path,
+                node.relativePath,
+                activeWorktreeId,
+                runtimeDownloadContext
+              )
+            }
+          >
+            <ExternalLink />
+            {t(
+              'auto.components.right.sidebar.FileExplorerRow.openInSystemBrowser',
+              'Open in System Browser'
+            )}
+          </ContextMenuItem>
+        )}
       {!node.isDirectory && activeWorktreeId && detectLanguage(node.path) === 'markdown' && (
         <ContextMenuItem
           onSelect={() =>

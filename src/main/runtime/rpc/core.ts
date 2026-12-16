@@ -1,3 +1,4 @@
+import type { HtmlPreviewRpcContext } from '../html-preview/html-preview-registry'
 import type {
   DelegatedPhoneServerOfferParams,
   DelegatedPhoneServerOfferResult
@@ -149,7 +150,7 @@ export type LegacyCoordinatorAuthorityProof = Readonly<{
   consumerGeneration: number
 }>
 
-export type RpcContext = {
+export type RpcContext = HtmlPreviewRpcContext & {
   runtime: OrcaRuntimeService
   // Release long-poll handlers immediately when the client disconnects.
   signal?: AbortSignal

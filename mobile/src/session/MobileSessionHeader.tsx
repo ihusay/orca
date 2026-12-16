@@ -70,6 +70,8 @@ export type MobileSessionHeaderController = Pick<
   | 'presentation'
   | 'panelRoutes'
   | 'bot'
+  | 'documents'
+  | 'feedback'
 > &
   MobileSessionTabSummariesController &
   MobileSessionHeaderMoreMenuController

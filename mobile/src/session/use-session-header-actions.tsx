@@ -4,6 +4,7 @@ import { Folder, GitBranch, MoreHorizontal } from 'lucide-react-native'
 import { CountBadge } from '../components/feedback/CountBadge'
 import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { asNavBarButton, NavBarButton } from '../components/nav-bar/NavBarButton'
+import { MobileHtmlSystemBrowserButton } from '../files/preview/documents/MobileHtmlSystemBrowserButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useIsStepping, useOpensBeside } from '../navigation/open-beside'
 import { prStateIcon } from '../source-control/review/status/pr-state-token'
@@ -92,8 +93,18 @@ export function useSessionHeaderActions(
     !stepping &&
     !working &&
     (!inRail || tabs.length > 1 || pendingTab !== null || (sidebar.docked && sidebar.open))
+  const { activeFileTab } = controller.bulkClose
+  const fileDoc = activeFileTab && controller.documents.fileDocs.get(activeFileTab.id)
   const trailing = (
     <>
+      {activeFileTab && fileDoc?.status === 'ready' && fileDoc.kind === 'html' ? (
+        <MobileHtmlSystemBrowserButton
+          client={controller.connection.client}
+          worktreeId={worktreeId}
+          relativePath={activeFileTab.relativePath}
+          showToast={controller.feedback.showToast}
+        />
+      ) : null}
       {inRail && !stepping && !botItems && !isFloatingWorkspaceRoute ? (
         <SourceControlButton
           hostId={hostId}
