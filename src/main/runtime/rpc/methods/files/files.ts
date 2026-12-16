@@ -1,3 +1,4 @@
+import { FILE_PREVIEW_METHODS } from './files-preview-methods'
 import type { z } from 'zod'
 import { BOT_FOLDER_READ, confinedFolderRead, confinedPathsExist } from './files-bot-folder-read'
 import { folderConfinedTeammateOf } from '../../../../bots/team-share/teammate-workspace-view'
@@ -22,8 +23,6 @@ import {
   ChatImageRead,
   FilePathsExist,
   HostPathsExist,
-  DocPreviewFileRead,
-  DocPreviewFileReadChunk,
   FileListAll,
   FileOpenDiff,
   FileOpenTab,
@@ -147,42 +146,7 @@ export const FILE_METHODS = [
       })
     )
   }),
-  defineMethod({
-    name: 'files.readDocPreview',
-    ...notShared('workspace'),
-    callers: {
-      phone: 'execution-host',
-      phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
-    },
-    params: DocPreviewFileRead,
-    handler: async (params, { runtime, clientKind, requestId }) =>
-      runtime.readDocPreviewFile(
-        params.worktree,
-        params.relativePath,
-        params.entryRelativePath,
-        params.implicitRootRelativePath,
-        params.authorizedRootRelativePaths,
-        remoteFileContentBudget(clientKind, requestId)
-      )
-  }),
-  defineMethod({
-    name: 'files.readDocPreviewChunk',
-    ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
-    params: DocPreviewFileReadChunk,
-    handler: async (params, { runtime }) =>
-      runtime.readDocPreviewChunk(
-        params.worktree,
-        params.relativePath,
-        params.entryRelativePath,
-        params.implicitRootRelativePath,
-        params.authorizedRootRelativePaths,
-        params.offset,
-        params.length,
-        { media: params.media, streamHtml: params.streamHtml }
-      )
-  }),
+  ...FILE_PREVIEW_METHODS,
   defineMethod({
     name: 'files.resolveTerminalPath',
     ...notShared('workspace'),

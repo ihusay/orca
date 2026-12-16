@@ -2,6 +2,7 @@ import {
   createServeNetworkSourceGuard,
   type ServeNetworkSourceOptions
 } from './serve-network-source-policy'
+import type { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import type { WebSocketSourceGuard } from '../transports/websocket/source-admission/ws-network-source-guard'
 import {
   clearWsFallbackPort,
@@ -56,6 +57,7 @@ export class WebSocketListener {
       sockets: Pick<ClientSockets, 'ensureWiring'>
       transports: Pick<LiveTransports, 'findWebSocket' | 'replaceWebSocket' | 'dropWebSocket'>
       metadata: Pick<RuntimeMetadataPublication, 'write'>
+      htmlPreviews: HtmlPreviewRegistry | undefined
     }
   ) {}
 
@@ -238,6 +240,7 @@ export class WebSocketListener {
       host: options.host,
       port: options.port,
       staticRoot: this.options.webClientRoot,
+      htmlPreviews: this.host.htmlPreviews,
       ...this.host.admission.guardSources(this.sourceGuard),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),
@@ -258,9 +261,11 @@ export class WebSocketListener {
       throw error
     }
     this.boundHost = options.host
-    return {
-      transport: wsTransport,
-      endpoint: formatWsEndpoint(options.host, wsTransport.resolvedPort)
-    }
+    const endpoint = formatWsEndpoint(options.host, wsTransport.resolvedPort)
+    this.host.htmlPreviews?.setEndpoint(
+      endpoint,
+      this.options.networkSources?.pairingAddress ?? null
+    )
+    return { transport: wsTransport, endpoint }
   }
 }
