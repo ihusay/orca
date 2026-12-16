@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AutomaticLoadPathText from './automatic-load-path-text'
 
-import type { Store } from '../../../persistence/loading-store/store'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { Store } from '../../persistence/loading-store/store'
+import type { Repo } from '#shared/repository/repo-types'
 
 /** Paths containing these markers stand in for Windows-only refused targets on any host. */
 const refused = vi.hoisted(() => ({ device: '__device__', share: '__share__' }))
@@ -50,9 +50,10 @@ function makeStore(repoPaths: string[]): Store {
     addedAt: 1,
     kind: 'folder'
   }))
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guard reads only these four accessors; Store is a class, so a structural double cannot satisfy it without the cast.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guard reads only these five accessors; Store is a class, so a structural double cannot satisfy it without the cast.
   return {
     getRepos: () => repos,
+    getProjects: () => [],
     getProjectGroups: () => [],
     getFolderWorkspaces: () => [],
     getSettings: () => ({})

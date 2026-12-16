@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { forgetPeerViewPicks } from '../../../bots/team-share/teammate-peer-view-request'
 import { placeUnshownLiveTerminalsBestEffort } from '../../terminal/adoption/unshown-live-terminal-placement'
+import { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import { eraseRpcMethods, isStreamingMethod } from '../core'
 import { STREAMING_RPC_METHODS } from '../callers/declared-rpc-callers.generated'
 import { RpcDispatcher } from '../dispatcher'
@@ -78,6 +79,7 @@ export function createRuntimeRpcParts({
     { runtime, admission, transports }
   )
 
+  const htmlPreviews = webClientRoot && serveNetworkSources ? new HtmlPreviewRegistry() : undefined
   const sockets: ClientSockets = new ClientSockets({
     admission,
     events: () => socketEvents,
@@ -133,7 +135,7 @@ export function createRuntimeRpcParts({
       webClientRoot,
       userDataPath
     },
-    { identity, admission, sockets, transports, metadata }
+    { identity, admission, sockets, transports, metadata, htmlPreviews }
   )
 
   const dispatchAborts = new WebSocketDispatchAborts()
@@ -144,6 +146,7 @@ export function createRuntimeRpcParts({
     longPolls,
     dispatcher,
     buildError,
+    htmlPreviews,
     ownerPairingAdmin: () =>
       createOwnerPairingAdminContext({
         server: offers,
@@ -182,6 +185,7 @@ export function createRuntimeRpcParts({
     delegatedPhones: pairing.delegatedPhones,
     sockets,
     transports,
+    htmlPreviews,
     pairedDevices,
     removeDevices: pairing.removeDevices,
     offers: { ...offers, pairingAddress: serveNetworkSources?.pairingAddress ?? null }
@@ -230,7 +234,8 @@ export function createRuntimeRpcParts({
       metadata,
       phoneCredentials,
       serverRelay,
-      sharingCutoff
+      sharingCutoff,
+      htmlPreviews
     }
   )
 

@@ -6,6 +6,57 @@ export const FILE_OPEN_SYMLINK_HINT =
 
 export const FILE_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['file', 'host'],
+    summary: 'Serve a live HTML page or static folder on the orcad web server',
+    rootHelp: {
+      section: 'Files',
+      summary: 'Create a temporary live HTML preview link on orcad'
+    },
+    usage:
+      'orca file host [<path>] [--entry <file>] [--folder] [--download <file>] [--cite] [--worktree <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'path', 'entry', 'folder', 'download', 'cite', 'worktree'],
+    positionalArgs: ['path'],
+    notes: [
+      'Anyone who can reach orcad with the link can view the page. Each page load renews the one-hour timeout. Restarting orcad revokes all links.',
+      'A single file includes statically referenced assets beneath its directory. Pass --folder to also share its whole parent folder, so the page can fetch sibling files such as JSON at runtime. A folder shares its supported static files. Use a dedicated output folder with relative URLs.',
+      'Pass --download <file> to let the page offer exactly one extra non-HTML file (such as a .zip) as a browser download. Only that file is granted, sent as an attachment of any size; it must sit inside the hosted folder and not be a symlink. Link it from the page with <a href="orca.zip" download>. Other files keep the normal allow-list, and the grant expires or is revoked with the link.',
+      'Pass --cite to let reviewers select text in each served HTML page and attach comments, as Cite does in chat. orcad injects the comment tool into the page when it serves it, and saves comments as JSON beside the page (index.html.comment.json for index.html). This is the only mode where a preview link writes to disk: it creates or updates those sidecar files, never anything else. Pages that forbid inline scripts with their own Content-Security-Policy cannot load the tool.',
+      'Run `orca file host --download <file>` without a path for a direct download link: it serves only that one non-HTML file as an attachment (no page, no sibling files), cannot combine with --entry or --folder, and expires or is revoked like any link.',
+      'Pass --entry for a folder without index.html, index.htm or a single HTML file. Use ./ for cwd-relative paths. Remote calls require --worktree.'
+    ],
+    examples: [
+      'orca file host ./report.html',
+      'orca file host ./app/index.html --folder',
+      'orca file host ./index.html --download ./orca.zip',
+      'orca file host --download ./orca.zip',
+      'orca file host ./report.html --cite',
+      'orca file host ./dist --entry charts.html --json'
+    ]
+  },
+  {
+    path: ['file', 'host-list'],
+    summary: 'List active preview URLs and expiration times on this server',
+    rootHelp: {
+      section: 'Files',
+      summary: 'List active HTML preview links'
+    },
+    usage: 'orca file host-list [--json]',
+    allowedFlags: [...GLOBAL_FLAGS],
+    examples: ['orca file host-list']
+  },
+  {
+    path: ['file', 'unhost'],
+    summary: 'Revoke an HTML preview link immediately',
+    rootHelp: {
+      section: 'Files',
+      summary: 'Revoke an HTML preview link'
+    },
+    usage: 'orca file unhost <id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id'],
+    examples: ['orca file unhost <id>']
+  },
+  {
     path: ['file', 'open'],
     summary:
       'Open a file as a tab in its worktree without changing your view; --focus brings you to it',

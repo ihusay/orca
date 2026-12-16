@@ -1,8 +1,4 @@
-import {
-  buildHttpLinkActions,
-  httpLinkDestinationLabel
-} from '@/lib/browser/navigation/http-link-destinations'
-import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
+import { buildHttpLinkActions } from '@/lib/browser/navigation/http-link-destinations'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
 import {
   isLiveCwdLink,
@@ -22,6 +18,7 @@ import {
   isHtmlFilePath,
   localHtmlFileDestinations
 } from '@/lib/files/open/local-html-file-destinations'
+import { buildRemoteHtmlLinkPreviewRows } from './terminal-hosted-html-link-rows'
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { requestTerminalLinkAction } from '../terminal-link-action-request'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
@@ -266,13 +263,22 @@ export function buildFileLinkActions(
             })
         }
       : null
-  const secondaryActions = [downloadRow, openInGroupRow, revealRow].filter((row) => row !== null)
-  const canPreviewRemoteHtml =
-    !worktreeRoot &&
-    !canOpenWithSystemDefault &&
-    !looksLikeFolder &&
-    isHtmlFilePath(mappedPath) &&
-    canShowWorkspaceFileBrowserAction(useAppStore.getState(), deps.worktreeId, mappedPath)
+  const remoteHtml = buildRemoteHtmlLinkPreviewRows({
+    remoteHtmlEligible: !worktreeRoot && !canOpenWithSystemDefault && !looksLikeFolder,
+    sourceHostResolved: fileContext.sourceHostResolved,
+    mappedPath,
+    deps,
+    openInBrowser: () => openDetectedFilePath(filePath, line, column, deps),
+    openInEditor: () =>
+      openDetectedFilePath(filePath, line, column, { ...deps, explicitDestination: 'editor' }),
+    t
+  })
+  const secondaryActions = [
+    ...remoteHtml.secondaryRows,
+    downloadRow,
+    openInGroupRow,
+    revealRow
+  ].filter((row) => row !== null)
   const rows =
     !worktreeRoot && canOpenWithSystemDefault && isHtmlFilePath(mappedPath)
       ? buildHttpLinkActions(
@@ -282,13 +288,9 @@ export function buildFileLinkActions(
           undefined,
           t
         )
-      : canPreviewRemoteHtml
+      : remoteHtml.primaryRow
         ? {
-            primary: {
-              external: false,
-              label: httpLinkDestinationLabel('orca', t),
-              run: () => openDetectedFilePath(filePath, line, column, deps)
-            },
+            primary: remoteHtml.primaryRow,
             ...(systemDefaultRow ? { alternate: systemDefaultRow } : {})
           }
         : {

@@ -83,6 +83,17 @@ describe('parseArgs', () => {
     ])
   })
 
+  it('parses file host --download without a page path', () => {
+    const paths = COMMAND_SPECS.map((spec) => spec.path)
+    const parsed = normalizeCommandPositionals(
+      COMMAND_SPECS,
+      parseArgs(['file', 'host', '--download', './orca.zip'], paths, COMMAND_SPECS)
+    )
+    expect(parsed.flags.get('download')).toBe('./orca.zip')
+    expect(parsed.flags.has('path')).toBe(false)
+    expect(() => validateCommandAndFlags(COMMAND_SPECS, parsed)).not.toThrow()
+  })
+
   it.each([
     [['linear', 'issue', '--activity', 'ENG-123'], 'activity', 'id', 'ENG-123'],
     [['google', 'bot', '--on', 'Scout'], 'on', 'bot', 'Scout'],

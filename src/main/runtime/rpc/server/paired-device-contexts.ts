@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws'
+import type { HtmlPreviewRegistry } from '../../html-preview/html-preview-registry'
 import type { DeviceSelfRpcContext, RpcContext } from '../core'
 import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
@@ -38,6 +39,7 @@ export type PairedDeviceContext = Pick<
   | 'delegatedMobileDevices'
   | 'delegatedPhoneServerOffers'
   | 'pairedDesktopMobileOffers'
+  | 'htmlPreviews'
   | 'pairingDirectEndpoints'
 >
 
@@ -53,6 +55,7 @@ type PairedDeviceContextsHost = {
   delegatedPhones: Pick<DelegatedPhoneSync, 'sync'>
   sockets: Pick<ClientSockets, 'connectionIdOf'>
   transports: Pick<LiveTransports, 'webSocketEndpoint'>
+  htmlPreviews: HtmlPreviewRegistry | undefined
   pairedDevices: Pick<PairedDeviceAdmin, 'readSaved'>
   removeDevices: (devices: readonly DeviceEntry[]) => boolean
   offers: ChainedOfferServer
@@ -109,6 +112,7 @@ export class PairedDeviceContexts {
       renewPhonePass: authenticatedSocket
         ? (token) => this.host.accountPhones.renew(device.accountPhone, token)
         : undefined,
+      htmlPreviews: this.host.htmlPreviews,
       pairingDirectEndpoints:
         authenticatedSocket && device.scope === 'mobile'
           ? this.readPairingDirectEndpoints

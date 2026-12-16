@@ -46,17 +46,31 @@ async function pickRepoIconImage(): Promise<RepoIconPickResult> {
   return { dataUrl: `data:image/png;base64,${await blobToBase64(file)}`, fileName: file.name }
 }
 
+function openExternal(url: string): Promise<void> {
+  window.open(url, '_blank', 'noopener,noreferrer')
+  return Promise.resolve()
+}
+
+function reserveBrowserTab() {
+  const tab = window.open('about:blank', '_blank')
+  if (!tab) {
+    return null
+  }
+  tab.opener = null
+  return { navigate: (url: string) => tab.location.replace(url), close: () => tab.close() }
+}
+
 export function createShellApi(): NonNullable<Partial<PreloadApi>['shell']> {
   const openResult = { ok: true } as const
   return {
-    openPath: (path) =>
-      Promise.resolve(window.open(path, '_blank', 'noopener,noreferrer') as never),
+    openPath: openExternal,
     openInFileManager: () => Promise.resolve(openResult),
     openInExternalEditor: () => Promise.resolve(openResult),
-    openUrl: (url) => Promise.resolve(window.open(url, '_blank', 'noopener,noreferrer') as never),
+    openUrl: openExternal,
+    reserveBrowserTab,
     openFilePath: () => Promise.resolve(false),
     openFileUri: (uri) => {
-      window.open(uri, '_blank', 'noopener,noreferrer')
+      void openExternal(uri)
       return Promise.resolve('opened')
     },
     pathExists: async (path) => pathExistsOnRuntime(path),

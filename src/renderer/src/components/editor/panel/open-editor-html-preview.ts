@@ -11,6 +11,45 @@ import { createBrowserLinkHostMatcher } from '@/lib/browser/navigation/browser-l
 import { beginLinkOpenRequest, subscribeLinkOpenRequests } from '@/lib/links/link-open-request'
 import { captureLinkOpenIntent } from '@/lib/links/placement/link-open-intent'
 import { flushEditorFrames } from '@/store/slices/editor/buffers/editor-pending-flush'
+import { openHtmlInSystemBrowser } from '@/lib/browser/documents/open-html-in-system-browser'
+import {
+  fileOwnerUnresolvedMessage,
+  getRuntimeTargetForFileOwner
+} from '@/lib/files/access/file-owner-runtime-target'
+import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
+import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
+import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+
+/** Web client: the desktop webview preview doesn't exist, so open the server-hosted preview link in a new window. */
+export async function openEditorHtmlPreviewInWindow(fileId: string): Promise<void> {
+  const state = useAppStore.getState()
+  const file = state.openFiles.find((candidate) => candidate.id === fileId)
+  if (!file) {
+    return
+  }
+  const target = getRuntimeTargetForFileOwner(state, file.worktreeId, file.runtimeEnvironmentId)
+  if (!target) {
+    toast.error(fileOwnerUnresolvedMessage())
+    return
+  }
+  const context: RuntimeFileOperationArgs | null =
+    target.kind === 'environment'
+      ? {
+          target,
+          worktreeId: file.worktreeId,
+          worktreePath: workspaceFileRoot(findWorktreeById(state, file.worktreeId))
+        }
+      : null
+  await openHtmlInSystemBrowser(
+    file.filePath,
+    file.relativePath,
+    file.worktreeId,
+    context,
+    async () => {
+      await flushEditorFrames(useAppStore.getState(), file.id)
+    }
+  )
+}
 
 export async function openEditorHtmlPreview(
   fileId: string,

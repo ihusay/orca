@@ -11,6 +11,7 @@ import {
   SquareTerminal
 } from 'lucide-react-native'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
+import { MobileHtmlSystemBrowserButton } from '../files/preview/documents/MobileHtmlSystemBrowserButton'
 import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
@@ -72,6 +73,8 @@ export type MobileSessionHeaderController = Pick<
   | 'presentation'
   | 'panelRoutes'
   | 'bot'
+  | 'documents'
+  | 'feedback'
 > &
   MobileSessionTabSummariesController &
   MobileSessionHeaderMoreMenuController
@@ -296,8 +299,18 @@ export function MobileSessionHeader({
       onRetry={press(redial)}
     />
   )
+  const { activeFileTab } = controller.bulkClose
+  const fileDoc = activeFileTab && controller.documents.fileDocs.get(activeFileTab.id)
   const trailing = (
     <>
+      {activeFileTab && fileDoc?.status === 'ready' && fileDoc.kind === 'html' ? (
+        <MobileHtmlSystemBrowserButton
+          client={controller.connection.client}
+          worktreeId={worktreeId}
+          relativePath={activeFileTab.relativePath}
+          showToast={controller.feedback.showToast}
+        />
+      ) : null}
       {botItems ? (
         <NavBarButton
           icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}

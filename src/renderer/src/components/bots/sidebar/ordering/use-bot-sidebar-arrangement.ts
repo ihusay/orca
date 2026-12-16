@@ -1,4 +1,4 @@
-import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
+import { isLocalRuntimeDisabled } from '#shared/execution-host/local-runtime-setting'
 import { useMemo, useState } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFieldsWhen, useAppStoreKey } from '@/store/use-app-store-keys'
