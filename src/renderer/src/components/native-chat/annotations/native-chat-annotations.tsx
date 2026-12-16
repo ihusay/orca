@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { formatNativeChatQuote } from '#shared/native-chat/input/quotes/native-chat-quote-selection'
-import { nativeChatReplyQuoteOf } from '../composer/reply/native-chat-reply-quote'
-import { withIndependentNativeChatComposerDraft } from '../drafts/native-chat-composer-draft-addition'
-import type { NativeChatComposerDraft } from '../drafts/native-chat-composer-draft-storage'
+import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
+import { withIndependentNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-addition'
+import type { NativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 
 export type ResponseAnnotation = {
