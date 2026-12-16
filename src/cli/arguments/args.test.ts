@@ -11,6 +11,17 @@ import {
 import { getRepeatedStringFlag } from './flags'
 
 describe('parseArgs', () => {
+  it('parses file host --download without a page path', () => {
+    const paths = COMMAND_SPECS.map((spec) => spec.path)
+    const parsed = normalizeCommandPositionals(
+      COMMAND_SPECS,
+      parseArgs(['file', 'host', '--download', './orca.zip'], paths, COMMAND_SPECS)
+    )
+    expect(parsed.flags.get('download')).toBe('./orca.zip')
+    expect(parsed.flags.has('path')).toBe(false)
+    expect(() => validateCommandAndFlags(COMMAND_SPECS, parsed)).not.toThrow()
+  })
+
   it.each([
     [['--focus', 'failing checks on my PRs'], 'failing checks on my PRs'],
     [['--focus', ''], ''],

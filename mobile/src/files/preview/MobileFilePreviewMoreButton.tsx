@@ -17,6 +17,7 @@ import { sourceFileOpenRun } from '../session-documents/mobile-source-file-open-
 import { selectOpenedSessionFileTab } from '../../source-control/review/diff-state/select-opened-session-file-tab'
 import { interpretOrThrowRefusalMessage } from '../../transport/rpc/rpc-refusal-message'
 import type { MobileFilePreviewRpcSender } from './mobile-file-preview-operations'
+import { MobileHtmlSystemBrowserButton } from './documents/MobileHtmlSystemBrowserButton'
 
 type Props = {
   params: MobileFilePreviewRouteParams
@@ -55,6 +56,16 @@ export function MobileFilePreviewMoreButton({ source, preview, draft, ...props }
   })
   return (
     <>
+      {/* The in-app HTML preview runs no scripts; this hosts the saved file and opens it in the system browser. */}
+      {loaded?.kind === 'html' && source?.source === 'worktree' ? (
+        <MobileHtmlSystemBrowserButton
+          client={props.client}
+          worktreeId={source.worktreeId}
+          relativePath={props.path}
+          disabled={props.unsaved}
+          showToast={props.showToast}
+        />
+      ) : null}
       <NavBarButton
         ref={moreRef}
         icon={MoreHorizontal}

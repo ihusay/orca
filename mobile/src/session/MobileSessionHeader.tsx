@@ -3,6 +3,7 @@ import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { GestureDetector } from 'react-native-gesture-handler'
 import { ChevronLeft, MoreHorizontal, PanelLeftOpen } from 'lucide-react-native'
+import { MobileHtmlSystemBrowserButton } from '../files/preview/documents/MobileHtmlSystemBrowserButton'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
 import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
@@ -162,8 +163,18 @@ export function MobileSessionHeader({
       void forceReconnectHost(hostId)
     }
   }
+  const { activeFileTab, fileDocs, client, showToast } = controller
+  const fileDoc = activeFileTab && fileDocs.get(activeFileTab.id)
   const trailing = (
     <>
+      {activeFileTab && fileDoc?.status === 'ready' && fileDoc.kind === 'html' ? (
+        <MobileHtmlSystemBrowserButton
+          client={client}
+          worktreeId={worktreeId}
+          relativePath={activeFileTab.relativePath}
+          showToast={showToast}
+        />
+      ) : null}
       {botItems ? (
         <NavBarButton
           icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}

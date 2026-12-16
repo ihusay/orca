@@ -1,3 +1,4 @@
+import { isHostedHtmlPath } from '../../../../../../shared/file-preview/html-host'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { TreeNode } from '../tree/file-explorer-types'
 
@@ -15,6 +16,29 @@ export function shouldShowOpenInTerminalAction(node: TreeNode): boolean {
 
 export function shouldShowViewFileAction(node: TreeNode): boolean {
   return !node.isDirectory
+}
+
+export function shouldShowSystemBrowserAction(
+  node: TreeNode,
+  selectionSize: number,
+  context: RuntimeFileOperationArgs | null | undefined,
+  local: boolean
+): boolean {
+  const owner = node.operationOwner
+  return (
+    selectionSize <= 1 &&
+    !node.isDirectory &&
+    !node.outsideProject &&
+    !node.isSymlink &&
+    isHostedHtmlPath(node.path) &&
+    owner?.kind !== 'unresolved' &&
+    owner?.kind !== 'ssh' &&
+    (owner?.kind === 'runtime'
+      ? !owner.readOnly &&
+        context?.target.kind === 'environment' &&
+        context.target.environmentId === owner.environmentId
+      : Boolean(context) || local)
+  )
 }
 
 export function shouldShowRemoteDownloadAction(

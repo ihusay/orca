@@ -56,6 +56,7 @@ type PairedDeviceContext = Pick<
   | 'delegatedMobileDevices'
   | 'delegatedPhoneServerOffers'
   | 'pairedDesktopMobileOffers'
+  | 'htmlPreviews'
   | 'pairingDirectEndpoints'
 >
 
@@ -104,6 +105,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
           : undefined,
+      htmlPreviews: this.htmlPreviews,
       pairingDirectEndpoints:
         authenticatedSocket && device.scope === 'mobile'
           ? this.readPairingDirectEndpoints

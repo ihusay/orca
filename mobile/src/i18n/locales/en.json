@@ -1696,6 +1696,8 @@
       "serverTooLarge": "{{name}}: too many workspaces to list"
     },
     "htmlPreview": {
+      "openInSystemBrowser": "Preview in system browser",
+      "systemBrowserFailed": "Could not open the HTML preview.",
       "previewRenderedHtml": "Preview rendered HTML",
       "viewHtmlSource": "View HTML source",
       "title": "HTML preview"

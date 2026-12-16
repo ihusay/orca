@@ -4,7 +4,12 @@ import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { withSharedVisualImages } from '@/components/native-chat/media/visuals/native-chat-visual-share'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
-import { openEditorHtmlPreview } from './panel/open-editor-html-preview'
+import {
+  openEditorHtmlPreview,
+  openEditorHtmlPreviewInWindow
+} from './panel/open-editor-html-preview'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isHostedHtmlPath } from '../../../../shared/file-preview/html-host'
 import { useEditorCopyPathToast } from './panel/use-editor-copy-path-toast'
 import { getRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
 import { exportActiveMarkdownToPdf } from './markdown/export/export-active-markdown'
@@ -72,7 +77,9 @@ function EditorPanelInner({
   const activeWorktreeId = activeFile?.worktreeId
   const canOpenWorkspaceFileBrowser = useAppStore((s) =>
     activeWorktreeId && activeFile
-      ? canShowWorkspaceFileBrowserAction(s, activeWorktreeId, activeFile.filePath)
+      ? // Web clients have no desktop webview; they preview HTML through a hosted link in a new window.
+        (isWebClientLocation() && isHostedHtmlPath(activeFile.filePath)) ||
+        canShowWorkspaceFileBrowserAction(s, activeWorktreeId, activeFile.filePath)
       : false
   )
   const pendingEditorReveal = useAppStoreKey('pendingEditorReveal')
@@ -225,7 +232,9 @@ function EditorPanelInner({
   )
   const handleOpenPreview = (): void => {
     if (isVisible) {
-      void openEditorHtmlPreview(activeFile.id, activeViewStateId)
+      void (isWebClientLocation()
+        ? openEditorHtmlPreviewInWindow(activeFile.id)
+        : openEditorHtmlPreview(activeFile.id, activeViewStateId))
     }
   }
   const handleEditorToggleChange = (next: EditorToggleValue): void => {

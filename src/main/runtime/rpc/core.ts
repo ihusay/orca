@@ -1,3 +1,4 @@
+import type { HtmlPreviewRegistry } from '../html-preview/html-preview-registry'
 import type {
   DelegatedPhoneServerOfferParams,
   DelegatedPhoneServerOfferResult
@@ -215,6 +216,7 @@ export type RpcContext = {
   pairing?: PairingRpcContext
   // Authenticated phones only: this host's current direct endpoints, so a moved address can be followed.
   pairingDirectEndpoints?: () => Promise<string[]>
+  htmlPreviews?: HtmlPreviewRegistry
   pairingAdmin?: PairingAdminRpcContext
   deviceSelf?: DeviceSelfRpcContext
   // Available only on a desktop relay for its configured servers.

@@ -144,6 +144,12 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     force:
       '--force                Remove the setup even if the project has open terminals or saved workspace details'
   },
+  'file host': {
+    entry: '--entry <file>         HTML entry page relative to the hosted folder',
+    cite: '--cite                Let reviewers comment on selected text; saves <page>.comment.json beside each served page',
+    download:
+      '--download <file>      Non-HTML file to offer as a download: an extra file beside the page, or alone (no <path>) for a direct link'
+  },
   'file open': {
     line: '--line <n>             Cursor line (1-based)',
     column: '--column <n>           Cursor column (1-based; requires --line)',

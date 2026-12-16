@@ -177,7 +177,11 @@ describe('handleBotItemFileLinkClick invariants', () => {
     expect(remoteHtml.primary.label).toBe('Orca Browser')
     expect(remoteHtml.primary.external).toBe(false)
     expect(remoteHtml.alternate?.label).toBe('Download & open with default app')
-    expect((remoteHtml.secondaryActions ?? []).map((a) => a.label)).toEqual(['Download…'])
+    expect((remoteHtml.secondaryActions ?? []).map((a) => a.label)).toEqual([
+      'System Browser',
+      'Open file',
+      'Download…'
+    ])
 
     expect(localMd.primary.label).toBe('Open file')
     expect(localMd.alternate?.label).toBe('Open with default app')
