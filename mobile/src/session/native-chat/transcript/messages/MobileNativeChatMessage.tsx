@@ -87,6 +87,7 @@ function MobileNativeChatMessageImpl({
   awaiting,
   userMessageOpen,
   onToggleUserMessage,
+  selectableReply,
   withoutMeta,
   foldedIntoRequest: foldedIntoRequestProp
 }: MobileNativeChatMessageProps): React.JSX.Element {
@@ -149,8 +150,8 @@ function MobileNativeChatMessageImpl({
     () => openSheet(pressedMessage.current, 'longPress', rewindable ? { rewindable } : undefined),
     [openSheet, rewindable]
   )
-  // Long-press opens the message's actions everywhere; Select text is one of them.
-  const onLongPress = openActions
+  // Quote reads the selection in the reply itself, outside the actions sheet.
+  const onLongPress = selectableReply ? undefined : openActions
   const bubbleStyle = [styles.content, isUser && styles.userBubble]
   const renderVisual = useContext(MobileNativeChatVisualContext) ?? undefined
   const growingBlock =
@@ -392,7 +393,7 @@ function MobileNativeChatMessageImpl({
           <MobileNativeChatMessageMeta
             message={message}
             rewindable={rewindable}
-            screenReaderOnly={withoutMeta}
+            actions={withoutMeta ? (selectableReply ? 'menu' : 'screenReader') : 'full'}
           />
         ) : null}
       </View>

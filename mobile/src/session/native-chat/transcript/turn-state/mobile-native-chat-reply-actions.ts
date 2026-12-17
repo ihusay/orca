@@ -1,6 +1,14 @@
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { deriveNativeChatRowContent } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-row-content'
 
+export function mobileNativeChatSelectableReply(message: NativeChatMessage): boolean {
+  return (
+    message.role === 'assistant' &&
+    !(message.agentStart && message.from) &&
+    deriveNativeChatRowContent(message.blocks).hasText
+  )
+}
+
 function speaks(row: NativeChatMessage): boolean {
   const { hasText, hasImages } = deriveNativeChatRowContent(row.blocks)
   return row.role === 'assistant' && (hasText || hasImages)

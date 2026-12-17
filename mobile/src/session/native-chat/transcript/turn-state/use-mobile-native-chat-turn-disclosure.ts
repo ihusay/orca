@@ -25,7 +25,10 @@ import { useMobileNativeChatTurnStatus } from './use-mobile-native-chat-turn-sta
 import { useMobileNativeChatQuietTurns } from './mobile-native-chat-quiet-turns'
 import { useMobileNativeChatQuietAnswers } from './use-mobile-native-chat-quiet-answers'
 import { mobileNativeChatLiveLinePlacement } from './mobile-native-chat-live-line-placement'
-import { mobileNativeChatSettledReplyActions } from './mobile-native-chat-reply-actions'
+import {
+  mobileNativeChatSelectableReply,
+  mobileNativeChatSettledReplyActions
+} from './mobile-native-chat-reply-actions'
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 import type {
   MobileNativeChatLiveLine,
@@ -39,6 +42,7 @@ const NO_TURN_KEYS: readonly undefined[] = []
 
 export function useMobileNativeChatTurnDisclosure({
   messages,
+  inlineTextSelection = false,
   enabled,
   isWorking,
   workingStartedAt,
@@ -61,13 +65,7 @@ export function useMobileNativeChatTurnDisclosure({
     partialTurnKey
   } = useMemo(() => {
     if (!enabled) {
-      return {
-        rows: foldBotItemNotes(messages),
-        turnKeys: NO_TURN_KEYS,
-        liveTurnKey: undefined,
-        unresolvedRowIds: undefined,
-        partialTurnKey: undefined
-      }
+      return { rows: foldBotItemNotes(messages), turnKeys: NO_TURN_KEYS }
     }
     const membership = nativeChatTurnMembership(messages, turnJournal)
     const turnKeys = nativeChatRowsInDrawOrder(membership.turnKeys, membership.drawOrder)
@@ -169,7 +167,8 @@ export function useMobileNativeChatTurnDisclosure({
       liveReasoningId,
       turnDiffs: summaries,
       turnBars: { bars, quiet, active, activeTurnKey },
-      replyActionIndices
+      replyActionIndices,
+      inlineTextSelection
     })
   const linePlacement = mobileNativeChatLiveLinePlacement(line, {
     active,
@@ -242,6 +241,7 @@ export function useMobileNativeChatTurnDisclosure({
         activeTurnIsWorking: enabled
           ? inLiveWorkingTurn(index)
           : isWorking && message.id === NATIVE_CHAT_STREAMING_ID,
+        selectableReply: inlineTextSelection && mobileNativeChatSelectableReply(message),
         withoutMeta: message.role === 'assistant' && !replyActionIndices.has(index),
         trailingRun:
           index === trailingRunIndex ||
@@ -275,6 +275,7 @@ export function useMobileNativeChatTurnDisclosure({
       expandedTurnIds,
       inLiveWorkingTurn,
       replyActionIndices,
+      inlineTextSelection,
       trailingRunIndex,
       workRuns,
       rowGaps,

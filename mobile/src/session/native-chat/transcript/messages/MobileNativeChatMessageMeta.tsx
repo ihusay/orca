@@ -9,16 +9,15 @@ import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { stylesSheet } from './mobile-native-chat-message-styles'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
-/** A settled reply's copy and ⋯ (its time, fork and the rest); your own message and interim or live
- *  replies show nothing (long-press opens their menu), and screen readers get a "More actions" button. */
+/** Replies that reserve long-press for selection need a visible menu even without a copy shortcut. */
 export function MobileNativeChatMessageMeta({
   message,
   rewindable,
-  screenReaderOnly = false
+  actions
 }: {
   message: NativeChatMessage
   rewindable?: true
-  screenReaderOnly?: boolean
+  actions: 'full' | 'menu' | 'screenReader'
 }): React.JSX.Element | null {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -28,7 +27,7 @@ export function MobileNativeChatMessageMeta({
     // A row of tool work alone says nothing to act on; an image or visual reply still has ⋯.
     return null
   }
-  if (message.role === 'user' || screenReaderOnly) {
+  if (message.role === 'user' || actions === 'screenReader') {
     // Nothing shows under your own message; long-press opens its actions sheet. Screen readers get this
     // invisible "More actions" button after the bubble instead, since grouping the bubble into one element
     // would hide its own controls (an attached image's button) from them.
@@ -45,7 +44,7 @@ export function MobileNativeChatMessageMeta({
     <View style={styles.metaActions}>
       <MobileNativeChatResponseActions
         message={message}
-        copyText={nativeChatMessageCopyText(message)}
+        copyText={actions === 'full' ? nativeChatMessageCopyText(message) : ''}
       />
     </View>
   )
