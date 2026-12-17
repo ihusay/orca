@@ -170,7 +170,15 @@ function pendingQueueArgs(
       capable: false,
       write: dropped
     },
-    admit: () => ({ target: { kind: 'local' }, fence: 1, write: dropped, mutate: mutateFn }),
+    admit: () => ({
+      target: { kind: 'local' },
+      fence: 1,
+      write: async (...write) => {
+        const value = await mutateFn(...write)
+        return value === null ? { kind: 'dropped' } : { kind: 'done', value }
+      },
+      mutate: mutateFn
+    }),
     capturePresentation: () => () => true,
     mutate: mutateFn
   }

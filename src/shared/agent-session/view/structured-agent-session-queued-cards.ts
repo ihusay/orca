@@ -66,6 +66,8 @@ export type QueuedMessageCard = Pick<
   command?: true
   /** The host refuses an edit (a command, an automation's run), so no Edit is offered. */
   notEditable?: true
+  /** Carries skills picked from the menu, by file; its text alone doesn't name them. */
+  pickedSkills?: true
   /** No send until the agent is idle: a command, or a pick that cannot interrupt the turn. */
   waitsForAgent?: true
   pausedReason?: string
@@ -227,6 +229,7 @@ export function projectQueuedMessageCards(
       hold,
       ...(resumeEligible ? { resumeEligible: true as const } : {}),
       ...(queuedMessageEditableText(message.body) === null ? { notEditable: true as const } : {}),
+      ...(message.body.skills?.length ? { pickedSkills: true as const } : {}),
       ...(message.body.command !== undefined ? { command: true as const } : {}),
       ...(taskWait ||
       (message.body.command !== undefined && session.agentWorking) ||

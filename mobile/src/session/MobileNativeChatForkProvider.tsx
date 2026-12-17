@@ -16,13 +16,15 @@ import { translate } from '../i18n/mobile-i18n'
 import { triggerError } from '../platform/haptics/haptics'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { journalRowReplyText } from '#shared/agent-session/view/messages/antigravity-invented-user-turn'
-import type { StructuredAgentSessionForkSource } from '#shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import type { NativeChatSideChatQuestion } from '#shared/native-chat/input/commands/native-chat-side-chat-command'
+import { structuredAgentSessionSendBody } from '#shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { nativeChatMessageCopyText } from '#shared/native-chat/transcript/messages/native-chat-message-copy-text'
 import { MobileNativeChatForkedFromContext } from './native-chat/transcript/notices/mobile-native-chat-notice-context'
 import {
   forkMobileStructuredChat,
   startMobileChatWithMessage,
+  type MobileChatBranch,
   type MobileStructuredChatForkScope
 } from './mobile-structured-chat-fork'
 import {
@@ -31,6 +33,7 @@ import {
   mobileCreatedChatDraftBlockedMessage,
   type MobileCreatedSessionMessageDraft
 } from './native-chat/composer/drafts/mobile-created-chat-draft'
+import { returnMobileNativeChatMessageToComposer } from './native-chat/composer/delivery/mobile-native-chat-message-hand-back'
 import { readMobileNativeChatItem } from './native-chat/transcript/projection/mobile-native-chat-item-read'
 import {
   MobileNativeChatForkContext,
@@ -185,11 +188,13 @@ export function MobileNativeChatForkProvider({
       latestController.current.feedback.showToast(mobileCreatedChatDraftBlockedMessage(), 3500)
     }
   }, [controller.route.hostId, worktreeId, draftTarget, tab?.id])
-  const createFork = useCallback(
-    (agent: TuiAgent, forkFrom: StructuredAgentSessionForkSource) =>
-      forkMobileStructuredChat(latestController.current, agent, forkFrom),
-    []
-  )
+  const createFork = useCallback(async (agent: TuiAgent, branch: MobileChatBranch) => {
+    const current = latestController.current
+    if (resolveMobileNativeChatSessionId(current.selection.activeSessionTab) !== branch.sessionId) {
+      return false
+    }
+    return forkMobileStructuredChat(current, agent, branch)
+  }, [])
   const createNewChat = useCallback(
     (agent: TuiAgent, msg: NativeChatMessage, onCopy?: (text: string) => void) => {
       const c = latestController.current
@@ -202,6 +207,18 @@ export function MobileNativeChatForkProvider({
     },
     [phoneAttachments, supportsPasteId]
   )
+  const captureComposer = useCallback(() => {
+    const scope = latestController.current.nativeChat.nativeChatScopeKey
+    return ({ text, attachments }: NativeChatSideChatQuestion) => {
+      if (scope) {
+        returnMobileNativeChatMessageToComposer(
+          scope,
+          `side-chat-${Date.now()}`,
+          structuredAgentSessionSendBody(text, attachments).blocks
+        )
+      }
+    }
+  }, [])
   const fork = useMobileNativeChatFork({
     client,
     hostCapabilities: controller.connection.hostCapabilities,
@@ -213,6 +230,7 @@ export function MobileNativeChatForkProvider({
     agentWorking: chat.nativeChatTurnActive,
     sessionForkSupport: chat.nativeChatForkSupport,
     createFork,
+    captureComposer,
     createNewChat
   })
   // A fork and its source share a workspace and host.

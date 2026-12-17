@@ -99,6 +99,8 @@ export function MobileNativeChatOfflineQueue({
   return (
     <MobileNativeChatQueuedMessages
       cards={cards}
+      // These can hold files and skills a side chat can't take, and may start sending any moment.
+      sideChat={false}
       unsentCopy={
         member
           ? (text) => ({
