@@ -435,7 +435,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     hideSwitchBadge: hidePreWorkSwitchUi,
                     retrySwitches: switchesAgent,
                     focusComposer,
-                    editAttachTo: { terminalTabId: props.tabId, agent: activeAgent, transport }
+                    editAttachTo: { terminalTabId: props.tabId, agent: activeAgent, transport },
+                    sideChat: transport
                   }}
                 />
                 <NativeChatStructuredDockFooter

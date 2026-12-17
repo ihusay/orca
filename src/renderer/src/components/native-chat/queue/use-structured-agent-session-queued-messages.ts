@@ -22,6 +22,7 @@ import { useStructuredAgentSessionWaitingAgentMail } from './use-structured-agen
 import {
   alreadySentQueuedMessageNotice,
   deleteQueuedMessageCard,
+  type QueuedMessageTake,
   pendingQueueSendsOnTheirWay,
   queuedCommandStop,
   sendQueuedMessageCard,
@@ -38,6 +39,7 @@ import { useStructuredAgentSessionQueueBatch } from './use-structured-agent-sess
 
 type QueueController = ReturnType<typeof useStructuredAgentSessionQueuedMessages>
 type OptionalQueueControls =
+  | 'take'
   | 'reorder'
   | 'editNewest'
   | 'steerInterrupts'
@@ -156,16 +158,20 @@ export function useStructuredAgentSessionQueuedMessages(args: {
   )
 
   const cardAction = useCallback(
-    (messageId: string, isCurrent: () => boolean) => ({
-      sessionId,
-      messageId,
-      cards: latestRef.current.allCards,
-      queuedMessages: latestRef.current.queuedMessages,
-      sending: latestRef.current.sending,
-      sendFingerprintCapable,
-      isCurrent,
-      mutate: admit()?.mutate ?? null
-    }),
+    (messageId: string, isCurrent: () => boolean) => {
+      const action = admit()
+      return {
+        sessionId,
+        messageId,
+        cards: latestRef.current.allCards,
+        queuedMessages: latestRef.current.queuedMessages,
+        sending: latestRef.current.sending,
+        sendFingerprintCapable,
+        isCurrent,
+        mutate: action?.mutate ?? null,
+        write: action?.write ?? null
+      }
+    },
     [admit, sendFingerprintCapable, sessionId]
   )
   const steer = useCallback(
@@ -175,15 +181,16 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     },
     [capturePresentation, cardAction, run]
   )
-  const remove = useCallback(
-    async (messageId: string): Promise<void> => {
+  /** Deletes a card and says whether the host took it out unsent: only then may it go elsewhere. */
+  const take = useCallback(
+    async (messageId: string): Promise<QueuedMessageTake> => {
       const isCurrent = capturePresentation()
-      await run([messageId], 'delete', () =>
-        deleteQueuedMessageCard(cardAction(messageId, isCurrent))
-      )
+      const deleteCard = () => deleteQueuedMessageCard(cardAction(messageId, isCurrent))
+      return (await run([messageId], 'delete', deleteCard)) || 'kept'
     },
     [capturePresentation, cardAction, run]
   )
+  const remove = useCallback((id: string): Promise<void> => take(id).then(() => {}), [take])
 
   const editing = useStructuredAgentSessionQueuedEdit({
     transport: args.editTransport,
@@ -343,6 +350,7 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     pending,
     steer,
     remove,
+    take,
     edit,
     editNewest,
     editCapable,

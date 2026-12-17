@@ -245,14 +245,15 @@ describe('structured agent session message sender', () => {
         }
       })
       expect(await deleted.settlement).toEqual({ outcome: 'recorded', disposition: 'queued' })
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a generic write cannot return the delete result this caller asks for.
+      const deletedReply = { deleted: true, messageId: deleted.clientMessageId } as never
       await deleteQueuedMessageCard({
         sessionId: SESSION,
         messageId: deleted.clientMessageId,
         cards: [],
         queuedMessages: [],
         isCurrent: () => true,
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a generic mutate cannot return the delete result this caller asks for.
-        mutate: async () => ({ deleted: true, messageId: deleted.clientMessageId }) as never
+        write: async () => ({ kind: 'done', value: deletedReply })
       })
       expect(getStructuredAgentSessionPendingSends(SESSION)).toEqual([])
     } finally {
