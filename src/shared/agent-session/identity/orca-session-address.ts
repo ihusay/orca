@@ -49,3 +49,10 @@ export function parseOrcaSessionAddress(address: string | null | undefined): Orc
 function isOrcaSessionAddress(address: string): address is OrcaSessionAddress {
   return parseOrcaSessionAddress(address) !== null
 }
+
+// Every printed reference carries this; a draft without it holds no agent reference.
+export const AGENT_REFERENCE_MARK = ' (Orca agent '
+
+export function mayHoldAgentReferences(text: string): boolean {
+  return text.includes(AGENT_REFERENCE_MARK)
+}
