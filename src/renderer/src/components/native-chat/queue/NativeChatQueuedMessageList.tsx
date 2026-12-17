@@ -19,6 +19,10 @@ import type { QueuedEditAttachTarget } from './editing/NativeChatQueuedMessageCo
 import { invalidateNativeChatDockFit } from '../pane/dock/native-chat-dock-fit'
 import { useNativeChatDockFitToken } from '../pane/dock/use-native-chat-dock-fit'
 import { NATIVE_CHAT_QUEUE_FULL_ROWS, useNativeChatQueueRoom } from './use-native-chat-queue-room'
+import {
+  nativeChatQueuedSideChatTool,
+  type NativeChatQueuedSideChatSource
+} from './native-chat-queued-side-chat'
 
 /** Keep host-held drafts outside the transcript until consumed; keep the live region mounted for the first card. */
 export function NativeChatQueuedMessageList({
@@ -29,7 +33,8 @@ export function NativeChatQueuedMessageList({
   steerHeld = false,
   hideSwitchBadge = false,
   focusComposer,
-  editAttachTo
+  editAttachTo,
+  sideChat
 }: {
   controller: StructuredAgentSessionQueuedMessagesController
   /** Where a card's sender is opened from; null shows it unlinked. */
@@ -44,6 +49,8 @@ export function NativeChatQueuedMessageList({
   focusComposer?: () => void
   /** The chat files added in a card's editor attach to, as its chat box attaches them. */
   editAttachTo?: QueuedEditAttachTarget
+  /** The chat's `/btw` side chat, which a card's own text can be sent to instead. */
+  sideChat?: NativeChatQueuedSideChatSource
 }): React.JSX.Element {
   const t = useTranslate()
   const regionRef = useRef<HTMLDivElement>(null)
@@ -289,6 +296,7 @@ export function NativeChatQueuedMessageList({
                           : undefined
                       }
                       editAttachTo={editAttachTo}
+                      sideChat={nativeChatQueuedSideChatTool(card, sideChat, controller.take)}
                       editDisabled={
                         controller.editor !== undefined || controller.queuePending === 'sendAll'
                       }

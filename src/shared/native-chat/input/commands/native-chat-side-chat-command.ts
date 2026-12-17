@@ -12,6 +12,9 @@ import {
   scanQuoteContinuation,
   skipLeadingWhitespace
 } from './native-chat-side-chat-quote-scan'
+import type { StructuredAgentSessionAttachment } from '../../../agent-session/requests/structured-agent-session-send-mutation'
+import type { QueuedMessageCard } from '../../../agent-session/view/structured-agent-session-queued-cards'
+import { mayHoldAgentReferences } from '../../../orchestration/mailbox/orchestration-agent-reference'
 
 export const NATIVE_CHAT_SIDE_CHAT_COMMANDS = ['side', 'btw'] as const
 
@@ -156,4 +159,26 @@ export function withNativeChatSideChatCommands(
   }))
   // Ahead of the agent's own, as Orca's built-ins are, so a long catalog never pushes them out.
   return [...rows, ...commands.filter(({ name }) => !isNativeChatSideChatCommand(name))]
+}
+
+export type NativeChatSideChatQuestion = {
+  text: string
+  attachments: readonly StructuredAgentSessionAttachment[]
+}
+
+/** Only move messages the side chat can send and the original composer can restore in full. */
+export function queuedMessageSideChatQuestion(
+  card: QueuedMessageCard
+): NativeChatSideChatQuestion | null {
+  if (card.from || card.command || card.automationRun || mayHoldAgentReferences(card.text)) {
+    return null
+  }
+  const attachments: StructuredAgentSessionAttachment[] = []
+  for (const image of card.images ?? []) {
+    if (!image.path) {
+      return null
+    }
+    attachments.push({ path: image.path, previewUri: '' })
+  }
+  return card.text.trim() || attachments.length ? { text: card.text, attachments } : null
 }

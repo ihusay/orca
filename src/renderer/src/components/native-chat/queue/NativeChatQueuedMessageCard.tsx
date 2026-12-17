@@ -7,6 +7,7 @@ import { nativeChatReplyQuoteOf } from '../composer/reply/native-chat-reply-quot
 import type { QueuedMessageDragPresentation } from '@/components/native-chat/queue/NativeChatQueuedMessageRows'
 import { useId, useState } from 'react'
 import { AlertCircle, ListEnd } from 'lucide-react'
+import type { NativeChatQueuedSideChatTool } from './native-chat-queued-side-chat'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -103,6 +104,7 @@ export function NativeChatQueuedMessageCard({
   editor,
   editAttachTo,
   editDisabled = false,
+  sideChat,
   drag
 }: {
   card: QueuedMessageCard
@@ -132,6 +134,8 @@ export function NativeChatQueuedMessageCard({
   editAttachTo?: QueuedEditAttachTarget
   /** Another card in this pane is being edited. */
   editDisabled?: boolean
+  /** Sends the card to a `/btw` side chat instead; absent where it can't go to one. */
+  sideChat?: NativeChatQueuedSideChatTool
   drag?: QueuedMessageDragPresentation
 }): React.JSX.Element {
   const t = useTranslate()
@@ -179,7 +183,7 @@ export function NativeChatQueuedMessageCard({
       />
     ) : null
   const editable = card.hold !== 'sending' && !card.notEditable && onEdit !== undefined
-  const toolCount = editable ? 2 : 1
+  const toolCount = (1 + (editable ? 1 : 0) + (sideChat ? 1 : 0)) as 1 | 2 | 3
   return (
     <li
       ref={drag?.rowRef}
@@ -282,6 +286,7 @@ export function NativeChatQueuedMessageCard({
             busy={busy}
             deleting={pending === 'delete'}
             editDisabled={editDisabled}
+            sideChat={sideChat}
             onEdit={editable ? onEdit : undefined}
             onDelete={onDelete}
           />

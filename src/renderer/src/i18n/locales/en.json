@@ -24450,6 +24450,7 @@
         "reorderHint": "Drag to reorder, or use the Up and Down arrow keys.",
         "reorderMessage": "Reorder message",
         "editMessage": "Edit message",
+        "sendToSideChat": "Send to side chat",
         "showFullMessage": "Show full message",
         "showLess": "Show less",
         "listLabel": "Queued messages",

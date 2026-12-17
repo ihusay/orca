@@ -19,6 +19,7 @@ import type {
 } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionOptionsResult } from '../../../../../../shared/agent-session/options/protocol/agent-session-options-result'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { withQueuedSideChatContext } from '../../../../../../shared/native-chat/input/queued-messages/queued-side-chat-context'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
@@ -48,7 +49,7 @@ export type NativeChatForkRowAction = {
   pendingItemId: string | null
   /** Undefined when nothing started: a fork is already opening, or the chat has no workspace. */
   request: (
-    throughItemId: string,
+    throughItemId: string | null,
     side?: NativeChatSideChatRequest
   ) => Promise<NativeChatForkOutcome | undefined>
 }
@@ -113,24 +114,37 @@ export function useNativeChatFork(input: {
   )
   const request = useCallback(
     (
-      throughItemId: string,
+      throughItemId: string | null,
       side?: NativeChatSideChatRequest
     ): Promise<NativeChatForkOutcome | undefined> => {
       const { agent, sessionId, tabId, target, worktreeId } = latest.current
       if (inFlight.current || readPending() !== null || !worktreeId || !isTuiAgent(agent)) {
         return Promise.resolve(undefined)
       }
+      if (!throughItemId) {
+        if (typeof side?.question !== 'object') {
+          return Promise.resolve(undefined)
+        }
+        const { items, contextFloor, epoch } = latest.current
+        side = {
+          question: withQueuedSideChatContext(
+            side.question,
+            items,
+            agentSessionContextFloorSequence(contextFloor, epoch)
+          )
+        }
+      }
       inFlight.current = true
-      setPendingItemId(throughItemId)
+      setPendingItemId(throughItemId ?? 'side-chat')
       const placement = side ? beginNativeChatSideChatPlacement(worktreeId, tabId) : undefined
       let outcome: NativeChatForkOutcome = {}
       return launchNativeChatFork({
         agent,
         worktreeId,
         target,
-        forkFrom: { sessionId, throughItemId },
+        forkFrom: throughItemId ? { sessionId, throughItemId } : undefined,
         forkRequiresInheritedOriginal:
-          latest.current.support.kind === 'known'
+          throughItemId && latest.current.support.kind === 'known'
             ? nativeChatForkRequiresInheritedOriginal(
                 latest.current.items,
                 latest.current.support.fork,

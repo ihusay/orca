@@ -215,19 +215,19 @@ export async function deleteQueuedMessageCard(args: {
   queuedMessages: readonly AgentSessionQueuedMessage[] | null
   isCurrent: () => boolean
   mutate: StructuredAgentSessionMutate | null
-}): Promise<void> {
+}): Promise<boolean> {
   if (stopStructuredAgentSessionPendingSend(args.sessionId, args.messageId)) {
-    return
+    return true
   }
   const state = await awaitSendingQueuedCardRecorded({ ...args, unconfirmedKind: 'command' })
   if (state === 'dispatched') {
     if (args.isCurrent()) {
       alreadySentQueuedMessageNotice()
     }
-    return
+    return false
   }
   if (state !== 'queued') {
-    return
+    return false
   }
   const result = await args.mutate?.<AgentSessionQueuedMessageDeleteResult>(
     'agentSession.queuedMessageDelete',
@@ -237,4 +237,6 @@ export async function deleteQueuedMessageCard(args: {
   if (args.isCurrent() && result && !result.deleted && result.disposition === 'dispatched') {
     alreadySentQueuedMessageNotice()
   }
+  // Whether the host took it out before sending it: only then may it go anywhere else.
+  return result?.deleted === true
 }

@@ -37,12 +37,14 @@ import { createQueueBatchCardSource } from '../../../../../shared/agent-session/
 import { useStructuredAgentSessionQueueBatch } from './use-structured-agent-session-queue-actions'
 
 type QueueController = ReturnType<typeof useStructuredAgentSessionQueuedMessages>
-type OptionalQueueControls = 'reorder' | 'steerInterrupts' | 'mailSteerInterrupts' | 'sendAll'
+type OptionalActions = 'take' | 'reorder' | 'steerInterrupts' | 'mailSteerInterrupts' | 'sendAll'
 export type StructuredAgentSessionQueuedMessagesController = Omit<
   QueueController,
-  OptionalQueueControls | 'pause'
+  OptionalActions | 'pause'
 > &
-  Partial<Pick<QueueController, OptionalQueueControls>> & { pause: { reason: string } | null }
+  Partial<Pick<QueueController, OptionalActions>> & {
+    pause: { reason: string } | null
+  }
 
 export type QueuedMessagesPendingAction = 'send' | 'delete' | 'resume' | 'clear' | 'sendAll'
 
@@ -191,15 +193,16 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     },
     [capturePresentation, cardAction, run]
   )
-  const remove = useCallback(
-    async (messageId: string): Promise<void> => {
+  /** Deletes a card, true only when the host took it out unsent: it may then go elsewhere. */
+  const take = useCallback(
+    async (messageId: string): Promise<boolean> => {
       const isCurrent = capturePresentation()
-      await run([messageId], 'delete', () =>
-        deleteQueuedMessageCard(cardAction(messageId, isCurrent))
-      )
+      const deleteCard = () => deleteQueuedMessageCard(cardAction(messageId, isCurrent))
+      return (await run([messageId], 'delete', deleteCard)) === true
     },
     [capturePresentation, cardAction, run]
   )
+  const remove = useCallback((id: string): Promise<void> => take(id).then(() => {}), [take])
 
   // The host's whole queue, in the order a pending drag will leave it: its head is what the shortcut sends.
   const steerOrder = reordered.held
@@ -314,6 +317,7 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     pending,
     steer,
     remove,
+    take,
     edit: editing.begin,
     editCapable: editing.capable,
     editor: editing.editor,

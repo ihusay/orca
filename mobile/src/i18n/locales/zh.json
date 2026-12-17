@@ -701,6 +701,7 @@
       "deleteAll": "全部删除",
       "editMessage": "编辑消息",
       "deleteMessage": "删除消息",
+      "sendToSideChat": "发送到支线聊天",
       "queuedCount_one": "{{count}} 条排队消息",
       "queuedCount_other": "{{count}} 条排队消息",
       "foldNeedsAttention": "{{more}}，有一条消息需要处理",

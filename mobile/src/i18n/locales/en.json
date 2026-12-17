@@ -4143,6 +4143,7 @@
       "queuedState": "Queued",
       "editMessage": "Edit message",
       "deleteMessage": "Delete message",
+      "sendToSideChat": "Send to side chat",
       "queuedCount_one": "{{count}} queued message",
       "queuedCount_other": "{{count}} queued messages",
       "foldNeedsAttention": "{{more}}, a message needs attention",

@@ -9,11 +9,17 @@ import type {
   NativeChatSideChatForkPoint
 } from './native-chat-side-chat-fork-point'
 import type { NativeChatForkSurface } from './use-native-chat-fork'
+import type { NativeChatSideChatQuestion } from '../../../../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 
 /** `/btw`: fork the chat through its newest finished response and ask there, beside the chat. */
 export type NativeChatSideChat = {
   /** Why no side chat can start now. */
   notReadyReason: string | null
+  /** A queued message can start beside the first turn without waiting for it to finish. */
+  queued?: {
+    notReadyReason: string | null
+    open: (question: NativeChatSideChatQuestion) => Promise<boolean>
+  }
   /** A fork from this chat is opening, from its Send until it opened or failed. */
   opening: boolean
   /** The newest finished response a fork can copy through now; a running reply never is one. */
@@ -41,37 +47,41 @@ export function useNativeChatSideChat(
       point.kind === 'ready' && fork.forkableItemIds.has(point.throughItemId)
         ? point.throughItemId
         : null
-    const start = (): { refused: string } | { throughItemId: string } => {
-      // A fork from this chat is still opening (often this side chat, sent again while its question
-      // waits in the composer); say so, as its row's Fork does, rather than "not ready".
-      if (fork.pendingItemId !== null) {
-        return { refused: t('components.native-chat.fork.pending', 'Forking this chat…') }
-      }
-      if (fork.support.kind === 'unknown') {
-        return {
-          refused: t(
-            'components.native-chat.sideChat.notReady',
-            'Side chats are not ready yet. Try again in a moment.'
-          )
-        }
-      }
-      return finishedForkItemId
-        ? { throughItemId: finishedForkItemId }
-        : { refused: sideChatRefusal(point.kind === 'ready' ? { kind: 'no-reply' } : point, t) }
-    }
-    const now = start()
+    const queuedNotReadyReason =
+      fork.pendingItemId !== null
+        ? t('components.native-chat.fork.pending', 'Forking this chat…')
+        : fork.support.kind === 'unknown'
+          ? t(
+              'components.native-chat.sideChat.notReady',
+              'Side chats are not ready yet. Try again in a moment.'
+            )
+          : null
+    const notReadyReason =
+      queuedNotReadyReason ??
+      (finishedForkItemId
+        ? null
+        : sideChatRefusal(point.kind === 'ready' ? { kind: 'no-reply' } : point, t))
     return {
-      notReadyReason: 'refused' in now ? now.refused : null,
+      notReadyReason,
+      queued: {
+        notReadyReason: queuedNotReadyReason,
+        open: async (question) => {
+          if (queuedNotReadyReason !== null) {
+            return false
+          }
+          const outcome = await fork.request(finishedForkItemId, { question })
+          return outcome?.question === 'sent'
+        }
+      },
       opening: fork.pendingItemId !== null,
       finishedForkItemId,
       reportForkPoint,
-      open: async (question) => {
-        const next = start()
-        if ('refused' in next) {
-          return next
+      open: async (text) => {
+        if (notReadyReason !== null) {
+          return { refused: notReadyReason }
         }
-        const outcome = await fork.request(next.throughItemId, question ? { question } : {})
-        return { started: question ? outcome?.question === 'sent' : outcome?.chat !== undefined }
+        const outcome = await fork.request(finishedForkItemId, text ? { question: text } : {})
+        return { started: text ? outcome?.question === 'sent' : outcome?.chat !== undefined }
       }
     }
   }, [fork, point, t])

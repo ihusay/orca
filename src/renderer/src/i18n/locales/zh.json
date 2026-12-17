@@ -23143,6 +23143,7 @@
         "reorderHint": "拖动可重新排序，或使用上、下方向键",
         "reorderMessage": "重新排序消息",
         "editMessage": "编辑消息",
+        "sendToSideChat": "发送到支线聊天",
         "showFullMessage": "显示完整消息",
         "showLess": "收起",
         "withdrawnHold": "在发送前已停止",

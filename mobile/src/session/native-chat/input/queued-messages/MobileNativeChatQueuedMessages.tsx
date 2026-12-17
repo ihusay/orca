@@ -4,6 +4,7 @@ import type { DragReorderMove } from '../../../../components/reorder/drag-reorde
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { LayoutRectangle } from 'react-native'
 import { ArrowUpRight, CircleStop, Pencil, Play, Send, Trash2 } from 'lucide-react-native'
+import { useMobileQueuedSideChatActions } from './use-mobile-queued-side-chat-action'
 import {
   ActionSheetModal,
   type ActionSheetAction
@@ -146,6 +147,7 @@ export function MobileNativeChatQueuedMessages({
   const menuFrom = cards?.find((card) => card.messageId === menuFor)?.from
   const menuSender = menuFrom ? agentMessagePrimarySender(menuFrom) : undefined
   const menuSenderName = useMobileAgentMessageName(menuSender)
+  const sideChatActions = useMobileQueuedSideChatActions(cards, menuFor, { busyIds, run }, onDelete)
   // A choice made in one placement never comes back in a later one (a new prompt folds again);
   // checked first, so a choice this render makes below wins.
   if (openChoice !== null && openChoice.abovePrompt !== abovePrompt) {
@@ -363,6 +365,7 @@ export function MobileNativeChatQueuedMessages({
                 }
               ]
             : []),
+          ...sideChatActions,
           ...(menuCard?.from && menuSender && openSender && agentMessageSenderCanOpen(menuSender)
             ? [
                 {

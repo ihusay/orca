@@ -1,4 +1,5 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { MessageSquareShare, Pencil, Trash2 } from 'lucide-react'
+import type { NativeChatQueuedSideChatTool } from './native-chat-queued-side-chat'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { NativeChatPendingIcon } from '@/components/native-chat/queue/NativeChatPendingIcon'
@@ -26,7 +27,7 @@ export function queuedRowToolsMask(toolCount: number): string {
 }
 
 /** The variables a card's text reads to fade under its revealed tools, or to stop short of them when expanded. */
-export function queuedRowToolsStyle(toolCount: 1 | 2): React.CSSProperties & {
+export function queuedRowToolsStyle(toolCount: 1 | 2 | 3): React.CSSProperties & {
   '--queued-tools-mask': string
   '--queued-tools-width': string
 } {
@@ -35,21 +36,23 @@ export function queuedRowToolsStyle(toolCount: 1 | 2): React.CSSProperties & {
     '--queued-tools-width':
       toolCount === 1
         ? 'max(24px, calc(var(--spacing) * 6))'
-        : 'calc(max(24px, calc(var(--spacing) * 6)) + max(24px, calc(var(--spacing) * 6)) + 1px)'
+        : `calc(${toolCount} * max(24px, calc(var(--spacing) * 6)) + ${toolCount - 1}px)`
   }
 }
 
-/** Edit and Delete, floated over the end of a queued card's text; shown while acting, so a pressed tool never vanishes. */
+/** Side chat, Edit and Delete, floated over the end of a queued card's text; shown while acting, so a pressed tool never vanishes. */
 export function QueuedMessageRowTools({
   busy,
   deleting,
   editDisabled,
+  sideChat,
   onEdit,
   onDelete
 }: {
   busy: boolean
   deleting: boolean
   editDisabled: boolean
+  sideChat?: NativeChatQueuedSideChatTool
   /** Absent when this card cannot be edited. */
   onEdit: (() => void) | undefined
   onDelete: () => void
@@ -62,6 +65,7 @@ export function QueuedMessageRowTools({
         !busy && QUEUED_ROW_REVEAL
       )}
     >
+      <QueuedSideChatButton sideChat={sideChat} busy={busy} />
       {onEdit ? (
         <QueuedMessageRowTool
           label={t('components.native-chat.queuedMessages.editMessage', 'Edit message')}
@@ -115,4 +119,26 @@ export function QueuedMessageRowTool({
       </TooltipContent>
     </Tooltip>
   )
+}
+
+export function QueuedSideChatButton({
+  sideChat,
+  busy
+}: {
+  sideChat?: NativeChatQueuedSideChatTool
+  busy: boolean
+}) {
+  const t = useTranslate()
+  return sideChat ? (
+    <QueuedMessageRowTool
+      label={
+        sideChat.notReadyReason ??
+        t('components.native-chat.queuedMessages.sendToSideChat', 'Send to side chat')
+      }
+      disabled={busy || sideChat.notReadyReason !== null}
+      onClick={sideChat.onClick}
+    >
+      <MessageSquareShare className="size-3.5" />
+    </QueuedMessageRowTool>
+  ) : null
 }

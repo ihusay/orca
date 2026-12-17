@@ -4,14 +4,14 @@ import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import type { TuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent'
 import { AGENT_LAUNCH_PLACEMENT_RUNTIME_CAPABILITY } from '../../../src/shared/agent-launch/contracts/agent-launch-runtime-capability'
-import type {
-  StructuredAgentSessionCreateParams,
-  StructuredAgentSessionForkSource
-} from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import type { StructuredAgentSessionCreateParams } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import type { NativeChatSideChatQuestion } from '../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
 import { AGENT_SESSION_CREATE_TAB_PLACEMENT_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
+import { structuredAgentSessionSendBody } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+import { structuredSessionOperationId } from './native-chat/agent-session/structured-session-operation-id'
 import {
   createMobileStructuredAgentSession,
-  forkMobileStructuredAgentSession
+  createMobileStructuredChatBranch
 } from './native-chat/agent-session/mobile-structured-agent-session-launch'
 import {
   agentLaunchUnconfirmedMessage,
@@ -114,38 +114,48 @@ export function mobileChatForkTabPlacement(
   return source ? { afterTabId: source.id } : undefined
 }
 
-/** Creates the fork through the phone's ordinary chat create and selects it; the source is untouched.
- *  Resolves once the outcome is known, so the caller's action stays disabled until then. */
+export type MobileChatBranch =
+  | { sessionId: string; throughItemId: string; question?: NativeChatSideChatQuestion }
+  | { sessionId: string; throughItemId?: undefined; question: NativeChatSideChatQuestion }
+
+/** A side chat without a finished response starts beside the source with its own first message. */
 export async function forkMobileStructuredChat(
   scope: MobileStructuredChatForkScope,
   agent: TuiAgent,
-  forkFrom: StructuredAgentSessionForkSource
-): Promise<void> {
+  { sessionId, throughItemId, question }: MobileChatBranch
+): Promise<boolean> {
   const agentName = TUI_AGENT_DISPLAY_NAMES[agent]
   const { client } = scope
-  const tabPlacement = mobileChatForkTabPlacement(scope, forkFrom.sessionId)
+  const tabPlacement = mobileChatForkTabPlacement(scope, sessionId)
   if (!client || scope.creatingTerminalRef.current) {
     reportLaunchError(scope, mobileChatForkCopy.busy(agentName))
-    return
+    return false
   }
+  // The caller offers side chats only to a host advertising `agentSession.create.message.v1`.
+  const body = question
+    ? structuredAgentSessionSendBody(question.text, question.attachments)
+    : undefined
+  const firstMessage = body && { clientMessageId: structuredSessionOperationId(), body }
   const lock = `mobile-fork:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
   scope.creatingTerminalRef.current = lock
   scope.setCreating(true)
   // Arm before requesting so later user tab picks supersede the fork.
   scope.pendingSelectionRef.current = launchedSelection(lock, {}, null)
   try {
-    const result = await forkMobileStructuredAgentSession(
+    const result = await createMobileStructuredChatBranch(
       client,
       scope.worktreeId,
       agent,
-      forkFrom,
-      tabPlacement
+      throughItemId ? { sessionId, throughItemId } : undefined,
+      tabPlacement,
+      firstMessage
     )
     if (result.kind === 'created') {
       scope.pendingSelectionRef.current = withLaunchReply(scope.pendingSelectionRef.current, lock, {
         sessionId: result.sessionId
       })
       void scope.fetchSessionTabs()
+      return true
     } else if (result.kind === 'unknown') {
       reportLaunchError(scope, mobileChatForkCopy.unconfirmed(agentName))
     } else {
@@ -160,6 +170,7 @@ export async function forkMobileStructuredChat(
     )
     releaseTerminalCreateLock(scope, lock)
   }
+  return false
 }
 
 /** Opens a fresh chat of the same agent in this workspace with the message prefilled in its composer. */
