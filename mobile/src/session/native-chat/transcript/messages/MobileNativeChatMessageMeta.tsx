@@ -11,22 +11,22 @@ import { MobileNativeChatTurnEffects } from './MobileNativeChatTurnEffects'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 import { Presence } from '../../../../components/motion/AutoHeight'
 
-/** A settled reply's copy and ⋯ (its time, fork and the rest); your own message and interim or live
- *  replies show nothing (long-press opens their menu), and screen readers get a "More actions" button. */
+/** Replies that reserve long-press for selection need a visible menu even without a copy shortcut. */
 export function MobileNativeChatMessageMeta({
   message,
   rewindable,
-  screenReaderOnly = false,
+  actions,
   effects,
   fontScale = 1
 }: {
   message: NativeChatMessage
   rewindable?: true
-  screenReaderOnly?: boolean
+  actions: 'full' | 'menu' | 'screenReader'
   /** What the turn changed on the side, at the row's end. */
   effects?: readonly NativeChatMessage[]
   fontScale?: number
 }): React.JSX.Element | null {
+  const screenReaderOnly = actions === 'screenReader'
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const { openActions } = useContext(MobileNativeChatRowOverlaysContext)
@@ -52,22 +52,22 @@ export function MobileNativeChatMessageMeta({
   if (message.role === 'user' || (screenReaderOnly && !drawnLive)) {
     return moreActions
   }
-  const actions = (
+  const visibleActions = (
     <View style={styles.metaActions}>
       <MobileNativeChatResponseActions
         message={message}
-        copyText={nativeChatMessageCopyText(message)}
+        copyText={actions === 'full' ? nativeChatMessageCopyText(message) : ''}
       />
       {effects ? <MobileNativeChatTurnEffects effects={effects} fontScale={fontScale} /> : null}
     </View>
   )
   if (!drawnLive) {
-    return actions
+    return visibleActions
   }
   return (
     <>
       {screenReaderOnly ? moreActions : null}
-      <Presence>{screenReaderOnly ? null : actions}</Presence>
+      <Presence>{screenReaderOnly ? null : visibleActions}</Presence>
     </>
   )
 }

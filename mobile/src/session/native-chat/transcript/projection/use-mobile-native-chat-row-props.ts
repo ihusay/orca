@@ -32,7 +32,8 @@ export type MobileNativeChatTurnRow = {
   /** The turn said something or did something others see. */
   inActingTurn?: true
   activeTurnIsWorking: boolean
-  /** Not a settled turn's last words, so its copy and ⋯ stay off. */
+  selectableReply?: boolean
+  /** Hide the copy shortcut. Selectable replies keep their menu. */
   withoutMeta: boolean
   trailingRun: boolean
   workRun?: readonly NativeChatMessage[]

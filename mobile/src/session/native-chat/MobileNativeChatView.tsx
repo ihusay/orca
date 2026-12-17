@@ -31,6 +31,7 @@ import { useMobileNativeChatRowKeys } from './transcript/projection/mobile-nativ
 import { useMobileNativeChatPinchGesture } from './transcript/viewport/mobile-native-chat-pinch-zoom'
 import { useNativeChatTextSettings } from './preferences/native-chat-text-settings'
 import { useMobileNativeChatTailFollow } from './transcript/viewport/use-mobile-native-chat-tail-follow'
+import { INLINE_TEXT_SELECTION } from '../../platform/text-selection/inline-text-selection'
 import { useMobileNativeChatTurnDisclosure } from './transcript/turn-state/use-mobile-native-chat-turn-disclosure'
 import { mobileNativeChatComposerPlaceholder } from './composer/field/use-mobile-native-chat-input-lease'
 import { MobileNativeChatFloatingControls } from './lower-region/MobileNativeChatFloatingControls'
@@ -229,7 +230,6 @@ export function MobileNativeChatView({
     [loadEarlierNearTop, scrollMayLoadEarlier, recordScrollMetrics]
   )
 
-  const turnBot = useContext(MobileNativeChatBotIdentityContext)
   const firstScreen = useMobileBotFirstScreen(
     messages,
     transcriptLoading ? null : turnJournal,
@@ -237,6 +237,7 @@ export function MobileNativeChatView({
   )
   const turns = useMobileNativeChatTurnDisclosure({
     messages: data,
+    inlineTextSelection: INLINE_TEXT_SELECTION,
     enabled: true,
     isWorking: agentWorking === true,
     workingStartedAt,
@@ -249,7 +250,7 @@ export function MobileNativeChatView({
     lineYields: chatHasPrompt,
     receipts,
     scopeKey: sendSurfaceId,
-    showsTurnDiffs: turnBot === null
+    showsTurnDiffs: useContext(MobileNativeChatBotIdentityContext) === null
   })
 
   const workerReceipts = useMobileWorkerApprovalReceiptPlacement(turns, workerApprovals?.receipts)

@@ -163,7 +163,9 @@ export const MobileNativeChatRowContent = memo(function MobileNativeChatRowConte
                     : 'below',
               receipt: props.receipt !== undefined,
               workRun: props.workRun,
-              actions: message.role === 'assistant' && !props.withoutMeta,
+              actions:
+                message.role === 'assistant' &&
+                (!props.withoutMeta || props.selectableReply === true),
               liveReasoning: props.reasoningIsLive === true
             })
           }}

@@ -58,7 +58,8 @@ export type MobileNativeChatMessageProps = {
   awaiting?: boolean
   userMessageOpen?: boolean
   onToggleUserMessage?: (messageId: string) => void
-  /** No copy and ⋯: a group room draws one time line per turn, and a chat only under a settled turn's last words. */
+  selectableReply?: boolean
+  /** Hide the copy shortcut. Selectable replies keep their menu. */
   withoutMeta?: boolean
   /** Pre-resolved by the row wrapper so a row subscribes to folded bot mail at most once. */
   foldedIntoRequest?: boolean

@@ -26,6 +26,7 @@ import { useMobileNativeChatQuietAnswers } from './use-mobile-native-chat-quiet-
 import { mobileNativeChatLiveLinePlacement } from './mobile-native-chat-live-line-placement'
 import { useMobileNativeChatTurnEffects } from './use-mobile-native-chat-turn-effects'
 import { noteMobileNativeChatSetupRowsSubset } from '../bot-cards/mobile-native-chat-setup-run'
+import { mobileNativeChatSelectableReply } from './mobile-native-chat-reply-actions'
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 import type {
   MobileNativeChatLiveLine,
@@ -39,6 +40,7 @@ const NO_TURN_KEYS: readonly undefined[] = []
 
 export function useMobileNativeChatTurnDisclosure({
   messages,
+  inlineTextSelection = false,
   enabled,
   isWorking,
   workingStartedAt,
@@ -169,7 +171,8 @@ export function useMobileNativeChatTurnDisclosure({
       liveReasoningId,
       turnDiffs: drawnDiffs,
       turnBars: { bars, quiet, active, activeTurnKey },
-      ...drawn
+      ...drawn,
+      inlineTextSelection
     })
   const linePlacement = mobileNativeChatLiveLinePlacement(line, {
     active,
@@ -241,6 +244,7 @@ export function useMobileNativeChatTurnDisclosure({
         activeTurnIsWorking: enabled
           ? inLiveWorkingTurn(index)
           : isWorking && message.id === NATIVE_CHAT_STREAMING_ID,
+        selectableReply: inlineTextSelection && mobileNativeChatSelectableReply(message),
         withoutMeta: message.role === 'assistant' && !drawn.replyActionIndices.has(index),
         trailingRun:
           index === trailingRunIndex ||
@@ -275,6 +279,7 @@ export function useMobileNativeChatTurnDisclosure({
       completedByTurn,
       expandedTurnIds,
       inLiveWorkingTurn,
+      inlineTextSelection,
       trailingRunIndex,
       workRuns,
       rowGaps,

@@ -15,6 +15,7 @@ export type MobileNativeChatLiveLine = NativeChatLiveLine & LiveLineExtras
 
 export type MobileNativeChatTurnDisclosureInput = {
   messages: readonly NativeChatMessage[]
+  inlineTextSelection?: boolean
   enabled: boolean
   isWorking: boolean
   workingStartedAt?: number | null

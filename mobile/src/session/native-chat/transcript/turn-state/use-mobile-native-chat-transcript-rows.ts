@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { mobileNativeChatArrivesAfterTurn } from './mobile-native-chat-bot-turn-edges'
+import { mobileNativeChatSelectableReply } from './mobile-native-chat-reply-actions'
 import {
   mobileNativeChatTurnSummaries,
   type MobileNativeChatTurnSummary
@@ -109,7 +110,8 @@ export function useMobileNativeChatTranscriptRows({
   turnDiffs,
   turnBars: { bars, quiet, active, activeTurnKey } = NO_TURN_BARS,
   replyActionIndices,
-  othersInReply
+  othersInReply,
+  inlineTextSelection = false
 }: TranscriptRows & {
   enabled: boolean
   /** Bot answers that are only the quiet marker, which the list leaves out. */
@@ -126,6 +128,7 @@ export function useMobileNativeChatTranscriptRows({
   replyActionIndices: ReadonlySet<number>
   /** Notes whose changes their reply says. */
   othersInReply?: ReadonlySet<number>
+  inlineTextSelection?: boolean
 }): {
   fold: NativeChatTurnFold
   trailingRunIndex: number
@@ -247,7 +250,9 @@ export function useMobileNativeChatTranscriptRows({
           diff: turnDiffs.get(message.id) !== undefined,
           receipt,
           workRun: workRuns.heads.get(index),
-          actions: replyActionIndices.has(index),
+          actions:
+            replyActionIndices.has(index) ||
+            (inlineTextSelection && mobileNativeChatSelectableReply(message)),
           liveReasoning: message.id === liveReasoningId,
           othersInReply: othersInReply?.has(index)
         }
@@ -260,6 +265,7 @@ export function useMobileNativeChatTranscriptRows({
     )
   }, [
     fold,
+    inlineTextSelection,
     liveReasoningId,
     quiet,
     receipts,
