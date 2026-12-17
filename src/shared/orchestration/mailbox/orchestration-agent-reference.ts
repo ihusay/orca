@@ -1,4 +1,10 @@
-import { parseOrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
+import {
+  AGENT_REFERENCE_MARK,
+  mayHoldAgentReferences,
+  parseOrcaSessionAddress
+} from '../../agent-session/identity/orca-session-address'
+
+export { mayHoldAgentReferences }
 
 export type OrchestrationAgentReference = {
   label: string
@@ -22,13 +28,6 @@ export function printableAgentLabel(label: string): string {
         char.charCodeAt(0) >= 32 && !(char.charCodeAt(0) >= 127 && char.charCodeAt(0) <= 159)
     )
     .join('')
-}
-
-// Every printed reference carries this; a draft without it holds no agent reference.
-const AGENT_REFERENCE_MARK = ' (Orca agent '
-
-export function mayHoldAgentReferences(text: string): boolean {
-  return text.includes(AGENT_REFERENCE_MARK)
 }
 
 export function agentReferenceToken(reference: OrchestrationAgentReference): string {

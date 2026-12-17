@@ -26,7 +26,8 @@ import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/ru
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import type {
   AdmitStructuredAgentSessionAction,
-  StructuredAgentSessionMutate
+  StructuredAgentSessionMutate,
+  StructuredAgentSessionWrite
 } from '../session/structured/writes/use-structured-agent-session-mutate'
 
 /** A send whose reply was lost stays unknown until the host records its id, as a row or a card. */
@@ -212,6 +213,9 @@ export async function sendQueuedMessageCard(args: {
   }
 }
 
+/** `unconfirmed`: the reply was lost, so the card may be gone and its text must not be dropped. */
+export type QueuedMessageTake = 'taken' | 'kept' | 'unconfirmed'
+
 export async function deleteQueuedMessageCard(args: {
   sessionId: string
   messageId: string
@@ -219,22 +223,22 @@ export async function deleteQueuedMessageCard(args: {
   cards: readonly QueuedMessageCard[]
   queuedMessages: readonly AgentSessionQueuedMessage[] | null
   isCurrent: () => boolean
-  mutate: StructuredAgentSessionMutate | null
-}): Promise<void> {
+  write: StructuredAgentSessionWrite | null
+}): Promise<QueuedMessageTake> {
   if (stopStructuredAgentSessionPendingSend(args.sessionId, args.messageId)) {
-    return
+    return 'taken'
   }
   const state = await awaitSendingQueuedCardRecorded({ ...args, unconfirmedKind: 'command' })
   if (state === 'dispatched') {
     if (args.isCurrent()) {
       alreadySentQueuedMessageNotice()
     }
-    return
+    return 'kept'
   }
   if (state !== 'queued') {
-    return
+    return 'kept'
   }
-  const result = await args.mutate?.(
+  const outcome = await args.write?.(
     'agentSession.queuedMessageDelete',
     'agentSession.queuedMessageDelete',
     {
@@ -244,6 +248,11 @@ export async function deleteQueuedMessageCard(args: {
         : {})
     }
   )
+  if (outcome?.kind === 'not-done') {
+    toast.error(outcome.notice)
+    return outcome.failure.kind === 'unconfirmed' ? 'unconfirmed' : 'kept'
+  }
+  const result = outcome?.kind === 'done' ? outcome.value : null
   if (
     result &&
     (result.deleted || (result.disposition !== 'dispatched' && result.disposition !== 'changed'))
@@ -256,6 +265,8 @@ export async function deleteQueuedMessageCard(args: {
   if (args.isCurrent() && result && !result.deleted && result.disposition === 'dispatched') {
     alreadySentQueuedMessageNotice()
   }
+  // Whether the host took it out before sending it: only then may it go anywhere else.
+  return result?.deleted === true ? 'taken' : 'kept'
 }
 
 export type QueuedCommandStop = {

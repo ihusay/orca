@@ -6,6 +6,7 @@ import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { View, type LayoutRectangle } from 'react-native'
 import { ArrowUpRight, CircleStop, Pencil, Play, Send, Trash2 } from 'lucide-react-native'
 import { useReadBeforePress } from '../../../../components/bottom-drawer/second-tap-guard'
+import { useMobileQueuedSideChatActions } from './use-mobile-queued-side-chat-action'
 import {
   ActionSheetModal,
   type ActionSheetAction
@@ -87,7 +88,8 @@ export type MobileNativeChatQueuedMessagesProps = {
   unsentCopy?: (text: string) => ActionSheetAction
   onSend?: (messageId: string) => Promise<boolean>
   sendAll?: QueueBatchControl
-  onDelete?: (messageId: string) => Promise<boolean>
+  /** `onUnconfirmed` runs when the reply was lost, so the message may be gone. */
+  onDelete?: (messageId: string, onUnconfirmed?: () => void) => Promise<boolean>
   onClearAll?: (messageIds: string[]) => Promise<boolean>
   /** What Delete all deletes and holds, never another agent's mail; the cards when omitted. */
   clearIds?: readonly string[]
@@ -108,6 +110,8 @@ export type MobileNativeChatQueuedMessagesProps = {
   agentWorking?: boolean
   /** Sending into the running turn cancels it first: Send warns before interrupting. */
   steerInterrupts?: boolean
+  /** Offer to move a card to a side chat. */
+  sideChat?: boolean
 }
 
 export function MobileNativeChatQueuedMessages({
@@ -129,7 +133,8 @@ export function MobileNativeChatQueuedMessages({
   steerHeld: hostHolds = false,
   headLight,
   agentWorking = false,
-  steerInterrupts = false
+  steerInterrupts = false,
+  sideChat = true
 }: MobileNativeChatQueuedMessagesProps): React.JSX.Element | null {
   const botPaused = useContext(MobileBotPausedContext) !== null
   const steerHeld = hostHolds || botPaused
@@ -164,6 +169,12 @@ export function MobileNativeChatQueuedMessages({
   const menuFrom = cards?.find((card) => card.messageId === menuFor)?.from
   const menuSender = menuFrom ? agentMessagePrimarySender(menuFrom) : undefined
   const menuSenderName = useMobileAgentMessageName(menuSender)
+  const sideChatActions = useMobileQueuedSideChatActions(
+    cards,
+    menuFor,
+    { busyIds, run },
+    sideChat ? onDelete : undefined
+  )
   // A choice made in one placement never comes back in a later one (a new prompt folds again);
   // checked first, so a choice this render makes below wins.
   if (openChoice !== null && openChoice.abovePrompt !== abovePrompt) {
@@ -401,6 +412,7 @@ export function MobileNativeChatQueuedMessages({
               ]
             : []),
           ...[commandStop.action(menuCard) ?? []].flat(),
+          ...sideChatActions,
           ...(menuCard?.from && menuSender && openSender && agentMessageSenderCanOpen(menuSender)
             ? [
                 {

@@ -1,3 +1,4 @@
+import { unconfirmedSendRestoredMessage } from '../../composer/delivery/use-mobile-native-chat-unconfirmed-sends'
 import type { DragReorderMove } from '../../../../components/reorder/drag-reorder-positions'
 import { useHostUpdateToast } from '../../../../host-update-notice/HostUpdateNotice'
 import {
@@ -185,12 +186,16 @@ export function useMobileStructuredQueuedMessageControls(args: {
     [onActionResolved]
   )
   const deleteQueued = useCallback(
-    async (messageId: string, copied: boolean): Promise<boolean> => {
+    async (messageId: string, copied: boolean, onUnconfirmed?: () => void): Promise<boolean> => {
       const result = await mutate(
         'agentSession.queuedMessageDelete',
         'agentSession.queuedMessageDelete',
         { messageId }
       )
+      if (result.status === 'unknown' && onUnconfirmed) {
+        onUnconfirmed()
+        onSendError(unconfirmedSendRestoredMessage())
+      }
       if (result.status !== 'accepted') {
         return false
       }
@@ -199,12 +204,13 @@ export function useMobileStructuredQueuedMessageControls(args: {
         onSendError(queuedAlreadySentMessage(copied))
         return false
       }
-      return resolved(true)
+      return resolved(result.value.deleted)
     },
     [mutate, onSendError, resolved]
   )
   const deleteDraft = useCallback(
-    (messageId: string) => deleteQueued(messageId, false),
+    (messageId: string, onUnconfirmed?: () => void) =>
+      deleteQueued(messageId, false, onUnconfirmed),
     [deleteQueued]
   )
   const { begin: beginInlineEdit, editor } = useMobileStructuredQueuedEdit({
