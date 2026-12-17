@@ -1,3 +1,6 @@
+import { MessageSquareShare } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
+import type { NativeChatQueuedSideChatTool } from './native-chat-queued-side-chat'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -52,4 +55,26 @@ export function QueuedMessageRowTool({
       </TooltipContent>
     </Tooltip>
   )
+}
+
+export function QueuedSideChatButton({
+  sideChat,
+  busy
+}: {
+  sideChat?: NativeChatQueuedSideChatTool
+  busy: boolean
+}) {
+  const t = useTranslate()
+  return sideChat ? (
+    <QueuedMessageRowTool
+      label={
+        sideChat.notReadyReason ??
+        t('components.native-chat.queuedMessages.sendToSideChat', 'Send to side chat')
+      }
+      disabled={busy || sideChat.notReadyReason !== null}
+      onClick={sideChat.onClick}
+    >
+      <MessageSquareShare className="size-3.5" />
+    </QueuedMessageRowTool>
+  ) : null
 }

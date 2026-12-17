@@ -19,6 +19,7 @@ import {
 } from '@/lib/agent-session/launch/structured-agent-session-launch-errors'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { StructuredAgentSessionForkSource } from '../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import type { NativeChatSideChatQuestion } from '../../../../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId,
@@ -30,7 +31,7 @@ export type NativeChatForkRequest = {
   agent: TuiAgent
   worktreeId: string
   target: RuntimeClientTarget
-  forkFrom: StructuredAgentSessionForkSource
+  forkFrom?: StructuredAgentSessionForkSource
   /** Client-only admission requirement; reacquired from the child after reload. */
   forkRequiresInheritedOriginal?: boolean
   surfaceAddress: StructuredLaunchSurfaceAddress
@@ -61,7 +62,7 @@ function executionHostIdFor(target: RuntimeClientTarget): ExecutionHostId {
 }
 
 /** A side chat (`/btw`) opens beside its source; its question, if any, is the fork's first message. */
-export type NativeChatSideChatRequest = { question?: string }
+export type NativeChatSideChatRequest = { question?: string | NativeChatSideChatQuestion }
 
 /** Whether a side question reached the fork; `unconfirmed` may have. */
 export type NativeChatSideQuestionDelivery = 'sent' | 'failed' | 'unconfirmed'
@@ -77,7 +78,8 @@ export type NativeChatForkOutcome = {
 export async function launchNativeChatFork(
   request: NativeChatForkRequest & { side?: NativeChatSideChatRequest }
 ): Promise<NativeChatForkOutcome> {
-  const question = request.side?.question
+  const input = request.side?.question
+  const question = typeof input === 'string' ? { text: input, attachments: [] } : input
   let launch: ReturnType<typeof startStructuredAgentLaunch>
   try {
     launch = startStructuredAgentLaunch(request.worktreeId, request.agent, {
@@ -88,7 +90,13 @@ export async function launchNativeChatFork(
       // A side chat is selected once it sits beside its source.
       activate: request.side === undefined,
       surfaceAddress: request.surfaceAddress,
-      ...(question ? { prompt: question, promptKeptByCaller: true as const } : {})
+      ...(question
+        ? {
+            prompt: question.text,
+            promptAttachments: question.attachments,
+            promptKeptByCaller: true as const
+          }
+        : {})
     })
   } catch (error) {
     reportNativeChatForkFailure(request.agent, error, false)

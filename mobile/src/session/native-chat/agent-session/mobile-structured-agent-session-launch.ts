@@ -61,10 +61,10 @@ type MobileStructuredAgentCreateResult = Exclude<
 >
 
 /** A chat starts fresh, forks a native chat, or resumes a provider conversation. */
-type CreateSource = {
-  forkFrom?: StructuredAgentSessionForkSource
-  resumeFrom?: StructuredAgentSessionResumeSource
-}
+type CreateSource = Pick<
+  StructuredAgentSessionCreateParams,
+  'forkFrom' | 'resumeFrom' | 'firstMessage'
+>
 
 /** What createSupport is asked about resuming: whether another terminal still runs it, apart from
  *  the panes the phone closes first. */
@@ -218,20 +218,22 @@ export function resumeMobileStructuredAgentSession(
   )
 }
 
-/** Skips createSupport: a fork never falls back to a terminal, and that probe refuses phones on terminal-default hosts. */
-export function forkMobileStructuredAgentSession(
+/** Forks and side chats never fall back to a terminal, even on a terminal-default host. */
+export function createMobileStructuredChatBranch(
   client: RpcClient,
   worktreeId: string,
   agent: TuiAgent,
-  forkFrom: StructuredAgentSessionForkSource,
+  forkFrom: StructuredAgentSessionForkSource | undefined,
   /** Sent only to a host advertising create placement; the replay keeps it. */
-  tabPlacement?: StructuredAgentSessionCreateParams['tabPlacement']
+  tabPlacement?: StructuredAgentSessionCreateParams['tabPlacement'],
+  /** A side chat's question, committed with the fork; only for `agentSession.create.message.v1`. */
+  firstMessage?: StructuredAgentSessionCreateParams['firstMessage']
 ): Promise<MobileStructuredAgentCreateResult> {
   return requestStructuredAgentSessionCreate(
     client,
     `id:${worktreeId}`,
     agent,
-    { forkFrom },
+    { forkFrom, firstMessage },
     tabPlacement
   )
 }

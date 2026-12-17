@@ -208,7 +208,7 @@ export function useMobileStructuredQueuedMessageControls(args: {
         onSendError(queuedAlreadySentMessage(copied))
         return false
       }
-      return resolved(true)
+      return resolved(result.value.deleted)
     },
     [mutate, onSendError, resolved]
   )

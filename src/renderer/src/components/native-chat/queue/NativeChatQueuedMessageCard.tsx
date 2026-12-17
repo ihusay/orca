@@ -7,6 +7,7 @@ import { nativeChatReplyQuoteOf } from '../composer/reply/native-chat-reply-quot
 import type { QueuedMessageDragPresentation } from '@/components/native-chat/queue/NativeChatQueuedMessageRows'
 import { useId, useState } from 'react'
 import { AlertCircle, ListEnd, Pencil, Trash2 } from 'lucide-react'
+import type { NativeChatQueuedSideChatTool } from './native-chat-queued-side-chat'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -40,6 +41,7 @@ import {
   QUEUED_ROW_INSET_VAR,
   QUEUED_ROW_TARGET,
   QueuedMessageRowTool,
+  QueuedSideChatButton,
   queuedRowToolsMask
 } from '@/components/native-chat/queue/NativeChatQueuedMessageRowTools'
 import type { AgentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
@@ -116,6 +118,7 @@ export function NativeChatQueuedMessageCard({
   editor,
   editAttachTo,
   editDisabled = false,
+  sideChat,
   drag
 }: {
   card: QueuedMessageCard
@@ -145,6 +148,8 @@ export function NativeChatQueuedMessageCard({
   editAttachTo?: QueuedEditAttachTarget
   /** Another card in this pane is being edited. */
   editDisabled?: boolean
+  /** Sends the card to a `/btw` side chat instead; absent where it can't go to one. */
+  sideChat?: NativeChatQueuedSideChatTool
   drag?: QueuedMessageDragPresentation
 }): React.JSX.Element {
   const t = useTranslate()
@@ -223,16 +228,14 @@ export function NativeChatQueuedMessageCard({
       </p>
     ) : null
   const editable = card.hold !== 'sending' && !card.notEditable && onEdit !== undefined
-  const toolCount = editable ? 2 : 1
+  const toolCount = 1 + (editable ? 1 : 0) + (sideChat ? 1 : 0)
   const toolStyle: React.CSSProperties & {
     '--queued-tools-mask': string
     '--queued-tools-width': string
   } = {
     '--queued-tools-mask': queuedRowToolsMask(toolCount),
-    '--queued-tools-width':
-      toolCount === 1
-        ? 'max(24px, calc(var(--spacing) * 6))'
-        : 'calc(max(24px, calc(var(--spacing) * 6)) + max(24px, calc(var(--spacing) * 6)) + 1px)'
+    // Each tool's 24px floor plus the 1px seam between tools.
+    '--queued-tools-width': `calc(${toolCount} * max(24px, calc(var(--spacing) * 6)) + ${toolCount - 1}px)`
   }
   return (
     <li
@@ -340,6 +343,7 @@ export function NativeChatQueuedMessageCard({
                 !busy && QUEUED_ROW_REVEAL
               )}
             >
+              <QueuedSideChatButton sideChat={sideChat} busy={busy} />
               {editable ? (
                 <QueuedMessageRowTool
                   label={t('components.native-chat.queuedMessages.editMessage', 'Edit message')}

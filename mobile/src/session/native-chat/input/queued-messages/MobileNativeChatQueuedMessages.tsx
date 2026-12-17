@@ -4,6 +4,7 @@ import type { DragReorderMove } from '../../../../components/reorder/drag-reorde
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { LayoutRectangle } from 'react-native'
 import { ArrowUpRight, CircleStop, Pencil, Play, Send, Trash2 } from 'lucide-react-native'
+import { useMobileQueuedSideChatActions } from './use-mobile-queued-side-chat-action'
 import { ActionSheetModal } from '../../../../components/sheets/ActionSheetModal'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -141,6 +142,7 @@ export function MobileNativeChatQueuedMessages({
   const menuFrom = cards?.find((card) => card.messageId === menuFor)?.from
   const menuSender = menuFrom ? agentMessagePrimarySender(menuFrom) : undefined
   const menuSenderName = useMobileAgentMessageName(menuSender)
+  const sideChatActions = useMobileQueuedSideChatActions(cards, menuFor, { busyIds, run }, onDelete)
   // A choice made in one placement never comes back in a later one (a new prompt folds again);
   // checked first, so a choice this render makes below wins.
   if (openChoice !== null && openChoice.abovePrompt !== abovePrompt) {
@@ -213,21 +215,17 @@ export function MobileNativeChatQueuedMessages({
   if (menuFor !== null && !menuCard) {
     setMenuFor(null)
   }
-  const deleteAllAction = pause && (
-    <>
-      {onClearAll ? (
-        <MobilePendingButton
-          label={t('chat.queuedMessages.deleteAll', 'Delete all')}
-          icon={<Trash2 size={12} color={colors.textPrimary} strokeWidth={2} />}
-          iconOnly
-          style={[styles.headerAction, styles.card]}
-          spinnerColor={colors.textPrimary}
-          pending={busyIds.get(QUEUE_KEY) === 'deleteAll'}
-          disabled={clearBusy}
-          onPress={clearAll}
-        />
-      ) : null}
-    </>
+  const deleteAllAction = pause && onClearAll && (
+    <MobilePendingButton
+      label={t('chat.queuedMessages.deleteAll', 'Delete all')}
+      icon={<Trash2 size={12} color={colors.textPrimary} strokeWidth={2} />}
+      iconOnly
+      style={[styles.headerAction, styles.card]}
+      spinnerColor={colors.textPrimary}
+      pending={busyIds.get(QUEUE_KEY) === 'deleteAll'}
+      disabled={clearBusy}
+      onPress={clearAll}
+    />
   )
   const pausedActionStyle = [styles.headerAction, { gap: spacing.xxs, paddingHorizontal: 0 }]
   // A paused queue keeps a header for Resume and Clear all; an unpaused one offers Clear all in each menu.
@@ -366,6 +364,7 @@ export function MobileNativeChatQueuedMessages({
                 }
               ]
             : []),
+          ...sideChatActions,
           ...(menuCard?.from && menuSender && openSender && agentMessageSenderCanOpen(menuSender)
             ? [
                 {

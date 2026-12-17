@@ -2,12 +2,15 @@ import { createContext, useCallback, useLayoutEffect, useMemo, useRef, useState 
 import type { AgentSessionOptionsResult } from '../../../../../src/shared/agent-session/options/protocol/agent-session-options-result'
 import {
   AGENT_SESSION_CREATE_FORK_RUNTIME_CAPABILITY,
-  AGENT_SESSION_CREATE_FORK_ORIGINAL_RUNTIME_CAPABILITY
+  AGENT_SESSION_CREATE_FORK_ORIGINAL_RUNTIME_CAPABILITY,
+  AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY
 } from '../../../../../src/shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import { latestAgentSessionContextClearSequence } from '../../../../../src/shared/agent-session/conversation-context/agent-session-context-clear'
 import { isTuiAgent } from '../../../../../src/shared/agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '../../../../../src/shared/agent-launch/catalog/tui-agent'
-import type { StructuredAgentSessionForkSource } from '../../../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import type { NativeChatSideChatQuestion } from '../../../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
+import { withQueuedSideChatContext } from '../../../../../src/shared/native-chat/input/queued-messages/queued-side-chat-context'
+import type { MobileChatBranch } from '../../mobile-structured-chat-fork'
 import type { StructuredAgentSessionHostCapabilityState } from '../../../../../src/shared/agent-session/capabilities/structured-agent-session-host-capability'
 import {
   nativeChatForkInventory,
@@ -41,7 +44,15 @@ export type MobileNativeChatFork = {
   commandOffered: () => boolean
   /** `/fork`: copies through the newest response that offers a fork, as desktop's command does. */
   forkLatest: () => MobileNativeChatForkLatestOutcome
+  sideChatOffer: () => MobileNativeChatSideChatOffer
+  sendToSideChat: (
+    question: NativeChatSideChatQuestion,
+    take: () => Promise<boolean>
+  ) => Promise<boolean>
 }
+
+/** Hidden where this chat or host can't open one; otherwise why it can't now, or available. */
+export type MobileNativeChatSideChatOffer = 'hidden' | 'pending' | 'available'
 
 /** Fixed by the row's own kind, never by support or turn state, so the meta row never shifts. */
 export function mobileNativeChatRowHoldsForkSlot(message: NativeChatMessage): boolean {
@@ -66,7 +77,8 @@ export function useMobileNativeChatFork(input: {
   agentWorking: boolean
   /** The chat's options read on its installed agent; the host's own discovery owns it. */
   sessionForkSupport: AgentSessionOptionsResult['forkSupport']
-  createFork: (agent: TuiAgent, forkFrom: StructuredAgentSessionForkSource) => Promise<void>
+  createFork: (agent: TuiAgent, branch: MobileChatBranch) => Promise<boolean>
+  captureComposer: () => (question: NativeChatSideChatQuestion) => void
   createNewChat: (
     agent: TuiAgent,
     message: NativeChatMessage,
@@ -90,7 +102,7 @@ export function useMobileNativeChatFork(input: {
     [host, registered, input.sessionForkSupport, inheritedOriginal]
   )
   const { messages, turnJournal, agentWorking, sessionId, agent, createFork } = input
-  const { client, createNewChat } = input
+  const { client, createNewChat, captureComposer } = input
   const turns = useMemo(() => {
     const membership = nativeChatTurnMembership(messages, turnJournal)
     const keyById = new Map(
@@ -147,10 +159,10 @@ export function useMobileNativeChatFork(input: {
       turns
     ]
   )
-  const runLaunch = useCallback((task: () => Promise<void>) => {
+  const runLaunch = useCallback(<T>(task: () => Promise<T>): Promise<T> => {
     inFlight.current = true
     setPending(true)
-    void task().finally(() => {
+    return task().finally(() => {
       inFlight.current = false
       setPending(false)
     })
@@ -166,14 +178,14 @@ export function useMobileNativeChatFork(input: {
       ) {
         return
       }
-      runLaunch(() => createFork(agent, { sessionId, throughItemId: message.id }))
+      void runLaunch(() => createFork(agent, { sessionId, throughItemId: message.id }))
     },
     [agent, createFork, offerFor, runLaunch, sessionId]
   )
   const startNewChatWithMessage = useCallback(
     (message: NativeChatMessage, onCopy?: CopyTextCallback) => {
       if (!inFlight.current && client && agent && isTuiAgent(agent)) {
-        runLaunch(() => createNewChat(agent, message, onCopy))
+        void runLaunch(() => createNewChat(agent, message, onCopy))
       }
     },
     [agent, client, createNewChat, runLaunch]
@@ -193,6 +205,64 @@ export function useMobileNativeChatFork(input: {
     fork(through)
     return 'started'
   }, [agentWorking, fork, messages, offerFor])
+  const sideChatHost = input.hostCapabilities?.includes(
+    AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY
+  )
+  const sideChatOffer = useCallback((): MobileNativeChatSideChatOffer => {
+    if (!sideChatHost || !commandOffered()) {
+      return 'hidden'
+    }
+    return pending ? 'pending' : 'available'
+  }, [commandOffered, pending, sideChatHost])
+  const sendToSideChat = useCallback<MobileNativeChatFork['sendToSideChat']>(
+    async (question, take) => {
+      if (inFlight.current || sideChatOffer() !== 'available' || !sessionId) {
+        return false
+      }
+      if (!agent || !isTuiAgent(agent)) {
+        return false
+      }
+      // Capture the original chat before the queue write can race a tab switch.
+      const restore = captureComposer()
+      const through = messages.findLast((message) => offerFor(message) === 'available')
+      const branch: MobileChatBranch = through
+        ? { sessionId, throughItemId: through.id, question }
+        : {
+            sessionId,
+            question: withQueuedSideChatContext(
+              question,
+              turnJournal?.items ?? [],
+              contextFloorSequence
+            )
+          }
+      return runLaunch(async () => {
+        if (!(await take())) {
+          return false
+        }
+        let opened = false
+        try {
+          opened = await createFork(agent, branch)
+          return opened
+        } finally {
+          if (!opened) {
+            restore(question)
+          }
+        }
+      })
+    },
+    [
+      agent,
+      captureComposer,
+      contextFloorSequence,
+      createFork,
+      messages,
+      offerFor,
+      runLaunch,
+      sessionId,
+      sideChatOffer,
+      turnJournal
+    ]
+  )
   // One stable value: each button re-renders only when its own offer changes, not on every
   // streamed revision of the transcript.
   const current = useMemo(
@@ -203,9 +273,22 @@ export function useMobileNativeChatFork(input: {
         !client || !agent || !isTuiAgent(agent) ? 'hidden' : pending ? 'disabled' : 'available',
       startNewChatWithMessage,
       commandOffered,
-      forkLatest
+      forkLatest,
+      sideChatOffer,
+      sendToSideChat
     }),
-    [agent, client, commandOffered, fork, forkLatest, offerFor, pending, startNewChatWithMessage]
+    [
+      agent,
+      client,
+      commandOffered,
+      fork,
+      forkLatest,
+      offerFor,
+      pending,
+      sendToSideChat,
+      sideChatOffer,
+      startNewChatWithMessage
+    ]
   )
   const latest = useRef(current)
   const listeners = useRef(new Set<() => void>())
@@ -226,7 +309,9 @@ export function useMobileNativeChatFork(input: {
       newChatOffer: () => latest.current.newChatOffer(),
       startNewChatWithMessage: (m, onCopy) => latest.current.startNewChatWithMessage(m, onCopy),
       commandOffered: () => latest.current.commandOffered(),
-      forkLatest: () => latest.current.forkLatest()
+      forkLatest: () => latest.current.forkLatest(),
+      sideChatOffer: () => latest.current.sideChatOffer(),
+      sendToSideChat: (question, take) => latest.current.sendToSideChat(question, take)
     }),
     []
   )
