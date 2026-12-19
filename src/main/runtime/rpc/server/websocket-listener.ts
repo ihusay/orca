@@ -10,7 +10,10 @@ import {
   writeWsFallbackPort,
   wsFallbackPortLadder
 } from '../transports/websocket/ws-fallback-port-store'
-import { WebSocketTransport } from '../transports/websocket/ws-transport'
+import {
+  WebSocketTransport,
+  type WebSocketTransportOptions
+} from '../transports/websocket/ws-transport'
 import type { ClientAdmission } from './client-admission'
 import type { ClientSockets } from './client-sockets'
 import type { LiveTransports } from './live-transports'
@@ -58,6 +61,7 @@ export class WebSocketListener {
       transports: Pick<LiveTransports, 'findWebSocket' | 'replaceWebSocket' | 'dropWebSocket'>
       metadata: Pick<RuntimeMetadataPublication, 'write'>
       htmlPreviews: HtmlPreviewRegistry | undefined
+      agentStatusApi: WebSocketTransportOptions['agentStatusApi']
     }
   ) {}
 
@@ -241,6 +245,7 @@ export class WebSocketListener {
       port: options.port,
       staticRoot: this.options.webClientRoot,
       htmlPreviews: this.host.htmlPreviews,
+      agentStatusApi: this.host.agentStatusApi,
       ...this.host.admission.guardSources(this.sourceGuard),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),

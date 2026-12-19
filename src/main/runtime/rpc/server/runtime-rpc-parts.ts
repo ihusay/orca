@@ -135,7 +135,30 @@ export function createRuntimeRpcParts({
       webClientRoot,
       userDataPath
     },
-    { identity, admission, sockets, transports, metadata, htmlPreviews }
+    {
+      identity,
+      admission,
+      sockets,
+      transports,
+      metadata,
+      htmlPreviews,
+      agentStatusApi: {
+        runtime: {
+          getWorktreePs: (...query) => runtime.parts.overview.getWorktreePs(...query),
+          requireStore: () => runtime.requireStore(),
+          onWorktreeRowsChanged: (listener) =>
+            runtime.parts.events.clientEvents.on(
+              (event) => {
+                if (event.type === 'worktreeRowsChanged') {
+                  listener()
+                }
+              },
+              { consumesTerminalSideEffects: false }
+            )
+        },
+        userDataPath
+      }
+    }
   )
 
   const dispatchAborts = new WebSocketDispatchAborts()

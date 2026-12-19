@@ -38,6 +38,8 @@ export type RuntimeWorktreeAgentRow = {
   parentPaneKey: string | null
   /** Nesting from a past assignment: this row's news is still yours, and the parent's title stands. */
   restoredParent?: true
+  /** A dispatched worker: another agent takes its results. Old hosts omit it. */
+  reportsToCoordinator?: true
   state: AgentStatusState
   workingMode?: AgentWorkingMode
   agentType: AgentType | null
