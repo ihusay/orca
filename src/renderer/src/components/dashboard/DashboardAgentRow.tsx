@@ -39,6 +39,7 @@ import { agentToolDisplayName } from '../../../../shared/agent-status/presentati
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getAgentRowPrimaryText } from '../../../../shared/agent-status/presentation/agent-row-primary-text'
 import { AgentRowPinMark } from './rows/AgentRowPinMark'
+import { RetitlingTitle } from '@/components/native-chat/naming/RetitlingTitle'
 import { useAgentRowConversationNaming } from './rows/use-agent-row-conversation-name'
 import { agentRowTimeAt, lastEnteredDoneAt } from './rows/agent-finished-timestamp'
 import { agentChildRowMessageLine } from '@/lib/agent-status/presentation/agent-child-row-text'
@@ -176,7 +177,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   const doneAt = lastEnteredDoneAt(agent)
   // Why: a row known only by its terminal title has no real clock.
   const rowAt = startedAt === null && doneAt === null ? null : agentRowTimeAt(agent)
-  const { name: conversationName, pinned } = useAgentRowConversationNaming(agent)
+  const { name: conversationName, pinned, retitling } = useAgentRowConversationNaming(agent)
   const prompt = conversationName ?? getAgentRowPrimaryText(agent.entry)
   // Why: prompt is '' when unknown, so fall back to the state label to keep the row labeled.
   const displayLabel =
@@ -269,7 +270,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
       )}
       title={displayLabel}
     >
-      {displayLabel}
+      <RetitlingTitle retitling={retitling}>{displayLabel}</RetitlingTitle>
     </span>
   )
   // Why: "+N" shows the hidden child count when collapsed; it sits left of the model chip so the chip column stays aligned.

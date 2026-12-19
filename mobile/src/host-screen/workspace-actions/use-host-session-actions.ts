@@ -27,7 +27,8 @@ export function useHostSessionActions({
   const sessionMenu = useHostSessionMenu({
     ...host,
     hidden,
-    fetchWorktrees
+    readWorktreesNow,
+    showToast
   })
   const sessionMarks = useHostSessionMarks({ ...host, hostName, readWorktreesNow, showToast })
   return { sessionClose, sessionMarks, sessionMenu, sessionToast }
