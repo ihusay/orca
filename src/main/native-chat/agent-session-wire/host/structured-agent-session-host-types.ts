@@ -368,8 +368,9 @@ export type StructuredAgentSessionConversationNaming = {
   failure: (sessionId: string) => StructuredChatNamingFailure | undefined
   /** Full failed naming output; local-only, never published. */
   failureOutput: (sessionId: string) => string | null
-  /** Start or join naming; false if the host has no such chat. */
-  regenerate: (sessionId: string) => boolean
+  /** Start or join naming (`fromLatest`: retitle from the latest turns as the chat's own name);
+   *  false if the host has no such chat. */
+  regenerate: (sessionId: string, fromLatest?: boolean) => boolean
   /** Saves the user's name for the chat; null when the host has no such chat. `name` is what the
    *  chat is called afterwards, which differs from the request when a legacy alias was refused. */
   setUserName: SetAgentSessionUserName

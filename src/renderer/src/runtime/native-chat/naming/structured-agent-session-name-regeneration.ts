@@ -27,3 +27,21 @@ export async function regenerateStructuredAgentSessionName(
     return false
   }
 }
+
+/** "Regenerate title": asks the owning host to retitle the chat from its latest turns. */
+export async function regenerateStructuredAgentSessionTitleFromLatest(
+  target: RuntimeClientTarget,
+  sessionId: string
+): Promise<boolean> {
+  try {
+    const result = await callRuntimeRpc<{ accepted: boolean }>(
+      target,
+      'agentSession.regenerateName',
+      { sessionId, fromLatest: true }
+    )
+    return result.accepted
+  } catch (error) {
+    console.warn('[structured-session-naming] regenerate title from latest failed', error)
+    return false
+  }
+}

@@ -2,7 +2,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { chatPaneAddressTabId } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import React, { useCallback, useEffect } from 'react'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { Minimize2 } from 'lucide-react'
+import { Minimize2, RefreshCw } from 'lucide-react'
 import { stripLeadingAgentTitleDecoration } from '../../../../../shared/agent-status/title/agent-title-decoration'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { basename } from '@/lib/path'
@@ -32,6 +32,7 @@ import { useTerminalTabActivity } from './use-terminal-tab-activity'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 
 import { useNativeChatNamingFailure } from '../session-actions/use-native-chat-naming-failure'
+import { useNativeChatNamingActive } from '../session-actions/use-native-chat-naming-active'
 import { ForkMarkedName } from '../../native-chat/fork/ForkMarkedName'
 
 import {
@@ -83,6 +84,8 @@ export default function SortableTab({
   // Middle-click never closes a pinned tab; its × and menu Close ask first.
   const middleClickCloses = closable && !isPinned
   const naming = useNativeChatNamingFailure(namingFailure)
+  // While a title is generated: spinning icon and a dimmed old title.
+  const retitling = useNativeChatNamingActive(nativeChat?.sessionId, tab.worktreeId)
   // A chat's status and unread rows name it by its conversation's pane address.
   const statusTabId = nativeChat ? chatPaneAddressTabId(nativeChat.sessionId) : tab.id
   // Why: agent-completion unread exists even with terminal-attention off; collapse both sources to one primitive so unrelated tabs don't re-render.
@@ -244,7 +247,15 @@ export default function SortableTab({
           className="pointer-events-none absolute inset-0 rounded-[calc(var(--radius-md)-1px)] bg-annotation-highlight/10"
         />
       )}
-      <TabLeadingIcon spec={leadingIcon} isActive={isActive} />
+      {retitling ? (
+        <RefreshCw
+          data-tab-retitling=""
+          aria-label={t('components.tab.bar.regenerateTitle.active', 'Regenerating title')}
+          className="mr-1 size-3 shrink-0 animate-spin text-muted-foreground"
+        />
+      ) : (
+        <TabLeadingIcon spec={leadingIcon} isActive={isActive} />
+      )}
       {isEditing ? (
         <TabRenameInput
           ref={setRenameInputElement}
@@ -267,7 +278,9 @@ export default function SortableTab({
           onAuxClick={(event) => event.stopPropagation()}
         />
       ) : (
-        <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}>
+        <span
+          className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''} ${retitling ? 'opacity-50' : ''}`}
+        >
           {titleNode}
         </span>
       )}

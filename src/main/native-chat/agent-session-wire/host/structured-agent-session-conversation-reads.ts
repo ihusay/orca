@@ -161,8 +161,8 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       sessionLocation: (id: string): AgentSessionExecutionLocation | null =>
         context().deps.store.getConversation(id)?.location ?? null
     },
-    regenerateConversationName: (sessionId: string): boolean =>
-      context().deps.conversationNaming?.regenerate(sessionId) ?? false,
+    regenerateConversationName: (sessionId: string, fromLatest = false): boolean =>
+      context().deps.conversationNaming?.regenerate(sessionId, fromLatest) ?? false,
     setUserConversationName,
     /** Skip on an async question card: saved on the chat, so every device and the status agree.
      *  Only moves forward: a device that has not loaded the newest question cannot bring it back. */

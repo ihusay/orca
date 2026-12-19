@@ -22,6 +22,7 @@ import type { StructuredAgentSessionConversationNaming } from './agent-session-w
 import { neverThrowingStructuredAgentSessionLogger } from './agent-session-wire/host/structured-agent-session-logger'
 import { keepsAutomaticGeneration } from './conversation-naming/structured-chat-automatic-generation'
 import { createStructuredChatProviderNamer } from './conversation-naming/structured-chat-provider-name'
+import { createStructuredChatLatestTitle } from './conversation-naming/structured-chat-latest-title'
 
 const GENERATION_RETRY_DELAYS_MS = [2000, 4000]
 const waitFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -239,12 +240,24 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       warn(summary.sessionId, error)
     }
   }
+  const latestTitle = createStructuredChatLatestTitle(deps, {
+    refresh,
+    warn,
+    fail,
+    applied: (sessionId) => {
+      forget(sessionId)
+      providerNamer.clearAutomaticFallback(sessionId)
+    }
+  })
   const naming: StructuredAgentSessionConversationNaming = {
     publishName: refresh,
-    activeSessionIds: work.activeSessionIds,
+    activeSessionIds: () => [...new Set([...work.activeSessionIds(), ...latestTitle.active])],
     failure,
     failureOutput,
-    regenerate: (sessionId) => {
+    regenerate: (sessionId, fromLatest) => {
+      if (fromLatest) {
+        return latestTitle.regenerate(sessionId)
+      }
       const record = deps.getStore()?.getRecord(sessionId)
       if (!record) {
         return false
