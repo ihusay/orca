@@ -12,6 +12,7 @@ import type { AiVaultSession } from '../../../../../shared/ai-vault/contracts/ai
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
+  type ExecutionHostId,
   type ExecutionHostScope
 } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -114,6 +115,8 @@ export function canPaneOfferResumeInNewChat(
 export type NativeChatTabSession = {
   sessionId: string
   agent: AgentType | undefined
+  /** The host stamped on the chat's tab, when it has one. */
+  executionHostId?: ExecutionHostId
 }
 
 export type NativeChatCliForkIdentity = {

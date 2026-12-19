@@ -194,7 +194,7 @@ const FILES_REPAIR_SQL =
   // One-shot text task runs indexed before search skipped them; the reread drops them. Match the
   // first user message, not the title: agents such as OpenCode store a generated title.
   sessionFilesRepairSql(
-    'text_task_files_version',
+    'text_task_files_version_2',
     `sessions.message_count <= ${MAX_TEXT_TASK_REQUEST_MESSAGES} AND sessions.id IN (
     SELECT messages.session_row_id FROM messages_fts JOIN messages ON messages.id = messages_fts.rowid
     WHERE messages_fts MATCH '${TEXT_TASK_OPENING_MATCH.replaceAll("'", "''")}' AND messages.id = (

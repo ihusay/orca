@@ -27,11 +27,11 @@ import type { AgentJournalCursor } from '../../../../shared/agent-session/journa
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type * as accounts from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { UsageLimitAccountScope } from '../recovery/structured-agent-session-usage-limit-account-scope'
-import type * as Wire from '../../../../shared/agent-session/agent-session-wire'
+import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import type { JournalWriterCommit } from '../../agent-session-journal/writing/journal-writer-changes'
 import type { AgentSessionWireRefusal } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
-import type { SetAgentSessionUserName } from '../../../runtime/agent-session/records/agent-session-record-conversation-name'
+import type { StructuredAgentSessionConversationNaming } from './structured-agent-session-conversation-naming-types'
 import type { AgentSessionRecoveryCapsule } from '../../../runtime/agent-session/records/agent-session-recovery-capsule'
 import type { AgentSessionSpawnTokenScan } from '../../../runtime/agent-session/ownership/agent-session-spawn-token-process-scan'
 import type { JournalSqlDatabase } from '../../agent-session-journal/database/journal-sql-database'
@@ -179,7 +179,7 @@ export type StructuredAgentSessionHostSession = {
   operationalRevision?: number
   restartSelection?: Provider.RestartSelection
   /** One live restart action owns progress. */
-  restartResume?: NonNullable<Wire.AgentSessionStatusSummary['restartResume']> & {
+  restartResume?: NonNullable<AgentSessionStatusSummary['restartResume']> & {
     operationId: string
   }
 }
@@ -364,24 +364,10 @@ export type QuietTurnEnd = (id: string, out: 'success' | 'failure', ul?: boolean
 
 export type SetUserConversationName = StructuredAgentSessionConversationNaming['setUserName']
 
-/** Published only while the chat is still named forName. */
-export type StructuredChatNamingFailure = Wire.AgentSessionNamingError & { forName: string }
-
-export type StructuredAgentSessionConversationNaming = {
-  publishName: (workspaceId: string, sessionId: string) => void
-  activeSessionIds: () => string[]
-  failure: (sessionId: string) => StructuredChatNamingFailure | undefined
-  /** Full failed naming output; local-only, never published. */
-  failureOutput: (sessionId: string) => string | null
-  /** Start or join naming; false if the host has no such chat. */
-  regenerate: (sessionId: string) => boolean
-  /** Saves the user's name for the chat; null when the host has no such chat. `name` is what the
-   *  chat is called afterwards, which differs from the request when a legacy alias was refused. */
-  setUserName: SetAgentSessionUserName
-  /** Applies an automatic provider title unless auto-naming is off, the chat is user-named or a person's bot
-   *  Home (its /clear successors included), or a worker owns the name; a bot's other chats take it. */
-  setProviderName: (sessionId: string, name: string) => Promise<boolean>
-}
+export type {
+  StructuredChatNamingFailure,
+  StructuredAgentSessionConversationNaming
+} from './structured-agent-session-conversation-naming-types'
 
 export type AgentSessionHandoverContext = StructuredAgentSessionCommandHandoverContext & {
   admitFreshInput?: inputAdmission.StructuredAgentSessionAdmitHostInput

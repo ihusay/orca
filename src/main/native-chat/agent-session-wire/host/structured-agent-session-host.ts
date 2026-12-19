@@ -338,6 +338,7 @@ export class StructuredAgentSessionHost {
   subscribeStatus = this.clientDelivery.subscribeStatus
   publishConversationName = this.clientDelivery.publishConversationName
   regenerateConversationName = this.reads.regenerateConversationName
+  regenerateLatestTitle = this.reads.regenerateLatestTitle
   setUserConversationName = this.reads.setUserConversationName
   skipAsyncQuestions = this.reads.skipAsyncQuestions
 

@@ -22,6 +22,8 @@ export type StructuredChatNamingDeps = {
   readFirstPrompt: (sessionId: string, hostStartedAt: number) => Promise<string>
   /** The current context's first prompt, for a name the user asked for again. */
   readJournalFirstPrompt: (sessionId: string) => Promise<string>
+  /** The current context's latest turns as a plain transcript, for "Regenerate title". */
+  readRecentTurns?: (sessionId: string) => Promise<string>
   now?: () => number
   workerTaskTitle: (record: AgentSessionRecord) => { title: string } | null
   isWorkerChat?: (record: AgentSessionRecord) => boolean
@@ -31,7 +33,8 @@ export type StructuredChatNamingDeps = {
   generate: (
     record: AgentSessionRecord,
     firstPrompt: string,
-    shouldExecute?: () => boolean
+    shouldExecute?: () => boolean,
+    recent?: boolean
   ) => Promise<StructuredChatNameGeneration>
   onNamed: (workspaceId: string, sessionId: string) => void
   logger: StructuredAgentSessionLogger

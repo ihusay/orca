@@ -2,15 +2,36 @@ import { normalizeAgentSessionConversationName } from '../../../agent-session/co
 import { cleanGeneratedCommitMessage } from './commit-message-agent-output'
 import { sliceAtCodeUnitLimit } from '../../../text/surrogate-safe-text-slice'
 import { renderSourceControlActionCommandTemplate } from '../recipes/source-control-ai-actions'
-import { CONVERSATION_NAME_PROMPT_OPENING } from '../../../text-generation/text-task-prompt-openings'
+import {
+  CONVERSATION_NAME_PROMPT_OPENING,
+  RECENT_CONVERSATION_NAME_PROMPT_OPENING
+} from '../../../text-generation/text-task-prompt-openings'
 
-export type ConversationNameContext = { firstPrompt: string }
+/** `recent`: `firstPrompt` holds the chat's latest turns, not its first request. */
+export type ConversationNameContext = { firstPrompt: string; recent?: boolean }
 
 const MAX_FIRST_PROMPT_LENGTH = 4000
 const MAX_GENERATED_NAME_LENGTH = 48
 
 export function clampConversationNameFirstPrompt(firstPrompt: string): string {
   return sliceAtCodeUnitLimit(firstPrompt.trim(), MAX_FIRST_PROMPT_LENGTH)
+}
+
+/** Keeps the newest end of a latest-turns transcript, which matters most for the title. */
+export function clampConversationNameRecentTurns(turns: string): string {
+  const trimmed = turns.trim()
+  let start = Math.max(0, trimmed.length - MAX_FIRST_PROMPT_LENGTH)
+  const code = trimmed.charCodeAt(start)
+  if (code >= 0xdc00 && code <= 0xdfff) {
+    start += 1
+  }
+  return trimmed.slice(start)
+}
+
+function clampConversationNameContext(context: ConversationNameContext): string {
+  return context.recent
+    ? clampConversationNameRecentTurns(context.firstPrompt)
+    : clampConversationNameFirstPrompt(context.firstPrompt)
 }
 
 export const CONVERSATION_NAME_TASK_INSTRUCTION =
@@ -26,12 +47,21 @@ export function buildConversationNamePrompt(
   context: ConversationNameContext,
   customPrompt = ''
 ): string {
-  const firstPrompt = clampConversationNameFirstPrompt(context.firstPrompt)
-  const basePrompt = `${CONVERSATION_NAME_PROMPT_OPENING}
+  const firstPrompt = clampConversationNameContext(context)
+  // Session History hides naming runs by these openings, so the recent variant has its own.
+  const source = context.recent
+    ? `Name it for what the conversation is about now, weighting the latest turns most.
+
+Latest conversation (oldest first):`
+    : 'First request:'
+  const opening = context.recent
+    ? RECENT_CONVERSATION_NAME_PROMPT_OPENING
+    : CONVERSATION_NAME_PROMPT_OPENING
+  const basePrompt = `${opening}
 Write a short, specific title of at most ${MAX_GENERATED_NAME_LENGTH} characters.
 Output only the title, with no heading, quotes, or explanation.
 
-First request:
+${source}
 ${firstPrompt}`
   const extra = customPrompt.trim()
   return conversationNameTaskPrompt(
@@ -43,13 +73,14 @@ export function renderConversationNamePrompt(
   context: ConversationNameContext,
   recipe: { commandInputTemplate?: string; customPrompt?: string }
 ): string {
-  const firstPrompt = clampConversationNameFirstPrompt(context.firstPrompt)
+  const firstPrompt = clampConversationNameContext(context)
+  const recent = context.recent === true
   return recipe.commandInputTemplate !== undefined
     ? renderSourceControlActionCommandTemplate(recipe.commandInputTemplate, {
-        basePrompt: buildConversationNamePrompt({ firstPrompt }),
+        basePrompt: buildConversationNamePrompt({ firstPrompt, recent }),
         firstPrompt
       })
-    : buildConversationNamePrompt({ firstPrompt }, recipe.customPrompt ?? '')
+    : buildConversationNamePrompt({ firstPrompt, recent }, recipe.customPrompt ?? '')
 }
 
 export function sanitizeGeneratedConversationName(raw: string): string | null {

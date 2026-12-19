@@ -21,3 +21,11 @@ export const RenameParams = lazyZodSchema(() =>
     expectedNameSource: z.literal('user').nullable().optional()
   }).strict()
 )
+
+// Why `fromLatest`: "Regenerate title" names the chat from its latest turns and replaces even a
+// user-set name; without it the host retries naming from the first prompt.
+export const RegenerateNameParams = lazyZodSchema(() =>
+  OptionsParams.extend({
+    fromLatest: z.literal(true).optional()
+  }).strict()
+)
