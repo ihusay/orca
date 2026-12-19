@@ -79,6 +79,8 @@ const darkColors = {
   switchOn: '#30d158',
   switchOff: 'rgba(120, 120, 128, 0.36)',
   switchKnob: '#ffffff',
+  unreadDot: '#51a2ff',
+  unreadText: '#8ec5ff',
   // White text preserves contrast on saturated accent fills.
   onAccent: '#ffffff',
 
@@ -204,6 +206,8 @@ const lightColors: MobilePalette = {
   switchOn: '#34c759',
   switchOff: 'rgba(120, 120, 128, 0.22)',
   switchKnob: '#ffffff',
+  unreadDot: '#2b7fff',
+  unreadText: '#1447e6',
   onAccent: '#ffffff',
 
   statusGreen: '#147638',

@@ -97,6 +97,7 @@ function ChatRowComponent({
           live={chat.live}
           homeOf={chat.homeOf}
           waitsOnBackground={chat.waitsOnBackground}
+          unread={chat.unread}
         />
       </View>
       <Text
