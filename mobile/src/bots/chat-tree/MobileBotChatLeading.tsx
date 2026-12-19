@@ -12,6 +12,7 @@ import {
   AgentWorkingSpinner,
   WORKING_BADGE_SIZE
 } from '../../agents/presentation/AgentWorkingSpinner'
+import { UnreadDot } from '../../agents/presentation/UnreadDot'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { isConnectorChatOrigin, type BotChatTreeChat } from '#shared/bots/chat-tree/bot-chat-tree'
@@ -21,27 +22,30 @@ import {
   SOURCE_ICON_VIEW_BOX
 } from '../connectors/MobileConnectorSourceIcon'
 
-type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'waitsOnBackground'>
+type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'waitsOnBackground'> &
+  Partial<Pick<BotChatTreeChat, 'unread'>>
 
 /** The chat's icon always, its state on the icon's corner (as the desktop sidebar's badge). */
 export const ChatBadgedIcon = memo(function ChatBadgedIcon({
   homeOf,
   live,
   waitsOnBackground,
+  unread: isUnread,
   origin: from
 }: LeadingChat) {
   // Another person's Home Chat draws a house, as the viewer's own does.
   const chat = { origin: homeOf ? 'home' : from, live } as const
+  const unread = isUnread === true && chat.live !== 'needs-you' && chat.live !== 'replying'
   const badgeSize =
     chat.live === 'needs-you'
       ? AGENT_STATE_DOT_SIZE
-      : waitsOnBackground
+      : waitsOnBackground || unread
         ? MONITORING_BADGE_SIZE
         : WORKING_BADGE_SIZE
   const size = isConnectorChatOrigin(chat.origin) ? SOURCE_SIZE : LUCIDE_SIZE
   return (
     <View style={{ width: size, height: size }}>
-      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' ? undefined : badgeSize} />
+      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' && !unread ? undefined : badgeSize} />
       {chat.live === 'replying' ? (
         waitsOnBackground ? (
           <View style={badgePosition}>
@@ -50,6 +54,8 @@ export const ChatBadgedIcon = memo(function ChatBadgedIcon({
         ) : (
           <AgentWorkingSpinner size={badgeSize} style={badgePosition} />
         )
+      ) : unread ? (
+        <UnreadDot size={MONITORING_BADGE_SIZE} style={badgePosition} />
       ) : chat.live === 'needs-you' ? (
         <View style={badgePosition}>
           <AgentQuestionIcon size={badgeSize} />

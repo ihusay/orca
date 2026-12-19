@@ -230,7 +230,8 @@ it('hands the list 35 rows and 10 with news, at least 25 more per tap, and redra
     (node) => isPressable(node) && node.props.accessibilityLabel === 'Show 25 more, 2714 remaining'
   )
   act(() => showMoreRecent.props.onPress())
-  expect(rowNodes().length).toBe(70)
+  // Unread rows lead here, so the ten kept past the cut now sit among the first ones.
+  expect(rowNodes().length).toBe(80)
   expect(root().findAll((node) => typeof node.props.onLayout === 'function').length).toBe(0)
 
   const rowRenders = vi.mocked(agentListPreview).mock.calls.length

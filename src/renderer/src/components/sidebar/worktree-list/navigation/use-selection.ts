@@ -24,6 +24,7 @@ import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-
 import { useAppStore } from '@/store'
 import { focusActiveWorkspaceSurfaceFromSidebar } from './focus-workspace-surface'
 import { markSidebarListPointerFocus } from './list-pointer-focus'
+import { useAutoExpandActiveAgents } from './use-auto-expand-active-agents'
 
 const getSidebarContainer = (): Element | null =>
   document.querySelector('[data-worktree-sidebar-container]')
@@ -56,6 +57,7 @@ export function useSidebarWorktreeSelection(args: {
     }
     return { renderedWorktrees: worktrees, repoByWorktree: repoMap, uniqueWorktreeIds: ids }
   }, [renderedRows])
+  useAutoExpandActiveAgents(active, renderedWorktrees)
   const renderedWorktreeIds = useReusedArrayIdentity(uniqueWorktreeIds)
   const selection = useListMultiSelection({
     items: renderedWorktrees,

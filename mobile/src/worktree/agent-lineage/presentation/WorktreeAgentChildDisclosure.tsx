@@ -1,5 +1,6 @@
-import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
+import { UnreadDot } from '../../../agents/presentation/UnreadDot'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { pressedStyle, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
@@ -17,7 +18,7 @@ type ChildToggleProps = {
   expanded: boolean
   // Shown beside the collapsed count so hidden sub-agent work stays visible.
   signalState?: AgentDotState
-  /** A hidden descendant the desktop holds unread. */
+  /** A hidden descendant finished unread. */
   unread?: boolean
   onToggle: () => void
 }
@@ -64,7 +65,7 @@ export function WorktreeAgentChildToggle({
       {expanded ? null : (
         <>
           {signalState ? <AgentStateDot state={signalState} /> : null}
-          {unread ? <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} /> : null}
+          {unread ? <UnreadDot /> : null}
           <Text style={styles.count}>+{count}</Text>
         </>
       )}
@@ -81,7 +82,7 @@ type IdleGroupProps = {
   count: number
   depth: number
   expanded: boolean
-  /** An idle child (or its descendant) the collapsed group hides is unread on the desktop. */
+  /** An idle child (or its descendant) the collapsed group hides is unread. */
   unread?: boolean
   onToggle: () => void
 }
@@ -136,9 +137,7 @@ export function WorktreeAgentIdleGroupRow({
       <Text style={styles.idleLabel} numberOfLines={1}>
         {t('components.worktreeAgentList.idleChildCount', '{{count}} idle', { count })}
       </Text>
-      {!expanded && unread ? (
-        <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} />
-      ) : null}
+      {!expanded && unread ? <UnreadDot /> : null}
       {expanded ? (
         <ChevronDown size={12} color={colors.textMuted} />
       ) : (

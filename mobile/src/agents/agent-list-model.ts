@@ -18,6 +18,8 @@ import {
   listedAgentVerdict,
   byThreadPlace,
   rowNeedsYou,
+  rowUnseen,
+  unseenFirst,
   type AgentListInput,
   type AgentListRow,
   type AgentStatusGroup,
@@ -63,6 +65,7 @@ export type AgentListSectionKind =
   | AgentStatusGroup
   | 'recent'
   | 'pull-request'
+  | 'unseen'
   | 'workspace'
   | 'project'
   | 'agent'
@@ -137,9 +140,11 @@ function sortByUrgencyThenRecent(drafts: readonly GroupDraft[]): GroupDraft[] {
     .map(({ group }) => group)
 }
 
-const STATUS_SECTIONS: readonly AgentStatusGroup[] = [
+// Priority matches the badge order: needs you, failed, unread, then live/settled states.
+const STATUS_SECTIONS: readonly (AgentStatusGroup | 'unseen')[] = [
   'needs-you',
   'failed',
+  'unseen',
   'working',
   'done',
   'idle'
@@ -171,6 +176,10 @@ function filterWorkers(row: AgentListRow, shown: (worker: AgentListRow) => boole
     }
   }
   return { ...row, workers }
+}
+
+function statusSectionOf(row: AgentListRow): AgentStatusGroup | 'unseen' {
+  return rowUnseen(row) ? 'unseen' : agentStatusGroup(row.dotState)
 }
 
 /** With workers off, as desktop: a live worker, or one without a verdict that needs the user. */
@@ -353,13 +362,15 @@ export function buildAgentList(
     ...draft,
     kind,
     rows: [...draft.rows].sort(
-      kind === 'search'
-        ? byStatusThenRecent
-        : view.groupBy === 'status'
-          ? byLaneThenLastMessage
-          : view.groupBy === 'none'
-            ? byReturnOrLastMessage
-            : byNeedsYouThenLastMessage
+      unseenFirst(
+        kind === 'search'
+          ? byStatusThenRecent
+          : view.groupBy === 'status'
+            ? byLaneThenLastMessage
+            : view.groupBy === 'none'
+              ? byReturnOrLastMessage
+              : byNeedsYouThenLastMessage
+      )
     ),
     footer,
     nameDesktop: names
@@ -429,7 +440,7 @@ export function buildAgentList(
     const live = hosts.filter((host) => host.live).flatMap((host) => topLevel(host, true))
     const sections: AgentListSection[] = STATUS_SECTIONS.map((kind) =>
       section(
-        { key: kind, rows: live.filter((row) => agentStatusGroup(row.dotState) === kind) },
+        { key: kind, rows: live.filter((row) => statusSectionOf(row) === kind) },
         kind,
         'workspace',
         nameDesktop

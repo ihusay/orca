@@ -1,3 +1,4 @@
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import {
   AGENT_LIST_STATUS_RANK,
   agentListStatusNeedsYou,
@@ -447,6 +448,31 @@ const lastReadAt = ({ worktreeInfo, now }: AgentListInput, row: AgentListRow): n
 export function rowWorks(row: AgentListRow, now: number): boolean {
   return lastReadGroup(row, now) === 'working'
 }
+
+/** Unread row that is settled (neither needs-you, failed, nor working), marked by the blue dot. */
+export function rowUnseen(row: AgentListRow): boolean {
+  return (
+    !row.stale &&
+    row.unread === true &&
+    agentStatusGroup(row.dotState) !== 'working' &&
+    unreadTone(row.dotState) === 'done'
+  )
+}
+
+const unseenRank = (row: AgentListRow): number =>
+  rowNeedsYou(row)
+    ? 0
+    : !row.stale && agentStatusGroup(row.dotState) === 'failed'
+      ? 1
+      : rowUnseen(row)
+        ? 2
+        : 3
+
+/** Agents tab row order: needs you, failed, unread, then the order the grouping keeps. */
+export const unseenFirst =
+  (then: (a: AgentListRow, b: AgentListRow) => number) =>
+  (a: AgentListRow, b: AgentListRow): number =>
+    unseenRank(a) - unseenRank(b) || then(a, b)
 
 /** Agents that need the user, workers included, and those that did when their computer was last read. */
 export function selectWaitingAgents(input: AgentListInput): AgentListRow[] {
