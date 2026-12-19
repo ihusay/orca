@@ -3,10 +3,14 @@ import { memo } from 'react'
 import { Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
+import { listedAgentVerdict } from '../../agents/agent-list-rows'
 import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { readSwipeAction } from '../../agents/agent-row-swipe-actions'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
+import { useReadSessionTone } from '../../agents/use-read-session-tone'
+import { unreadToneColor } from '../../agents/presentation/UnreadDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LIST_LEADING_SLOT } from '../../components/list/ListRow'
 import { SwipeRowActions, type SwipeRowAction } from '../../components/list/SwipeRowActions'
@@ -17,7 +21,7 @@ import { spacing, type, type MobilePalette } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useTitleLine } from '../../theme/use-title-line'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
+import { agentRowTimeAt, agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import {
   canSetSessionRead,
@@ -30,7 +34,7 @@ import type { Worktree } from '../../worktree/workspace-list/workspace-list-type
 import { SessionTitle } from './SessionTitle'
 import { LINEAGE_STEP, LineageRail } from './LineageRail'
 import { RowMoreButton } from './RowMoreButton'
-import { SessionSubagentToggle } from './SessionSubagentToggle'
+import { SessionSubagentToggle, type SubagentToggleBadge } from './SessionSubagentToggle'
 
 export function closeSessionSwipeAction(
   title: string,
@@ -60,6 +64,8 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
   passing: readonly number[]
   subagentCount?: number
   subagentsOpen?: boolean
+  /** What its closed sub-agents want seen. */
+  subagentsBadge?: SubagentToggleBadge
   onToggleSubagents?: (paneKey: string) => void
   dimmed?: boolean
   isReadOnly?: boolean
@@ -83,6 +89,12 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
   const running = dotState === 'working' || dotState === 'monitoring'
   // A running session isn't unread, whatever an older host's workspace mark says.
   const unread = !running && sessionUnread(item, agent)
+  const tone = unread ? unreadTone(dotState) : null
+  const readTone = useReadSessionTone(
+    dotState,
+    listedAgentVerdict(agent)?.sortAt ?? agentRowTimeAt(agent),
+    unread
+  )
   // Sub-agents share their session's tab, or none; the pin is the session's.
   const pinned = props.last === undefined && agent.tab?.pinned === true
   const read =
@@ -164,6 +176,7 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             <View style={[styles.lane, titleLine]}>
               <AgentSpinner
                 status={agentStatusGlyph(dotState)}
+                finish={unread ? 'unread' : readTone === 'recent' ? 'recent' : undefined}
                 progress={progress}
               />
             </View>
@@ -174,7 +187,9 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
                   sessionId={chatPaneKeySessionId(agent.paneKey)}
                   ground={item.isActive ? colors.bgPanel : colors.bgBase}
                   style={[
-                    styles.title
+                    styles.title,
+                    readTone === 'quiet' && styles.titleQuiet,
+                    tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
                   ]}
                 />
                 {pinned ? <Pin size={12} color={colors.textMuted} /> : null}
@@ -199,6 +214,7 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             <SessionSubagentToggle
               count={subagentCount}
               open={props.subagentsOpen === true}
+              badge={props.subagentsBadge ?? null}
               onPress={guardPress(() => onToggleSubagents(agent.paneKey))}
             />
           ) : null}
@@ -238,6 +254,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
+  titleQuiet: { color: colors.textMuted },
+  titleUnread: { fontWeight: '600' },
   detail: { ...type.rowSubtitle, flex: 1, minWidth: 0, color: colors.textMuted },
   when: { ...type.meta, flexShrink: 0, color: colors.textMuted },
   toned: { opacity: 0.55 }

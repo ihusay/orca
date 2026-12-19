@@ -6,6 +6,7 @@ import { chatPaneKey, chatPaneKeySessionId } from '#shared/agent-session/view/ch
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { BOT_HOME_NAME } from '#shared/bots/chats/bot-home-of'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { hostBotsKey } from '../bots/core/host-bots-read'
@@ -22,6 +23,7 @@ import { agentRowShownAt, rowNeedsYou, type AgentListRow } from './agent-list-ro
 import { useSnoozeTime } from './threads/use-snooze-time'
 import { agentRowSlotWord, type AgentRowSlot } from './agent-row-slot'
 import { useAgentAge } from './presentation/AgentRelativeTime'
+import { unreadToneColor } from './presentation/UnreadDot'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
 import {
   flattenSingleLine,
@@ -44,6 +46,8 @@ export function MobileAgentSimpleRowContent(props: {
   /** A Threads row with no prompt to show names its project and host under the title. */
   origin?: string
   repoColor?: string
+  /** Idle, or read and finished over a day ago: its title steps back. */
+  quiet: boolean
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -91,10 +95,13 @@ export function MobileAgentSimpleRowContent(props: {
         ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
         : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needYouCount })
   const pullRequest = props.slot && row.depth === 0 ? row.entry.pullRequest : undefined
+  const tone = row.unread === true && !row.stale ? unreadTone(row.dotState) : null
   const weight = titleTone(row, props.slot)
   const titleStyle = [
     styles.title,
-    weight && styles[weight]
+    props.quiet && styles.titleQuiet,
+    weight && styles[weight],
+    tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
   ]
   const titleShare = pullRequest ? styles.titleBeforePr : styles.titleAlone
   const titleText =
@@ -283,6 +290,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
+  titleQuiet: { color: colors.textMuted },
   titleUnread: { fontWeight: '600' },
   titleAside: { color: colors.textSecondary },
   // What follows the name keeps its size; the name gives way to it.

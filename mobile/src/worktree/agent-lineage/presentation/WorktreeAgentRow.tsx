@@ -1,10 +1,12 @@
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import { agentShownMessage } from '../../../../../src/shared/agent-status/presentation/agent-shown-message'
 import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/presentation/agent-row-decay-state'
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
-import { Bell } from 'lucide-react-native'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
+import { unreadToneColor } from '../../../agents/presentation/UnreadDot'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { Pressable, Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
@@ -55,6 +57,8 @@ function WorktreeAgentRowComponent({
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
+  const unread = !childRow && listedAgentVerdict(agent)?.unread === true
+  const tone = unread ? unreadTone(dotState) : null
   // Visuals render only in transcript; row keeps surrounding prose and treats visual-only reply as empty.
   const reply = agent.lastAssistantMessage
   const label = agentDisplayLabel(
@@ -70,6 +74,7 @@ function WorktreeAgentRowComponent({
   const forkedLead = agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
+  const recent = !childRow && finishedRecently(timeAt, now)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
   const ts =
     childRow && timeAt <= 0
@@ -80,14 +85,19 @@ function WorktreeAgentRowComponent({
 
   const content = (
     <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} />
+      <AgentStateDot state={dotState} unread={unread} recent={recent} />
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon agentId={agent.agentType} size={13} />
       ) : null}
       <Text
-        style={[styles.label, unvisited && styles.labelUnvisited]}
+        style={[
+          styles.label,
+          (unvisited || tone !== null) && styles.labelUnvisited,
+          tone && { color: unreadToneColor(colors, tone) }
+        ]}
         numberOfLines={1}
+        accessibilityHint={unread ? t('agents.list.unread', 'Unread') : undefined}
         accessibilityLabel={
           !childText && forkedLead
             ? `${mobileForkAccessibleName(forkedLead.name, t)}${forkedLead.rest}`
@@ -108,14 +118,6 @@ function WorktreeAgentRowComponent({
           label
         )}
       </Text>
-      {!childRow && listedAgentVerdict(agent)?.unread ? (
-        <Bell
-          size={12}
-          color={colors.statusAmber}
-          fill={colors.statusAmber}
-          accessibilityLabel={t('agents.list.unread', 'Unread')}
-        />
-      ) : null}
       {trailing}
       <Text style={styles.time}>{ts}</Text>
     </View>

@@ -1,3 +1,4 @@
+import { useReadSessionTone } from '../../agents/use-read-session-tone'
 import { useRef, type ReactNode } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
 import { MotionView } from '../../components/motion/css-transition'
@@ -99,19 +100,25 @@ export function SidebarRow({
 /** The tab's mark with its agent's state on the corner, ringed in the sidebar's ground. */
 export function SidebarRowMark({
   mark,
-  state
+  state,
+  unread = false,
+  at = 0
 }: {
   mark: ReactNode
   state: MobileSessionTabRow['dotState']
+  unread?: boolean
+  /** When it entered `state`: a read finish under a day old stays green. */
+  at?: number
 }) {
   const sidebarRowStyles = useThemedStyles(sidebarRowStylesSheet)
   const dot = state && state !== 'idle' ? state : undefined
+  const recent = useReadSessionTone(dot ?? 'idle', at, unread) === 'recent'
   return (
     <View style={sidebarRowStyles.mark}>
       {mark}
       {dot ? (
         <View style={sidebarRowStyles.markBadge}>
-          <AgentStateDot state={dot} decorative />
+          <AgentStateDot state={dot} unread={unread} recent={recent} decorative />
         </View>
       ) : null}
     </View>

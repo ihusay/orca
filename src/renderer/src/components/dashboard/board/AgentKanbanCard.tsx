@@ -12,6 +12,7 @@ import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import { hasTextSelectionInside } from '@/lib/dom/text-selection-containment'
 import {
   dashboardCardDisplayState,
@@ -214,7 +215,6 @@ export const AgentKanbanCard = memo(
     const needsYou = card.bucket === 'attention'
     const displayState = dashboardCardDisplayState(card)
     const dotState = displayState === 'idle' && card.dotState === 'done' ? 'done' : displayState
-    const isDone = displayState === 'done'
     // Prefer the conversation heading; otherwise use the worktree once and omit its duplicate footer.
     const heading = card.conversationName ?? card.worktreeName
     const worktreeInFooter = card.conversationName !== undefined
@@ -251,9 +251,7 @@ export const AgentKanbanCard = memo(
           'group flex w-full flex-col gap-1.5 rounded-lg border p-2.5 text-left transition-colors',
           needsYou
             ? 'border-agent-question/40 bg-agent-question/[0.06] hover:border-agent-question/60 hover:bg-agent-question/10'
-            : isDone
-              ? 'border-emerald-500/40 bg-emerald-500/[0.06] hover:border-emerald-500/60 hover:bg-emerald-500/10'
-              : 'border-border/60 bg-card hover:border-border hover:bg-accent/40'
+            : 'border-border/60 bg-card hover:border-border hover:bg-accent/40'
         )}
       >
         <div
@@ -277,7 +275,12 @@ export const AgentKanbanCard = memo(
               {heading}
             </span>
             {card.askSummary ? null : (
-              <AgentStateDot state={dotState} unread={card.unseen} className="ml-auto" />
+              <AgentStateDot
+                state={dotState}
+                unread={card.unseen}
+                recent={finishedRecently(card.finishedAt ?? null, now)}
+                className="ml-auto"
+              />
             )}
           </div>
 
