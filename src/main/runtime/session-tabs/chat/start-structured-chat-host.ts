@@ -91,8 +91,11 @@ function sessionEventDeps(
 ) {
   const { structuredSessionMail } = mail
   return {
-    refreshStructuredConversationTabTitle: (workspaceId, sessionId) =>
-      chats().refreshStructuredConversationTabTitle(workspaceId, sessionId),
+    refreshStructuredConversationTabTitle: (workspaceId, sessionId) => {
+      // ihusay fork: `worktree.ps` rows show a chat's name, and no status or tab change follows a rename.
+      events.worktreeRowsChanges.changed()
+      chats().refreshStructuredConversationTabTitle(workspaceId, sessionId)
+    },
     onStructuredRequestFailureForErrorMail: (failure) => chatWorkerEvents.requestFailed(failure),
     chatLaunch: () => chats().structuredAgentSessionLaunchContinuation.continued,
     onStructuredIdleProviderDeathForMail: (death) => chatWorkerEvents.providerDiedIdle(death),
