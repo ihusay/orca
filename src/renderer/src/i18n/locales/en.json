@@ -26192,6 +26192,11 @@
         },
         "chatTab": {
           "newChat": "New Chat"
+        },
+        "regenerateTitle": {
+          "failed": "Couldn't regenerate this chat's title",
+          "label": "Regenerate Title",
+          "active": "Regenerating title"
         }
       }
     },
