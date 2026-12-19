@@ -2,7 +2,10 @@ import { normalizeAgentSessionConversationName } from '../../../agent-session/co
 import { cleanGeneratedCommitMessage } from './commit-message-agent-output'
 import { sliceAtCodeUnitLimit } from '../../../text/surrogate-safe-text-slice'
 import { renderSourceControlActionCommandTemplate } from '../recipes/source-control-ai-actions'
-import { CONVERSATION_NAME_PROMPT_OPENING } from '../../../text-generation/text-task-prompt-openings'
+import {
+  CONVERSATION_NAME_PROMPT_OPENING,
+  RECENT_CONVERSATION_NAME_PROMPT_OPENING
+} from '../../../text-generation/text-task-prompt-openings'
 
 /** `recent`: `firstPrompt` holds the chat's latest turns, not its first request. */
 export type ConversationNameContext = { firstPrompt: string; recent?: boolean }
@@ -45,12 +48,16 @@ export function buildConversationNamePrompt(
   customPrompt = ''
 ): string {
   const firstPrompt = clampConversationNameContext(context)
+  // Session History hides naming runs by these openings, so the recent variant has its own.
   const source = context.recent
     ? `Name it for what the conversation is about now, weighting the latest turns most.
 
 Latest conversation (oldest first):`
     : 'First request:'
-  const basePrompt = `${CONVERSATION_NAME_PROMPT_OPENING}
+  const opening = context.recent
+    ? RECENT_CONVERSATION_NAME_PROMPT_OPENING
+    : CONVERSATION_NAME_PROMPT_OPENING
+  const basePrompt = `${opening}
 Write a short, specific title of at most ${MAX_GENERATED_NAME_LENGTH} characters.
 Output only the title, with no heading, quotes, or explanation.
 

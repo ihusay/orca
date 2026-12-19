@@ -50,10 +50,20 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
     const record = deps.getStore()?.getRecord(sessionId)
     return !!record && contextId(record) === context
   }
+  // "Regenerate title" runs apart from automatic naming; while it would still land, naming waits.
+  const latestTitle = createStructuredChatLatestTitle(deps, {
+    refresh,
+    warn,
+    applied: (sessionId) => {
+      forget(sessionId)
+      providerNamer.clearAutomaticFallback(sessionId)
+    }
+  })
   const applicable = (request: NamingRequest) => {
     const store = deps.getStore()
     return (
       !!store &&
+      !latestTitle.isActive(request.record.sessionId) &&
       generationStillCurrent(store, request.record) &&
       (!request.automatic || deps.getSettings().nativeChatAutoName !== false)
     )
@@ -103,7 +113,7 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
     deps,
     forget,
     refresh,
-    work.hasExplicitRequest
+    (sessionId) => work.hasExplicitRequest(sessionId) || latestTitle.isActive(sessionId)
   )
   async function generateName(
     record: AgentSessionRecord,
@@ -240,24 +250,12 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       warn(summary.sessionId, error)
     }
   }
-  const latestTitle = createStructuredChatLatestTitle(deps, {
-    refresh,
-    warn,
-    fail,
-    applied: (sessionId) => {
-      forget(sessionId)
-      providerNamer.clearAutomaticFallback(sessionId)
-    }
-  })
   const naming: StructuredAgentSessionConversationNaming = {
     publishName: refresh,
-    activeSessionIds: () => [...new Set([...work.activeSessionIds(), ...latestTitle.active])],
+    activeSessionIds: () => [...new Set([...work.activeSessionIds(), ...latestTitle.active()])],
     failure,
     failureOutput,
-    regenerate: (sessionId, fromLatest) => {
-      if (fromLatest) {
-        return latestTitle.regenerate(sessionId)
-      }
+    regenerate: (sessionId) => {
       const record = deps.getStore()?.getRecord(sessionId)
       if (!record) {
         return false
@@ -265,6 +263,7 @@ export function createStructuredChatNamingHandler(deps: StructuredChatNamingDeps
       work.run(record, false)
       return true
     },
+    regenerateLatestTitle: latestTitle.regenerate,
     setUserName: async (sessionId, name, write, onApplied, expectation) => {
       const store = deps.getStore()
       if (!store?.getRecord(sessionId)) {

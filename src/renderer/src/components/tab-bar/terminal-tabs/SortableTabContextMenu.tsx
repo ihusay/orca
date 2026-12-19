@@ -180,7 +180,11 @@ export function SortableTabContextMenu({
         </ContextMenuItem>
       ) : null}
       {closable && nativeChat ? (
-        <RegenerateChatTitleMenuItem worktreeId={tab.worktreeId} sessionId={nativeChat.sessionId} />
+        <RegenerateChatTitleMenuItem
+          worktreeId={tab.worktreeId}
+          executionHostId={nativeChat.executionHostId}
+          sessionId={nativeChat.sessionId}
+        />
       ) : null}
       <TabColorPickerRow
         selectedColor={tab.color}

@@ -22,28 +22,22 @@ import {
   canChatAgentGenerateName,
   usesChatAgentForNaming
 } from '../../../native-chat/conversation-naming/structured-chat-automatic-generation'
-import type { StructuredChatNamingDeps } from '../../../native-chat/conversation-naming/structured-chat-naming-types'
+import type {
+  StructuredChatNameGeneration,
+  StructuredChatNamingDeps
+} from '../../../native-chat/conversation-naming/structured-chat-naming-types'
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../../../../shared/source-control/ai/generation/commit-message-host-key'
 import type { resolveCommitMessageSettings as resolveTextGenerationParams } from '../../../text-generation/commit-message-text-generation'
 import { resolveGenerationTarget } from '../../../agent-hooks/first-work/first-work-generation-target'
-import type { AgentSessionConversationOutline } from '../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
-
-const RECENT_TURNS_FOR_TITLE = 8
-/** Host naming agents "Regenerate title" tries, in order, when the chat's own agent can't name it. */
-const REGENERATE_TITLE_FALLBACK_AGENTS = ['claude', 'codex'] as const
-
-/** The newest turns of an outline as `User:` / `Assistant:` lines, oldest first. */
-export function recentTurnsTranscript(outline: AgentSessionConversationOutline): string {
-  return outline.entries
-    .slice(-RECENT_TURNS_FOR_TITLE)
-    .flatMap((entry) => [
-      ...(entry.preview.trim() ? [`User: ${entry.preview.trim()}`] : []),
-      ...(entry.reply?.trim() ? [`Assistant: ${entry.reply.trim()}`] : [])
-    ])
-    .join('\n\n')
-}
+import {
+  nameWithFallbackAgents,
+  recentTurnsTranscript
+} from './structured-chat-latest-title-runtime'
+import { getCommitMessageAgentSpec } from '../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 
 type StructuredChatNamingRuntime = {
   resolveWorkspace: (
@@ -80,7 +74,15 @@ export function structuredChatNamingDeps(
     },
     readRecentTurns: async (sessionId) => {
       const host = getStructuredAgentSessionHost()
-      return host ? recentTurnsTranscript(await host.conversationOutline(sessionId)) : ''
+      if (!host) {
+        return ''
+      }
+      // Only turns since the latest /clear: earlier ones are not this chat's conversation anymore.
+      const [outline, floor] = await Promise.all([
+        host.conversationOutline(sessionId),
+        host.journalReads(sessionId).then((reads) => reads.contextFloor())
+      ])
+      return recentTurnsTranscript(outline, floor)
     },
     workerTaskTitle: runtime.workerTaskTitle,
     isWorkerChat: runtime.isWorkerChat,
@@ -108,22 +110,30 @@ export function structuredChatNamingDeps(
         settings: current,
         actionId: 'conversationName'
       })
-      let useChatAgent = usesChatAgentForNaming(recipe)
+      const useChatAgent = usesChatAgentForNaming(recipe)
       const log = { scope: 'conversation-name', sessionId: record.sessionId }
-      // "Regenerate title" was asked for: when the chat's own agent can't name it (e.g. agy with
-      // its naming off), a host naming agent names it instead of nothing happening.
-      let fallbackAgents: readonly (typeof record.provider)[] = []
-      if (useChatAgent && !canChatAgentGenerateName(record.provider, current)) {
-        if (!recent) {
-          return null
-        }
-        useChatAgent = false
-        fallbackAgents = REGENERATE_TITLE_FALLBACK_AGENTS
+      const nativelyNamed = record.provider === 'grok' || record.provider === 'antigravity'
+      const chatAgentCanName = canChatAgentGenerateName(record.provider, current)
+      const providerTuiAgent = isTuiAgent(record.provider) ? record.provider : null
+      // "Regenerate title" was asked for: when the chat's own agent can't name it (agy with its
+      // naming off, or a provider with no text-generation support), host agents name it instead.
+      if (
+        recent &&
+        useChatAgent &&
+        (!chatAgentCanName ||
+          (!nativelyNamed && (!providerTuiAgent || !getCommitMessageAgentSpec(providerTuiAgent))))
+      ) {
+        return nameWithFallbackAgents(current.disabledTuiAgents, (agent) =>
+          nameWithAgent(agent, false)
+        )
+      }
+      if (useChatAgent && !chatAgentCanName) {
+        return null
       }
       // agy names a chat by sending Orca's prompt on the chat's sign-in, so only once opted in.
       const agyNamingAllowed = (): boolean =>
         getStore().getSettings().antigravityChatNaming === true
-      if (useChatAgent && (record.provider === 'grok' || record.provider === 'antigravity')) {
+      if (useChatAgent && nativelyNamed) {
         const generateText = getStructuredAgentSessionHost()?.deps.adapter.generateText
         try {
           if (!generateText) {
@@ -155,40 +165,46 @@ export function structuredChatNamingDeps(
           return chatNamingFailure(record.provider === 'grok' ? 'grokFailed' : 'antigravityFailed')
         }
       }
-      const {
-        generateConversationNameFromContext,
-        resolveCommitMessageSettings: resolveTextGenerationParams
-      } = await import('../../../text-generation/commit-message-text-generation')
-      const withNamingAgent = (agentId: typeof record.provider) => ({
-        ...current,
-        sourceControlAi: {
-          ...source,
-          actions: {
-            ...source.actions,
-            conversationName: normalizeSourceControlActionRecipe({ ...recipe, agentId })
-          }
-        }
-      })
-      const candidates = fallbackAgents.length
-        ? fallbackAgents
-        : [useChatAgent ? record.provider : null]
-      let settings: ReturnType<typeof resolveTextGenerationParams> | null = null
-      let target: Awaited<ReturnType<typeof resolveGenerationTarget>> = null
-      for (const agentId of candidates) {
-        settings = resolveTextGenerationParams(
-          agentId ? withNamingAgent(agentId) : current,
+      if (useChatAgent && !providerTuiAgent) {
+        return null
+      }
+      const result = await nameWithAgent(useChatAgent ? providerTuiAgent : null, useChatAgent)
+      return result === 'unavailable' ? chatNamingFailure('noAgentAvailable') : result
+
+      /** Names with `agentId` (null: the configured naming agent); `unavailable` if it can't run. */
+      async function nameWithAgent(
+        agentId: TuiAgent | null,
+        onChatAccount: boolean
+      ): Promise<StructuredChatNameGeneration | 'unavailable'> {
+        const {
+          generateConversationNameFromContext,
+          resolveCommitMessageSettings: resolveTextGenerationParams
+        } = await import('../../../text-generation/commit-message-text-generation')
+        const settings = resolveTextGenerationParams(
+          agentId
+            ? {
+                ...current,
+                sourceControlAi: {
+                  ...source,
+                  actions: {
+                    ...source.actions,
+                    conversationName: normalizeSourceControlActionRecipe({
+                      ...recipe,
+                      agentId
+                    })
+                  }
+                }
+              }
+            : current,
           LOCAL_COMMIT_MESSAGE_HOST_KEY,
           'conversationName',
           null
         )
         if (!settings.ok) {
           logger.warn(settings.error, log)
-          if (fallbackAgents.length) {
-            continue
-          }
           return { error: settings.error }
         }
-        target = useChatAgent
+        const target = onChatAccount
           ? await chatNamingAgentTarget(
               record,
               workspace.path,
@@ -204,31 +220,28 @@ export function structuredChatNamingDeps(
                 getGenerationRuntime: () => ({ kind: 'host' })
               }
             )
-        if (target) {
-          break
+        if (!target) {
+          logger.warn(chatNamingFailure('noAgentAvailable').error, log)
+          return 'unavailable'
         }
+        const result = await generateConversationNameFromContext(
+          { firstPrompt, recent },
+          settings.params,
+          target,
+          shouldExecute
+        )
+        if (result.success) {
+          return { name: result.name }
+        }
+        logger.warn(result.error, log)
+        return result.canceled
+          ? null
+          : {
+              error: result.error,
+              errorCode: result.errorCode,
+              failureOutput: result.failureOutput
+            }
       }
-      if (!settings?.ok) {
-        return chatNamingFailure('noAgentAvailable')
-      }
-      if (!target) {
-        const failure = chatNamingFailure('noAgentAvailable')
-        logger.warn(failure.error, log)
-        return failure
-      }
-      const result = await generateConversationNameFromContext(
-        { firstPrompt, recent },
-        settings.params,
-        target,
-        shouldExecute
-      )
-      if (result.success) {
-        return { name: result.name }
-      }
-      logger.warn(result.error, log)
-      return result.canceled
-        ? null
-        : { error: result.error, errorCode: result.errorCode, failureOutput: result.failureOutput }
     },
     onNamed: (workspaceId, sessionId) => {
       try {

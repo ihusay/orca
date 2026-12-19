@@ -3,12 +3,27 @@ import { chatNamingFailure } from '../../../shared/text-generation/chat-naming-f
 import { clampConversationNameFirstPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { hasStructuredChatPromptText } from '../../../shared/agent-session/requests/structured-agent-session-first-prompt'
 import type { StructuredChatNamingDeps } from './structured-chat-naming-types'
-import type { NamingRunFailure } from './structured-chat-naming-failures'
+import type { StructuredChatLatestTitleOutcome } from '../agent-session-wire/host/structured-agent-session-conversation-naming-types'
+
+const STALE_ERROR =
+  'The chat was renamed or cleared while its title was generated, so the new title was not saved.'
+const NO_TURNS_ERROR = 'This chat has no messages to name it from yet.'
+
+/** What the chat looked like when the person asked; the result lands only if it still does. */
+type LatestTitleRun = {
+  contextId: string | null
+  expectedName: string | null
+  expectedNameSource: 'user' | null
+  outcome: Promise<StructuredChatLatestTitleOutcome>
+}
+
+const contextIdOf = (record: AgentSessionRecord) =>
+  record.providerContextBoundary?.operationId ?? null
 
 /**
  * "Regenerate title": names a chat from its latest turns with the chat-naming model and saves the
  * result as the chat's own name, replacing whatever it is called now (a user rename included),
- * because the person asked for it. Auto-naming never overwrites a name saved this way.
+ * because the person asked for it. A rename or `/clear` made meanwhile wins over the result.
  */
 export function createStructuredChatLatestTitle(
   deps: Pick<
@@ -18,12 +33,20 @@ export function createStructuredChatLatestTitle(
   hooks: {
     refresh: (workspaceId: string, sessionId: string) => void
     warn: (sessionId: string, error: unknown) => void
-    fail: (record: AgentSessionRecord, forName: string, failure: NamingRunFailure) => void
     applied: (sessionId: string) => void
   }
 ) {
-  const active = new Set<string>()
-  const exists = (sessionId: string) => !!deps.getStore()?.getRecord(sessionId)
+  const runs = new Map<string, LatestTitleRun>()
+
+  const stillCurrent = (sessionId: string, run: Omit<LatestTitleRun, 'outcome'>): boolean => {
+    const record = deps.getStore()?.getRecord(sessionId)
+    return (
+      !!record &&
+      contextIdOf(record) === run.contextId &&
+      (record.conversationName ?? null) === run.expectedName &&
+      (record.conversationNameSource === 'user' ? 'user' : null) === run.expectedNameSource
+    )
+  }
 
   async function readTurns(sessionId: string): Promise<string> {
     const turns = (await deps.readRecentTurns?.(sessionId)) ?? ''
@@ -34,61 +57,88 @@ export function createStructuredChatLatestTitle(
     return clampConversationNameFirstPrompt(await deps.readJournalFirstPrompt(sessionId))
   }
 
-  async function run(record: AgentSessionRecord): Promise<void> {
+  async function run(
+    record: AgentSessionRecord,
+    expected: Omit<LatestTitleRun, 'outcome'>
+  ): Promise<StructuredChatLatestTitleOutcome> {
     const { sessionId } = record
-    const turns = await readTurns(sessionId)
-    if (!hasStructuredChatPromptText(turns)) {
-      return
-    }
-    const result = await deps.generate(record, turns, () => exists(sessionId), true)
-    const store = deps.getStore()
-    if (!store?.getRecord(sessionId)) {
-      return
-    }
-    if (!result) {
-      // The person asked for a title: say why none came (e.g. agy naming is off) instead of nothing.
-      hooks.fail(
-        record,
-        store.getRecord(sessionId)?.conversationName ?? '',
-        chatNamingFailure('noAgentAvailable')
-      )
-      return
-    }
-    if ('name' in result && result.name) {
-      const { applied } = await store.setUserConversationName(sessionId, result.name, 'rename')
-      if (applied) {
-        hooks.applied(sessionId)
+    const current = () => stillCurrent(sessionId, expected)
+    try {
+      const turns = await readTurns(sessionId)
+      if (!hasStructuredChatPromptText(turns)) {
+        return { error: NO_TURNS_ERROR }
       }
-      return
+      const result = await deps.generate(record, turns, current, true)
+      if (!current()) {
+        return { error: STALE_ERROR }
+      }
+      if (!result) {
+        return { error: chatNamingFailure('noAgentAvailable').error }
+      }
+      if (!('name' in result) || !result.name) {
+        return { error: 'error' in result ? result.error : chatNamingFailure('noName').error }
+      }
+      const store = deps.getStore()
+      if (!store) {
+        return { error: STALE_ERROR }
+      }
+      // The expectation refuses the write if the person renamed the chat meanwhile.
+      const { record: named, applied } = await store.setUserConversationName(
+        sessionId,
+        result.name,
+        'rename',
+        {
+          expectedName: expected.expectedName,
+          expectedNameSource: expected.expectedNameSource
+        }
+      )
+      if (!applied) {
+        return { error: STALE_ERROR }
+      }
+      hooks.applied(sessionId)
+      return { name: named.conversationName ?? result.name }
+    } catch (error) {
+      hooks.warn(sessionId, error)
+      return { error: error instanceof Error ? error.message : String(error) }
     }
-    hooks.fail(
-      record,
-      store.getRecord(sessionId)?.conversationName ?? '',
-      'error' in result ? result : chatNamingFailure('noName')
-    )
   }
 
   return {
-    active: active as ReadonlySet<string>,
-    /** Starts (or joins) a retitle; false if the host has no such chat. */
-    regenerate: (sessionId: string): boolean => {
+    /** Chats whose retitle is running and would still land; a rename or `/clear` drops one. */
+    active: (): string[] =>
+      [...runs].filter(([sessionId, entry]) => stillCurrent(sessionId, entry)).map(([id]) => id),
+    isActive: (sessionId: string): boolean => {
+      const entry = runs.get(sessionId)
+      return !!entry && stillCurrent(sessionId, entry)
+    },
+    /** Starts a retitle, or joins the one already running for the chat as it is now. */
+    regenerate: (sessionId: string): Promise<StructuredChatLatestTitleOutcome> | null => {
       const record = deps.getStore()?.getRecord(sessionId)
       if (!record) {
-        return false
+        return null
       }
-      if (active.has(sessionId)) {
-        return true
+      const existing = runs.get(sessionId)
+      if (existing && stillCurrent(sessionId, existing)) {
+        return existing.outcome
+      }
+      const expected = {
+        contextId: contextIdOf(record),
+        expectedName: record.conversationName ?? null,
+        expectedNameSource: record.conversationNameSource === 'user' ? ('user' as const) : null
       }
       const { workspaceId } = record.location
-      active.add(sessionId)
-      hooks.refresh(workspaceId, sessionId)
-      void run(record)
-        .catch((error: unknown) => hooks.warn(sessionId, error))
-        .finally(() => {
-          active.delete(sessionId)
+      const entry: LatestTitleRun = {
+        ...expected,
+        outcome: run(record, expected).finally(() => {
+          if (runs.get(sessionId) === entry) {
+            runs.delete(sessionId)
+          }
           hooks.refresh(workspaceId, sessionId)
         })
-      return true
+      }
+      runs.set(sessionId, entry)
+      hooks.refresh(workspaceId, sessionId)
+      return entry.outcome
     }
   }
 }

@@ -111,7 +111,7 @@ it.each([
       namingPrompt
     )
     db.prepare('UPDATE files SET session_row_id = ? WHERE path = ?').run(session, path)
-    db.prepare("DELETE FROM meta WHERE key = 'text_task_files_version'").run()
+    db.prepare("DELETE FROM meta WHERE key = 'text_task_files_version_2'").run()
   })
   expect(searchHits()).toContain(NAMING_RUN_ID)
 

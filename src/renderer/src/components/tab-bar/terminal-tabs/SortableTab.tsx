@@ -32,7 +32,7 @@ import { useTerminalTabActivity } from './use-terminal-tab-activity'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 
 import { useNativeChatNamingFailure } from '../session-actions/use-native-chat-naming-failure'
-import { useNativeChatNamingActive } from '../session-actions/use-native-chat-naming-active'
+import { useStructuredChatTabRetitling } from '@/runtime/native-chat/naming/structured-chat-tab-retitling'
 import { ForkMarkedName } from '../../native-chat/fork/ForkMarkedName'
 
 import {
@@ -84,8 +84,14 @@ export default function SortableTab({
   // Middle-click never closes a pinned tab; its × and menu Close ask first.
   const middleClickCloses = closable && !isPinned
   const naming = useNativeChatNamingFailure(namingFailure)
-  // While a title is generated: spinning icon and a dimmed old title.
-  const retitling = useNativeChatNamingActive(nativeChat?.sessionId, tab.worktreeId)
+  // While a title is generated for the chat: spinning icon and a dimmed old title.
+  const retitling = useStructuredChatTabRetitling(
+    nativeChat && {
+      entityId: nativeChat.sessionId,
+      worktreeId: tab.worktreeId,
+      executionHostId: nativeChat.executionHostId
+    }
+  )
   // A chat's status and unread rows name it by its conversation's pane address.
   const statusTabId = nativeChat ? chatPaneAddressTabId(nativeChat.sessionId) : tab.id
   // Why: agent-completion unread exists even with terminal-attention off; collapse both sources to one primitive so unrelated tabs don't re-render.
