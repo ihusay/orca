@@ -14,14 +14,14 @@ function observeSpinner(el: HTMLSpanElement): () => void {
   return observeOffscreenAnimation(el)
 }
 
-// Why thinner below 12px: a 2px border on a 6–8px ring leaves almost no hole and reads as a blob.
-function spinnerStrokeClass(size: number): string {
-  return size >= 12 ? 'border-[1.75px]' : 'border-[1.5px]'
+// Thinner below 10px, or the ring closes up on its centre dot.
+function dottedRingStrokeClass(size: number): string {
+  return size >= 10 ? 'border-[1.3px]' : 'border'
 }
 
 // Fill the whole ring under reduced motion so the frozen mark looks intentional (#9515).
 const BASE_CLASS =
-  'agent-working-spinner block size-full rounded-full border-solid border-agent-working-text/25 border-t-agent-working-text motion-reduce:border-agent-working-text'
+  'agent-working-spinner block size-full rounded-full border-solid border-agent-working/25 border-t-agent-working motion-reduce:border-agent-working'
 
 // Scale standard diameters with the UI spacing token, including native chat’s size setting.
 const PRESET_SIZE_CLASS: Record<number, string> = {
@@ -60,7 +60,7 @@ function AgentWorkingPulseDot({
 }
 
 /** The one agent "working" mark: braille dots (a pulsing dot when too small for them), or with "New
- *  agent loader" off an arc over a faint track. Both animate on the compositor (CSS), so they cost no
+ *  agent loader" off (this fork's default) a green dot with an arc turning around it. Both animate on the compositor (CSS), so they cost no
  *  JS input-thread work. Callers pick the diameter (or omit it to size via className). */
 export const AgentWorkingSpinner = React.memo(function AgentWorkingSpinner({
   size,
@@ -93,7 +93,12 @@ export const AgentWorkingSpinner = React.memo(function AgentWorkingSpinner({
     <span
       aria-hidden="true"
       style={style}
-      className={cn('spinner-layer-bounds block shrink-0', presetSize, className)}
+      className={cn(
+        'spinner-layer-bounds block shrink-0',
+        size !== undefined && 'relative',
+        presetSize,
+        className
+      )}
     >
       <span
         ref={observeSpinner}
@@ -101,10 +106,19 @@ export const AgentWorkingSpinner = React.memo(function AgentWorkingSpinner({
         data-agent-spinner=""
         className={cn(
           BASE_CLASS,
-          size === undefined ? undefined : spinnerStrokeClass(size),
+          size === undefined ? undefined : ['border-r-agent-working', dottedRingStrokeClass(size)],
           ringClassName
         )}
       />
+      {size === undefined ? null : (
+        <span
+          className={cn(
+            'absolute rounded-full bg-agent-working',
+            // Whole pixels on small badges, or the dot lands off centre.
+            size >= 10 ? 'inset-[30%]' : 'inset-[2px]'
+          )}
+        />
+      )}
     </span>
   )
 })

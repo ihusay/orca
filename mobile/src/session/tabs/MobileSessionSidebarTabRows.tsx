@@ -8,6 +8,8 @@ import { MobileForkMarkedName } from '../fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../fork/mobile-fork-marked-name'
 import {
   isForkedChatTab,
+  mobileSessionSplitStateAt,
+  mobileSessionTabStateAt,
   type MobileSessionTabEntry,
   type MobileSessionTabRow
 } from './mobile-session-tab-rows'
@@ -68,6 +70,8 @@ function TabRow(props: TabProps) {
     >
       <SidebarRowMark
         state={row.dotState}
+        unread={row.unread}
+        at={mobileSessionTabStateAt(row.tab)}
         mark={<MobileSessionTabMark row={row} size={SIDEBAR_MARK_SIZE - 2} />}
       />
       <SidebarRowText
@@ -122,6 +126,8 @@ function SplitRow({
     >
       <SidebarRowMark
         state={badgeState}
+        unread={entry.unread}
+        at={mobileSessionSplitStateAt(panes, entry.dotState)}
         mark={<Columns2 size={SIDEBAR_MARK_SIZE - 2} color={iconColor} strokeWidth={2} />}
       />
       <SidebarRowText title={splitTitle} unread={entry.unread} />

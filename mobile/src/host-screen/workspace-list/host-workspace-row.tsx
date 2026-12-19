@@ -6,6 +6,7 @@ import { foldHoldMs, FoldRow } from '../../components/list/section-fold'
 import { LineageRail } from '../../home/list-style/LineageRail'
 import { SimpleSessionRow } from '../../home/list-style/SimpleSessionRow'
 import { WorkspaceFoldLine } from '../../home/list-style/WorkspaceFoldLine'
+import { useSharedNowSnapshot } from '../../hooks/use-now'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import {
   isDisclosureOpen,
@@ -13,6 +14,7 @@ import {
 } from '../../worktree/agent-lineage/agent-child-disclosure'
 import {
   mainSessionsInTabOrder,
+  subagentsBadge,
   workspaceMainSessions,
   type MainSession
 } from '../../worktree/agent-lineage/workspace-main-sessions'
@@ -20,6 +22,7 @@ import { areStructurallyEqual } from '../../worktree/catalog/structural-equality
 import { sessionsByRecency } from '../../worktree/row-presentation/simple-row-chat-lines'
 import {
   sessionRowKey,
+  sessionStateDecays,
   sessionUnread
 } from '../../worktree/row-presentation/simple-session-row-state'
 import type {
@@ -173,6 +176,18 @@ function HostSession({
     [justMoved]
   )
   const open = subagents.length > 0 && disclosed
+  // What the closed "+n" hides that wants a look; its running sub-agents don't.
+  const hidden = useSharedNowSnapshot(
+    60_000,
+    useCallback(
+      (now: number) => {
+        const badge = subagentsBadge(session, (pane) => sessionUnread(item, pane), now)
+        return badge === 'working' || badge === 'monitoring' ? null : badge
+      },
+      [session, item]
+    ),
+    subagents.some((subagent) => subagent.kind === 'pane' && sessionStateDecays(subagent.row))
+  )
   const shared = {
     item,
     dimmed: row.view.dimmed,
@@ -192,6 +207,7 @@ function HostSession({
         passing={passing}
         subagentCount={subagents.length}
         subagentsOpen={open}
+        subagentsBadge={open ? null : hidden}
         onToggleSubagents={toggle}
       />
       {open

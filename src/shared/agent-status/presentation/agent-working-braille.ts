@@ -40,5 +40,3 @@ export const FRAMES = MASKS.reduce(
 )
 
 export const STILL = dotsPath(0b111111)
-export const FRAME_COUNT = GRID_COLUMNS * GRID_ROWS
-export const CYCLE_MS = (FRAME_COUNT * 1000) / 12

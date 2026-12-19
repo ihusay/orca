@@ -1,6 +1,8 @@
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import React, { useState, useCallback } from 'react'
 import { cn } from '@/lib/class-names'
+import { unreadTitleClass } from '@/lib/unread-title-class'
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import {
   opensClaudeParentConversation,
   viewClaudeAgentFromRow
@@ -256,6 +258,9 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
 
   const titleParts = sendTargetDisabledReason ? [sendTargetDisabledReason, ...tsParts] : tsParts
 
+  const unreadClass = unreadTitleClass(dotState, isUnvisited, Boolean(presentation.attention))
+  const showUnread = unreadClass !== null
+  const recent = dotState === 'done' && !isUnvisited && finishedRecently(doneAt, now)
   // Why: interpolate-size:allow-keywords is the only way to animate height to/from auto without measuring in JS; falls back to an instant swap where unsupported.
   const label = (
     <span
@@ -264,9 +269,11 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         showModel && model && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP,
         'transition-[height] duration-200 ease-out [interpolate-size:allow-keywords]',
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
-        isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
+        showUnread ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
+        recent && 'text-foreground/80',
         // Why: the selected-row fill washes out muted text — keep it readable.
-        highlighted && !isUnvisited && 'text-foreground/90'
+        highlighted && !showUnread && 'text-foreground/90',
+        unreadClass
       )}
       title={displayLabel}
     >
@@ -356,6 +363,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
                 title={null}
                 progress={presentation.progress}
                 unread={isUnvisited}
+                recent={recent}
               />
             </span>
           </TooltipTrigger>

@@ -97,6 +97,7 @@ function ChatRowComponent({
           live={chat.live}
           homeOf={chat.homeOf}
           waitsOnBackground={chat.waitsOnBackground}
+          unread={chat.unread}
         />
       </View>
       <Text
@@ -264,6 +265,7 @@ function WorkerLineComponent({
           <View style={styles.slot}>
             <AgentSpinner
               status={status ?? 'inactive'}
+              finish={item.unread ? 'unread' : undefined}
               workingMode={item.workingMode}
               sleeping={sleeping}
             />

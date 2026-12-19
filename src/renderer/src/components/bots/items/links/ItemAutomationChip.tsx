@@ -141,7 +141,7 @@ function ItemAutomationCard({
     <div className="flex flex-col gap-1">
       <p className="flex items-start gap-1.5 text-foreground">
         <span className="flex h-4 shrink-0 items-center">
-          <Hourglass className="size-3 text-agent-working" />
+          <Hourglass className="size-3 text-agent-waiting" />
         </span>
         <span className="min-w-0 font-medium">{label}</span>
       </p>

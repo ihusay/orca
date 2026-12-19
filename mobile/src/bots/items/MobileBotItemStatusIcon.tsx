@@ -53,6 +53,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   dot: { borderRadius: radii.pill, flexShrink: 0 },
   need: { backgroundColor: colors.agentQuestion },
   needStale: { backgroundColor: colors.textMuted, opacity: 0.6 },
-  ring: { borderWidth: 2, borderColor: colors.statusAmber },
+  ring: { borderWidth: 2, borderColor: colors.agentWorking },
   planned: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.textMuted }
 }))

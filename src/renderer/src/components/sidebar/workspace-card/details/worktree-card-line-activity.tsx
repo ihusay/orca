@@ -84,7 +84,7 @@ export function WorktreeCardLineActivity({
           <StatusIndicator
             status={status}
             showTooltip={false}
-            className="[--agent-working-text:currentColor] [&_svg]:text-inherit [&>.rounded-full]:bg-current"
+            className="[--agent-working:currentColor] [--agent-working-text:currentColor] [&_svg]:text-inherit [&>.rounded-full]:bg-current"
           />
         }
         label={label}
