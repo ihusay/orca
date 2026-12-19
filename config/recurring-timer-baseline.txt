@@ -49,6 +49,7 @@
 1 src/main/plugins/installation/plugin-git-repository.ts
 1 src/main/remote-policies/release-asset-policy-live-update.ts
 1 src/main/runtime/agent-state-rules/agent-state-rules-live-update.ts
+2 src/main/runtime/agent-status-api/agent-status-api-stream.ts # why: SSE keepalive heartbeat and 15s snapshot reconcile per active stream, both cleared on close
 3 src/main/runtime/mobile-cloud-relay/control-channel/relay-control-liveness.ts
 1 src/main/runtime/mobile-cloud-relay/desktop-relay-service.ts
 1 src/main/runtime/rpc/methods/orchestration/messaging/check-run.ts
