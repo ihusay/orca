@@ -4909,6 +4909,11 @@
       "useDesktopWidth": "Desktopbreite verwenden",
       "fitToPhone": "An Telefon anpassen"
     },
+    "regenerateTitle": {
+      "label": "Titel neu generieren",
+      "running": "Titel wird neu generiert…",
+      "failed": "Der Titel konnte nicht neu generiert werden. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "Hört zu",
       "preparingMic": "Mikrofon wird vorbereitet",

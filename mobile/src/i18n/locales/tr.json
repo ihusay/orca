@@ -4829,6 +4829,11 @@
       "useDesktopWidth": "Masaüstü genişliğini kullan",
       "fitToPhone": "Telefona sığdır"
     },
+    "regenerateTitle": {
+      "label": "Başlığı yeniden oluştur",
+      "running": "Başlık yeniden oluşturuluyor…",
+      "failed": "Başlık yeniden oluşturulamadı. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "Dinliyor",
       "preparingMic": "Mikrofon hazırlanıyor",
