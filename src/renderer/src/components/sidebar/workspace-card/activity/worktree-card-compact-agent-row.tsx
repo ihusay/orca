@@ -37,6 +37,8 @@ import { compactAgentStatusLine } from '#shared/agent-status/presentation/agent-
 import { getCompactAgentLineOrder } from './worktree-card-compact-agent-line-order'
 import type { ProgramStatusPresentation } from '#shared/program-status/presentation'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
+import { unreadTitleClass } from '@/lib/unread-title-class'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { AgentElsewhereLabel } from '../../AgentElsewhereLabel'
 import { rowHasRoomForElsewhere } from '../../use-agent-elsewhere-label'
@@ -258,10 +260,19 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       </span>
     ) : null
 
+  const limited = dotState === 'failed' && agentTurnHitUsageLimit(agent.entry.mainAgent?.failure)
+  const unreadClass = unreadTitleClass(
+    dotState,
+    isUnvisited,
+    limited || Boolean(presentation.attention)
+  )
+  const showUnread = unreadClass !== null
   // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
   const leadClassName = cn(
-    isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
-    highlighted && !isUnvisited && 'text-foreground'
+    'text-xs',
+    showUnread ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
+    highlighted && !showUnread && 'font-medium text-foreground',
+    unreadClass
   )
 
   const stoppingLabel = agentRowStoppingLabel(agent.entry, agent.state, t)
@@ -357,6 +368,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
             tooltipSide="right"
             progress={presentation.progress}
             unread={isUnvisited}
+            limited={limited}
           />
           {!hideIcon && (
             <span

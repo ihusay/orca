@@ -31,17 +31,18 @@ export type BotRowFold = {
   onToggle: (event: React.MouseEvent<HTMLButtonElement>) => void
 }
 
-export function BotRowMarkGlyph({ mark }: { mark: BotRowMark }): React.JSX.Element {
+export function BotRowMarkGlyph({
+  mark,
+  limited = false
+}: {
+  mark: BotRowMark
+  /** A failure at the account's usage limit. */
+  limited?: boolean
+}): React.JSX.Element {
   return mark === 'working' ? (
     <CardWorkingSpinner />
   ) : (
-    <StatusIndicator
-      status={mark}
-      showTooltip={false}
-      // The failed dot is 3px narrower than its box on each side.
-      className={mark === 'failed' ? '-mr-0.75' : undefined}
-      aria-hidden
-    />
+    <StatusIndicator status={mark} limited={limited} showTooltip={false} aria-hidden />
   )
 }
 

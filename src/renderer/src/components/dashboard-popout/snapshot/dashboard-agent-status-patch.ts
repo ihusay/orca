@@ -1,3 +1,4 @@
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import { agentRowStateDecaysAfter } from '../../../../../shared/agent-status/presentation/agent-row-decay-state'
 import { agentVerdictDisplayMark } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
@@ -84,6 +85,7 @@ export function patchDashboardSnapshotFromAgentStatus(
     bucket,
     dotState,
     verdict: agentVerdictDisplayMark(event) ?? undefined,
+    usageLimited: agentTurnHitUsageLimit(event.mainAgent?.failure) || undefined,
     workingMode,
     unseen,
     stateChangedAt: stateChanged ? event.stateStartedAt : card.stateChangedAt,

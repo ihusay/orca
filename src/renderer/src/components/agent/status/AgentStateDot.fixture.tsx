@@ -44,7 +44,7 @@ export const withProgress = defineFixture({
   render: () => <StateGrid size="md" progress={42} />
 })
 
-// Unread highlights `done` with the emerald CircleCheck; other states stay unchanged.
+// Unread turns `done` into the blue circled check; other states stay unchanged.
 export const unread = defineFixture({
   width: 420,
   render: () => (
@@ -56,5 +56,16 @@ export const unread = defineFixture({
         </li>
       ))}
     </ul>
+  )
+})
+
+// A turn stopped by a usage limit shares the failed glyph in orange.
+export const limited = defineFixture({
+  width: 420,
+  render: () => (
+    <div className="flex items-center gap-2 text-xs">
+      <AgentStateDot state="failed" size="sm" limited title={null} />
+      <span className="text-muted-foreground">Limited</span>
+    </div>
   )
 })

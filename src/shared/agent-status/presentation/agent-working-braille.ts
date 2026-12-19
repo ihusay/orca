@@ -50,5 +50,3 @@ export const FRAMES = framePaths(REGULAR)
 export const STILL = dotsPath(REGULAR, 0b111111)
 export const LARGE_FRAMES = framePaths(LARGE)
 export const LARGE_STILL = dotsPath(LARGE, 0b111111)
-export const FRAME_COUNT = GRID_COLUMNS * GRID_ROWS
-export const CYCLE_MS = (FRAME_COUNT * 1000) / 12

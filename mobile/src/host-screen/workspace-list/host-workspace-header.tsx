@@ -1,13 +1,24 @@
+import { worktreeUsageLimited } from '../../worktree/agent-lineage/worktree-usage-limited'
 import { ChevronDown, ChevronRight, Ellipsis } from 'lucide-react-native'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
+import {
+  moreUrgentAgentMarkBadge,
+  type AgentMarkBadge
+} from '#shared/agent-status/presentation/agent-mark-badge'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
+import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
+import { AgentBadgedIcon } from '../../agents/presentation/AgentBadgedIcon'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
+import { UnreadDot } from '../../agents/presentation/UnreadDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LitRow } from '../../components/list/LitRow'
 import { LINEAGE_STEP, LineageRail } from '../../home/list-style/LineageRail'
 import { RowMoreButton } from '../../home/list-style/RowMoreButton'
+import { useSharedNowSnapshot } from '../../hooks/use-now'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useIsBeside, useNothingBeside } from '../../navigation/open-beside'
@@ -17,8 +28,16 @@ import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
-import type { MainSession } from '../../worktree/agent-lineage/workspace-main-sessions'
-import { sessionRowKey } from '../../worktree/row-presentation/simple-session-row-state'
+import {
+  mainSessionBadge,
+  type MainSession
+} from '../../worktree/agent-lineage/workspace-main-sessions'
+import {
+  sessionDotState,
+  sessionRowKey,
+  sessionStateDecays,
+  sessionUnread
+} from '../../worktree/row-presentation/simple-session-row-state'
 import { RowPullRequest } from '../../worktree/row-presentation/RowPullRequest'
 import { WorktreePill } from '../../worktree/row-presentation/WorktreePill'
 import { WorktreeUnsavedName } from '../../worktree/row-presentation/WorktreeUnsavedName'
@@ -74,6 +93,7 @@ export function HostWorkspaceHeader(props: {
   const [measuredWidth, setWidth] = useState<number | null>(null)
   // Until measured, about what the toggle leaves, so icons don't appear only to fold away.
   const width = measuredWidth ?? windowWidth - TOGGLE_WIDTH - depth * LINEAGE_STEP
+  const { badges, marksUnread } = useSessionBadges(item, sessions)
   const name = item.displayName.trim() || item.repo.trim()
   const where = [props.hideProject ? null : item.repo, view.hostContextLabel]
     .filter(Boolean)
@@ -81,15 +101,33 @@ export function HostWorkspaceHeader(props: {
   const health = view.hostContextHealthLabel
   const at = props.showsTime ? workspaceActivityAt(item) : null
   const expands = sessions.length > 0
+  // The workspace's own flag, when no session's mark already says it.
+  const ownUnread = item.unread && !settling && !marksUnread
+  // With no sessions, a quiet workspace's own dot turns blue instead.
+  const statusSaysUnread =
+    isWorktreeActive(item) && (props.status === 'active' || props.status === 'done')
+  const needingYou = badges.filter((badge) => badge === 'needs').length
   const sessionLabel =
     sessions.length === 1
       ? t('homeWorkspaces.simple.sessions_one', '{{count}} session', { count: 1 })
       : t('homeWorkspaces.simple.sessions_other', '{{count}} sessions', { count: sessions.length })
+  const needYouLabel =
+    needingYou === 0
+      ? null
+      : needingYou === 1
+        ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
+        : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needingYou })
   const spoken = [
     name,
-    item.unread && !settling ? t('agents.list.unread', 'Unread') : null,
+    (item.unread && !settling) || badges.includes('unread')
+      ? t('agents.list.unread', 'Unread')
+      : null,
     sessions.length === 0 && !settling ? emptyWorkspaceState(item, props.status, t) : null,
+    badges.includes('working') ? agentStateLabel('working', t) : null,
+    badges.includes('monitoring') ? agentStateLabel('monitoring', t) : null,
+    badges.includes('failed') ? failedLabel(sessions, badges, t) : null,
     expands ? sessionLabel : null,
+    needYouLabel,
     item.linkedPR ? spokenPullRequest(item.linkedPR, t) : null,
     where,
     health
@@ -172,12 +210,15 @@ export function HostWorkspaceHeader(props: {
             {sessions.length === 0 ? (
               <AgentSpinner
                 status={settling ? 'inactive' : props.status}
+                finish={ownUnread ? 'unread' : undefined}
+                limited={worktreeUsageLimited(item.agents)}
                 workingMode={item.workingMode}
                 sleeping={props.status !== null && !isWorktreeActive(item)}
               />
             ) : open ? null : (
-              <SessionIcons sessions={sessions} max={maxIcons} />
+              <SessionIcons sessions={sessions} badges={badges} max={maxIcons} ground={ground} />
             )}
+            {ownUnread && (sessions.length > 0 || !statusSaysUnread) ? <UnreadDot /> : null}
           </View>
           <WhereLine
             where={where}
@@ -236,6 +277,74 @@ function WhereLine(props: {
   )
 }
 
+const BADGES: readonly AgentMarkBadge[] = [
+  null,
+  'needs',
+  'failed',
+  'unread',
+  'working',
+  'monitoring'
+]
+
+/** Each session's badge in order, and whether one of their marks says unread; redrawn only when the clock or a row changes one. */
+function useSessionBadges(
+  item: Worktree,
+  sessions: readonly MainSession[]
+): { badges: AgentMarkBadge[]; marksUnread: boolean } {
+  const select = useCallback(
+    (now: number) => {
+      const isUnread = (row: RuntimeWorktreeAgentRow) => sessionUnread(item, row)
+      const marksUnread = sessions.some((session) =>
+        panesOf(session).some((row) => isUnread(row) && unreadTone(sessionDotState(row, now)))
+      )
+      const badges = sessions.map((session) =>
+        BADGES.indexOf(mainSessionBadge(session, isUnread, now))
+      )
+      return `${marksUnread ? 1 : 0}${badges.join('')}`
+    },
+    [item, sessions]
+  )
+  const decays = sessions.some((session) => panesOf(session).some(sessionStateDecays))
+  const [marksUnread, ...badges] = useSharedNowSnapshot(60_000, select, decays)
+  return {
+    badges: badges.map((index) => BADGES[Number(index)] ?? null),
+    marksUnread: marksUnread === '1'
+  }
+}
+
+const panesOf = ({ row, subagents }: MainSession): RuntimeWorktreeAgentRow[] => [
+  row,
+  ...subagents.flatMap((subagent) => (subagent.kind === 'pane' ? [subagent.row] : []))
+]
+
+/** Whether every failure behind a session's failed badge only waits for usage to reset, however old it is. */
+function sessionLimited(session: MainSession): boolean {
+  const failed = panesOf(session).filter((row) => sessionDotState(row, row.updatedAt) === 'failed')
+  return (
+    failed.length > 0 &&
+    failed.every((row) => agentTurnHitUsageLimit(row.mainAgent?.failure)) &&
+    !session.subagents.some(
+      (subagent) => subagent.kind === 'embedded' && subagent.childRow.displayState === 'failed'
+    )
+  )
+}
+
+const failuresLimited = (
+  sessions: readonly MainSession[],
+  badges: readonly AgentMarkBadge[]
+): boolean =>
+  sessions.every((session, index) => badges[index] !== 'failed' || sessionLimited(session))
+
+const failedLabel = (
+  sessions: readonly MainSession[],
+  badges: readonly AgentMarkBadge[],
+  t: Translate
+): string =>
+  failuresLimited(sessions, badges)
+    ? t('agents.sections.limited', 'Limited')
+    : t('agents.sections.failed', 'Failed')
+
+/** What the mark of a workspace with no sessions says; null for a quiet one. */
 function emptyWorkspaceState(
   item: Worktree,
   status: WorktreeStatus | null,
@@ -253,18 +362,43 @@ function emptyWorkspaceState(
   )
 }
 
-function SessionIcons({ sessions, max }: { sessions: readonly MainSession[]; max: number }) {
+function SessionIcons({
+  sessions,
+  badges,
+  max,
+  ground
+}: {
+  sessions: readonly MainSession[]
+  badges: readonly AgentMarkBadge[]
+  max: number
+  ground: string
+}) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   // The "⋯" takes an icon's place once they don't all fit.
   const shown = sessions.length <= max ? sessions.length : Math.max(0, max - 1)
-  const hidden = sessions.length - shown
+  const hidden = badges.slice(shown)
   return (
     <View style={styles.icons}>
-      {sessions.slice(0, shown).map(({ row }) => (
-        <MobileAgentIcon key={sessionRowKey(row)} agentId={row.agentType ?? ''} size={ICON_SIZE} />
+      {sessions.slice(0, shown).map((session, index) => (
+        <AgentBadgedIcon
+          key={sessionRowKey(session.row)}
+          badge={badges[index] ?? null}
+          limited={sessionLimited(session)}
+          ground={ground}
+        >
+          <MobileAgentIcon agentId={session.row.agentType ?? ''} size={ICON_SIZE} />
+        </AgentBadgedIcon>
       ))}
-      {hidden > 0 ? <Ellipsis size={ICON_SIZE} color={colors.textMuted} /> : null}
+      {hidden.length > 0 ? (
+        <AgentBadgedIcon
+          badge={hidden.reduce(moreUrgentAgentMarkBadge, null)}
+          limited={failuresLimited(sessions.slice(shown), hidden)}
+          ground={ground}
+        >
+          <Ellipsis size={ICON_SIZE} color={colors.textMuted} />
+        </AgentBadgedIcon>
+      ) : null}
     </View>
   )
 }

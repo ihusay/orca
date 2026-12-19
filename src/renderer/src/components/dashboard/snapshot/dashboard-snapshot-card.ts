@@ -1,5 +1,6 @@
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import { agentRowStateDecaysAfter } from '../../../../../shared/agent-status/presentation/agent-row-decay-state'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { agentVerdictDisplayMark } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import { interactivePromptLabel } from '../../../../../shared/native-chat/input/native-chat-interactive-prompt'
 import { sayNativeChatApprovalTranslated } from '../../native-chat/prompts/native-chat-interactive-prompt'
@@ -109,6 +110,7 @@ export function buildDashboardSnapshotCard(args: {
     bucket,
     dotState,
     verdict: agentVerdictDisplayMark(row.entry) ?? undefined,
+    ...(agentTurnHitUsageLimit(row.entry.mainAgent?.failure) ? { usageLimited: true } : {}),
     ...(workingMode ? { workingMode } : {}),
     task: isTitleDerived ? '' : rowTask(row),
     repoId: workspace.projectId,

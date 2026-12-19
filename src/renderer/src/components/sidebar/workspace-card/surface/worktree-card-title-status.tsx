@@ -106,6 +106,8 @@ export type TitleStatus = {
   pendingBrowserPrompt: boolean
   /** The lane status collapsed descendants claim (needs you, failed, working); null when quiet. */
   lineageStatus: WorktreeStatus | null
+  /** Whether collapsed descendants failed, and if so only at a usage limit; null when none failed. */
+  lineageLimited: boolean | null
   /** Live working / monitoring activity across the workspace or collapsed descendants. */
   liveWork: 'working' | 'monitoring' | null
   ownAttention: 'needs' | 'failed' | null
@@ -321,6 +323,8 @@ export function WorktreeCardTitleStatusProvider({
     rollUpChildLiveWork ? (card.lineageChildRefs ?? EMPTY_CHILD_REFS) : EMPTY_CHILD_REFS
   )
   const lineageStatus = lineageLaneStatus(collapsedLineage)
+  const lineageFailure = collapsedLineage.find((exception) => exception.kind === 'failed')
+  const lineageLimited = lineageFailure ? lineageFailure.limited === true : null
   let childWorking = false
   let childMonitoring = false
   let childAttention: TitleStatus['ownAttention'] = null
@@ -355,13 +359,27 @@ export function WorktreeCardTitleStatusProvider({
         : null
   // Why: v2 has no status lane, so a needs/failed status only the terminal title reports
   // (no agent row says it) must still reach the title.
+  const ownFailureWithoutRow =
+    trackOwnWorktreeStatus &&
+    ownWorktreeStatus === 'failed' &&
+    !signals.allSignals.some((s) => s.kind === 'failed')
   const ownAttention: TitleStatus['ownAttention'] = !trackOwnWorktreeStatus
     ? null
     : ownWorktreeStatus === 'permission' && !signals.allSignals.some((s) => s.kind === 'needs')
       ? 'needs'
-      : ownWorktreeStatus === 'failed' && !signals.allSignals.some((s) => s.kind === 'failed')
+      : ownFailureWithoutRow
         ? 'failed'
         : childAttention
+  // A failure no row explains may be anything, so it outranks a collapsed child's usage limit.
+  const shownExceptions = useMemo(
+    () =>
+      ownFailureWithoutRow
+        ? exceptions.map((exception) =>
+            exception.kind === 'failed' ? { ...exception, limited: false } : exception
+          )
+        : exceptions,
+    [exceptions, ownFailureWithoutRow]
+  )
   const value = useMemo<TitleStatus>(
     () => ({
       v2,
@@ -370,10 +388,11 @@ export function WorktreeCardTitleStatusProvider({
       sleeping,
       vmState,
       vmFailure,
-      exceptions,
+      exceptions: shownExceptions,
       unread,
       pendingBrowserPrompt,
       lineageStatus,
+      lineageLimited,
       liveWork,
       ownAttention,
       at,
@@ -384,8 +403,9 @@ export function WorktreeCardTitleStatusProvider({
     [
       agents,
       at,
-      exceptions,
+      shownExceptions,
       lineageStatus,
+      lineageLimited,
       liveWork,
       offline,
       ownAttention,
@@ -411,6 +431,10 @@ export function useWorktreeCardRolledUpUnread(): boolean {
 /** What collapsed child workspaces claim for the lane, so a running child shows on its parent. */
 export function useWorktreeCardLineageLaneStatus(): WorktreeStatus | null {
   return useContext(TitleStatusContext)?.lineageStatus ?? null
+}
+
+export function useWorktreeCardLineageLimited(): boolean | null {
+  return useContext(TitleStatusContext)?.lineageLimited ?? null
 }
 
 /** Reuses the card surface's agent signals (including lineage root rows) when the caller reads the same agent list. */

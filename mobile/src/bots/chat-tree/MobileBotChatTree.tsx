@@ -181,6 +181,7 @@ const ChatGroup = memo(function ChatGroup({
                   live={chat.live}
                   homeOf={chat.homeOf}
                   waitsOnBackground={chat.waitsOnBackground}
+                  unread={chat.unread}
                 />
               )
             }

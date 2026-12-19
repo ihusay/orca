@@ -32,5 +32,5 @@ export function BackgroundTaskKindIcon({
 }
 
 function kindIconColor(colors: MobilePalette, kind: TaskKind): string {
-  return kind === 'monitor' ? colors.agentWorking : colors.textMuted
+  return kind === 'monitor' ? colors.agentMonitoring : colors.textMuted
 }

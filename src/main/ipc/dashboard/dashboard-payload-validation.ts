@@ -216,6 +216,7 @@ function isDashboardCard(value: unknown): boolean {
       card.verdict === 'interrupted' ||
       card.verdict === 'failed' ||
       card.verdict === 'unconfirmed') &&
+    (card.usageLimited === undefined || typeof card.usageLimited === 'boolean') &&
     (card.workingMode === undefined ||
       (card.dotState === 'working' && card.workingMode === 'monitoring')) &&
     isBoundedString(card.task, AGENT_STATUS_MAX_FIELD_LENGTH, true) &&

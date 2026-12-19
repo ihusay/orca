@@ -46,6 +46,7 @@ export const ThreadRow = memo(function ThreadRow({
     <ThreadCard
       thread={thread}
       home={home}
+      done={done}
       selected={selected}
       open={open}
       action={

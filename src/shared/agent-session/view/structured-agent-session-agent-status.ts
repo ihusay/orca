@@ -38,7 +38,12 @@ function structuredAgentSessionLeadState(
 export function structuredAgentSessionAgentStatus(
   summary: Pick<
     AgentSessionStatusSummary,
-    'turnOutcome' | 'stopping' | 'retrying' | 'awaitsAnswer' | 'attentionAsksOnlyQuestions'
+    | 'turnOutcome'
+    | 'stopping'
+    | 'retrying'
+    | 'awaitsAnswer'
+    | 'attentionAsksOnlyQuestions'
+    | 'usageLimitContinue'
   > & {
     status: StructuredAgentSessionProjectedStatus
     childWork?: readonly AgentChildWorkLivenessCandidate[]
@@ -59,6 +64,10 @@ export function structuredAgentSessionAgentStatus(
     mainAgent: {
       state: leadState,
       ...(leadState === 'done' && summary.turnOutcome ? { outcome: summary.turnOutcome } : {}),
+      // As a terminal agent's row says it, so every list tells a usage limit from a failure.
+      ...(leadState === 'done' && summary.turnOutcome === 'failure' && summary.usageLimitContinue
+        ? { failure: { error: 'usage_limit_exceeded' } }
+        : {}),
       ...(leadState === 'working' && summary.stopping ? { stopping: true as const } : {}),
       ...(leadState === 'working' && summary.retrying ? { retrying: summary.retrying } : {})
     }

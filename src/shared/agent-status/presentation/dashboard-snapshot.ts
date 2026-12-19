@@ -94,6 +94,8 @@ export type DashboardCard = {
   /** Additive discriminator; older pop-outs render this as ordinary working. */
   workingMode?: AgentWorkingMode
   verdict?: DashboardCardVerdict
+  /** The failure stopped at the account's usage limit; older hosts omit it. */
+  usageLimited?: boolean
   task: string
   lastUserMessage?: string
   lastAgentMessage?: string

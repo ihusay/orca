@@ -5,6 +5,7 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { HostStructuredAgentsStatuses } from '@/runtime/native-chat/agent-catalogs/host-structured-agents'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { agentRowDisplayDotState as getAgentDotState } from '#shared/agent-row-dot-state'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -184,6 +185,15 @@ export function isUnreadDoneAgent(
   isUnread: ((agent: DashboardAgentRowData) => boolean) | undefined
 ): boolean {
   return isUnread !== undefined && getAgentDotState(agent) === 'done' && isUnread(agent)
+}
+
+/** Whether every agent the folded pill groups as failed only waits for usage to reset. */
+export function summaryFailuresLimited(agents: readonly DashboardAgentRowData[]): boolean {
+  const failed = agents.filter((agent) => getAgentDotState(agent) === 'failed')
+  return (
+    failed.length > 0 &&
+    failed.every(({ entry }) => agentTurnHitUsageLimit(entry.mainAgent?.failure))
+  )
 }
 
 /** One group per state for the folded pill; unread stays in the label, never a separate glyph. */

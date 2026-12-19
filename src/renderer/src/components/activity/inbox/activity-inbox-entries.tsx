@@ -34,9 +34,10 @@ import { accessRequestPerson } from '#shared/bots/access/bot-access-request'
 import { markdownPlainText } from '#shared/markdown/markdown-plain-text'
 import { formatBotItemNumber, type BotItem } from '#shared/bots/items/bot-items'
 import {
+  activityThreadHitUsageLimit,
   activityThreadRowCopy,
   activityThreadStatusId,
-  threadAgentStateLabel
+  threadShownStateLabel
 } from '../threads/activity-thread-presentation'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 import { ActivityInboxRow, RowTimeLeft } from './ActivityInboxRow'
@@ -280,9 +281,14 @@ function AgentEntryRow({
       timestamp={entry.at}
       line={statusKind === 'message' ? markdownPlainText(statusLine) : statusLine}
       contextIcon={
-        <AgentStateDot state={activityThreadStatusId(thread)} size="sm" unread={thread.unread} />
+        <AgentStateDot
+          state={activityThreadStatusId(thread)}
+          size="sm"
+          unread={thread.unread}
+          limited={activityThreadHitUsageLimit(thread)}
+        />
       }
-      context={[threadAgentStateLabel(thread, t), where].filter(Boolean).join(' · ')}
+      context={[threadShownStateLabel(thread, t), where].filter(Boolean).join(' · ')}
       contextEnd={bot ? undefined : <ThreadAgentMark thread={thread} />}
       badge={entry.todo && !entry.gone ? t('activityInbox.toDo', 'To do') : undefined}
       selected={selected}

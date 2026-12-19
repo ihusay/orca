@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { agentRowGlyph } from '../../agents/agent-row-glyph'
+import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { agentRowSlot } from '../../agents/agent-row-slot'
 import { MobileAgentSimpleRowContent } from '../../agents/MobileAgentSimpleRowContent'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
@@ -14,14 +14,20 @@ export function SampleThreadRow({ thread }: { thread: SampleThread }) {
   const styles = useThemedStyles(homeListStylesSheet)
   const { row, origin } = thread
   const slot = agentRowSlot(row)
-  const glyph = agentRowGlyph(row, true, slot)
+  const glyph = agentStatusGlyph(row.dotState)
   return (
     <View style={styles.row}>
       <View style={styles.status}>
-        <AgentSpinner status={glyph === 'inactive' ? null : glyph} largeQuestion />
+        <AgentSpinner
+          status={glyph === 'inactive' ? null : glyph}
+          finish={row.unread === true ? 'unread' : undefined}
+          limited={slot === 'limited'}
+          largeQuestion
+        />
       </View>
       <MobileAgentSimpleRowContent
         row={row}
+        quiet={false}
         footer="workspace"
         onToggleWorkers={noWorkers}
         computer={null}

@@ -35,6 +35,8 @@ type WorktreeCardStatusSlotProps = {
   hasHeldBrowserPrompt?: boolean
   /** A collapsed descendant's needs-you, failed or working state; replaces a quieter own status. */
   lineageStatus?: WorktreeStatus | null
+  /** Whether those descendants failed only at a usage limit; null when none failed. */
+  lineageLimited?: boolean | null
   unreadTooltip: string
   onToggleUnread: React.MouseEventHandler<HTMLButtonElement>
   onPointerDown: React.PointerEventHandler<HTMLButtonElement>
@@ -62,7 +64,7 @@ const branchStatusIconClassName = `${compactReviewAndBranchStatusIconClassName} 
 // The whole sleeping row is dimmed; extra glyph tint would double-dim it.
 const sleepingStatusIconClassName = 'size-[13px] text-muted-foreground'
 // Overlay unread on the glyph's corner without widening the lane; the ring separates it from busy glyphs.
-// Blue, not amber: the lane already spends yellow and orange on working, pending checks and needs-you.
+// Blue, not amber: the lane already spends orange and yellow on needs-you and pending checks.
 const unreadAlertDotClassName =
   'pointer-events-none absolute right-0 bottom-0 size-[6px] rounded-full bg-unread ring-2 ring-worktree-sidebar'
 
@@ -100,6 +102,7 @@ export function WorktreeCardStatusSlot({
   isUnread,
   hasHeldBrowserPrompt = false,
   lineageStatus = null,
+  lineageLimited = null,
   unreadTooltip,
   onToggleUnread,
   onPointerDown,
@@ -116,15 +119,23 @@ export function WorktreeCardStatusSlot({
   const isReviewStale = reviewStale || Boolean(collectionChecks?.stale)
   const {
     activity,
+    limited: activityLimited,
     isSleeping: workspaceSleeping,
     vmRuntime,
     vmWaking
   } = useWorktreeCardSlotState(worktreeId)
   const isSleeping = useWorktreeCardTitleStatus()?.sleeping ?? workspaceSleeping
   const status = statusOverride ?? laneStatusWithLineage(activity, lineageStatus)
+  // One real failure, its own or a collapsed child's, keeps the lane red.
+  const limited =
+    statusOverride === undefined &&
+    status === 'failed' &&
+    (activity === 'failed' ? activityLimited && lineageLimited !== false : lineageLimited === true)
   const vmState = vmRuntime ? getEphemeralVmHostState(vmRuntime.status, vmWaking) : null
   const vmFailure = vmRuntime?.failure ?? null
-  const statusLabel = getWorktreeStatusLabel(status) || status
+  const statusLabel = limited
+    ? t('threads.limited', 'Limited')
+    : getWorktreeStatusLabel(status) || status
   const canShowReviewStatus =
     newCardStyle &&
     showStatus &&
@@ -173,7 +184,19 @@ export function WorktreeCardStatusSlot({
     : statusWithUnread
   // The lane holds the card's only unread dot (agent rows and the folded pill draw none), so it
   // stays on over working/permission glyphs; the corner ring keeps it legible against them.
-  const showPassiveAlert = showStatus && (newCardStyle ? hasAlertDot : hasHeldBrowserPrompt)
+  // A finish's own circled check already says unread.
+  const glyphShowsUnread =
+    isUnread &&
+    !vmState &&
+    !canShowSleepingStatus &&
+    !canShowReviewStatus &&
+    !canShowBranchStatus &&
+    (status === 'done' || status === 'active')
+  const showPassiveAlert =
+    showStatus &&
+    (newCardStyle
+      ? hasAlertDot && (hasHeldBrowserPrompt || !glyphShowsUnread)
+      : hasHeldBrowserPrompt)
   const passiveAlertSizeClassName = newCardStyle ? 'size-5' : 'size-4'
   const reviewStaleProps = isReviewStale
     ? { ref: observeOffscreenAnimation, onAnimationStart: handleShimmerAnimationStart }
@@ -214,7 +237,13 @@ export function WorktreeCardStatusSlot({
   ) : newCardStyle && showStatus ? (
     <>
       <span className={cn('inline-flex size-5 items-center justify-center', className)}>
-        <StatusIndicator status={status} aria-hidden="true" tooltipSide="right" />
+        <StatusIndicator
+          status={status}
+          unread={isUnread}
+          limited={limited}
+          aria-hidden="true"
+          tooltipSide="right"
+        />
       </span>
       <span className="sr-only">{passiveStatusAnnouncement}</span>
     </>
@@ -222,6 +251,8 @@ export function WorktreeCardStatusSlot({
     <>
       <StatusIndicator
         status={status}
+        unread={isUnread}
+        limited={limited}
         aria-hidden="true"
         className={className}
         tooltipSide="right"
@@ -262,10 +293,15 @@ export function WorktreeCardStatusSlot({
     ? t('auto.components.sidebar.WorktreeCardStatusSlot.markAsRead', 'Mark as read')
     : t('auto.components.sidebar.WorktreeCardStatusSlot.markAsUnread', 'Mark as unread')
   const statusTooltipLabel = vmState ? getVmStateLabel(vmState, t) : passiveStatusLabel
-  // A running or blocked turn is newer than the prior turn's unread, so it keeps its glyph and the bell becomes a dot.
+  // A running or blocked turn is newer than the prior turn's unread, so it keeps its glyph and the bell becomes a dot; a finish's glyph says unread itself.
   // Monitoring keeps the bell: that turn has ended and its result is waiting for the user.
   const showsUnreadBell =
-    isUnread && !(showStatus && !vmState && (status === 'working' || status === 'permission'))
+    isUnread &&
+    !(
+      showStatus &&
+      !vmState &&
+      (status === 'working' || status === 'permission' || glyphShowsUnread)
+    )
   const tooltip = [
     showStatus && !showsUnreadBell ? statusTooltipLabel : null,
     hasHeldBrowserPrompt ? pendingPromptLabel : null,
@@ -327,7 +363,13 @@ export function WorktreeCardStatusSlot({
                   {branchStatusIcon}
                 </span>
               ) : showStatus ? (
-                <StatusIndicator status={status} aria-hidden="true" showTooltip={false} />
+                <StatusIndicator
+                  status={status}
+                  unread={isUnread}
+                  limited={limited}
+                  aria-hidden="true"
+                  showTooltip={false}
+                />
               ) : (
                 <span className="sr-only">{actionLabel}</span>
               )
@@ -345,6 +387,8 @@ export function WorktreeCardStatusSlot({
                 ) : (
                   <StatusIndicator
                     status={status}
+                    unread={isUnread}
+                    limited={limited}
                     aria-hidden="true"
                     showTooltip={false}
                     className="transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0"
@@ -353,7 +397,7 @@ export function WorktreeCardStatusSlot({
                 {isUnread ? (
                   <>
                     <FilledBellIcon className="absolute size-[13px] text-unread-bell opacity-0 drop-shadow-sm transition-opacity group-hover/unread:opacity-100 group-focus-within/unread:opacity-100" />
-                    {classicAlertDot}
+                    {glyphShowsUnread && !hasHeldBrowserPrompt ? null : classicAlertDot}
                   </>
                 ) : (
                   <>

@@ -78,6 +78,8 @@ const darkColors = {
   onCreateActionFill: '#ffffff',
 
   accentBlue: '#3276f2',
+  unreadDot: '#60a5fa',
+  unreadText: '#8ec5ff',
   // White text preserves contrast on saturated accent fills.
   onAccent: '#ffffff',
 
@@ -86,10 +88,12 @@ const darkColors = {
   statusAmber: '#eab308',
   // Amber as words: the fill colour is under 4.5:1 on white.
   statusAmberText: '#eab308',
-  // Desktop's --agent-working and its emerald done dot; light steps each down to 3:1 or better on white.
-  agentWorking: '#eab308',
-  agentWorkingTrack: 'rgba(234, 179, 8, 0.25)',
-  agentDone: '#10b981',
+  // Green on the phone, where desktop's yellow sits too close to the orange that needs you; then desktop's --agent-monitoring, and amber for lost contact.
+  agentWorking: '#4ade80',
+  agentWorkingTrack: 'rgba(74, 222, 128, 0.25)',
+  agentWorkingDot: '#4ade80',
+  agentMonitoring: '#eab308',
+  agentWaiting: '#f59e0b',
   // Desktop's --agent-question: something waits on the owner (an item that needs you).
   agentQuestion: '#f97316',
   // The Needs you words in the icon's hue (not desktop's pale orange-300), 7.9:1 on the page; and its 12% fill.
@@ -203,14 +207,18 @@ const lightColors: MobilePalette = {
   onCreateActionFill: '#ffffff',
 
   accentBlue: '#225be3',
+  unreadDot: '#2563eb',
+  unreadText: '#1447e6',
   onAccent: '#ffffff',
 
   statusGreen: '#147638',
   statusAmber: '#ca8a04',
   statusAmberText: '#a16207',
-  agentWorking: '#a16207',
-  agentWorkingTrack: 'rgba(161, 98, 7, 0.25)',
-  agentDone: '#147638',
+  agentWorking: '#00a63e',
+  agentWorkingTrack: 'rgba(0, 166, 62, 0.25)',
+  agentWorkingDot: '#00a63e',
+  agentMonitoring: '#a16207',
+  agentWaiting: '#f59e0b',
   agentQuestion: '#ea580c',
   agentQuestionText: '#c2410c',
   agentQuestionTint: 'rgba(234, 88, 12, 0.12)',

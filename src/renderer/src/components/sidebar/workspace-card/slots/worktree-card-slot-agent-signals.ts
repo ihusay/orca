@@ -1,3 +1,4 @@
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import type { AgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 import type { AgentChildRowModel } from '#shared/agent-status/presentation/agent-child-row-model'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
@@ -67,6 +68,7 @@ export function buildSlotAgentSignals(
         kind,
         at: slotLineAt(agent, kind),
         monitoring: dotState === 'monitoring',
+        limited: kind === 'failed' && agentTurnHitUsageLimit(agent.entry.mainAgent?.failure),
         ...(countedByChild ? { countedByChild } : {})
       }
     }

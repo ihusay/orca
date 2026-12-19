@@ -114,7 +114,7 @@ export const MobileHomeAutomationRunRow = memo(function MobileHomeAutomationRunR
     >
       {lit ? <LitRow onGroup /> : null}
       <View style={list.status}>
-        <AgentSpinner status={runSpinnerStatus(run)} />
+        <AgentSpinner status={runSpinnerStatus(run)} finish="success" />
       </View>
       <View style={list.text}>
         <Text style={list.title} numberOfLines={1}>

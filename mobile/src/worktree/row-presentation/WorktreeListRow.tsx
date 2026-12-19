@@ -1,3 +1,4 @@
+import { worktreeUsageLimited } from '../agent-lineage/worktree-usage-limited'
 import { memo } from 'react'
 import {
   Bell,
@@ -112,6 +113,8 @@ function WorktreeListRowComponent({
   // A bot worker line shows its own agents' state.
   const status = view.botFacts?.status ?? rowStatus
   const isSleeping = status !== null && !isWorktreeActive(item)
+  // A finish's own blue check already says unread.
+  const glyphShowsUnread = !isSleeping && (status === 'done' || status === 'active')
   const isFolderWorkspace = item.workspaceKind === 'folder-workspace'
   const folderMeta =
     item.comment?.trim() || item.path || t('components.worktreeListRow.folder', 'Folder')
@@ -254,12 +257,18 @@ function WorktreeListRowComponent({
             delayLongPress={400}
           >
             <View style={styles.indicatorCol}>
-              <AgentSpinner status={status} workingMode={item.workingMode} sleeping={isSleeping} />
-              {item.unread && (
+              <AgentSpinner
+                status={status}
+                finish={item.unread ? 'unread' : undefined}
+                limited={worktreeUsageLimited(item.agents)}
+                workingMode={item.workingMode}
+                sleeping={isSleeping}
+              />
+              {item.unread && !glyphShowsUnread && (
                 <Bell
                   size={10}
-                  color={colors.statusAmber}
-                  fill={colors.statusAmber}
+                  color={colors.unreadDot}
+                  fill={colors.unreadDot}
                   style={styles.unreadBell}
                 />
               )}

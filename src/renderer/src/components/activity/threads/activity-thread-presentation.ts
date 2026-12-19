@@ -1,3 +1,4 @@
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import { markdownPlainText } from '#shared/markdown/markdown-plain-text'
 import { sliceAtGraphemeCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
@@ -203,6 +204,13 @@ export function threadAgentStateLabel(thread: AgentPaneThread, t: Translate = tr
   return activityStatusLabel(activityThreadStatusId(thread), t)
 }
 
+/** The state beside a thread's icon; its group heading keeps the plain state. */
+export function threadShownStateLabel(thread: AgentPaneThread, t: Translate = translate): string {
+  return activityThreadStatusId(thread) === 'failed' && activityThreadHitUsageLimit(thread)
+    ? t('threads.limited', 'Limited')
+    : threadAgentStateLabel(thread, t)
+}
+
 export function activityStatusLabel(status: ActivityThreadStatusId, t: Translate): string {
   // Literal translation keys/fallbacks register catalog references and avoid bundling every state string at boot.
   switch (status) {
@@ -296,7 +304,7 @@ export function activityThreadRowCopy(
   if (state !== 'done' && state !== 'idle') {
     return {
       taskTitle,
-      statusLine: threadAgentStateLabel(thread, t),
+      statusLine: threadShownStateLabel(thread, t),
       statusKind: 'state',
       needsAttention,
       workspaceLabel
@@ -339,4 +347,12 @@ export function activityThreadRowIdentity(
     showProject,
     showWorkspace: !showProject || !(headerNamesWorkspace || repeatsProject)
   }
+}
+
+/** Whether the thread's failure only waits for the account's usage to reset. */
+export function activityThreadHitUsageLimit(
+  thread: Pick<AgentPaneThread, 'currentAgentEntry' | 'paneEntry' | 'latestEvent'>
+): boolean {
+  const entry = thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry
+  return agentTurnHitUsageLimit(entry?.mainAgent?.failure)
 }

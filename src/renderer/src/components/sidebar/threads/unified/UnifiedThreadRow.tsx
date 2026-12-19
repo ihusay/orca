@@ -11,7 +11,8 @@ import { RowHoverControls } from './RowHoverControls'
 import { useThreadChatNaming } from './use-thread-chat-naming'
 import { useThreadRunning } from './use-thread-running'
 import { placeholderTabId } from './thread-archive-rule'
-import { threadCornerMark, type ThreadMark } from './thread-mark'
+import { threadAgentStatus, threadCornerMark, type ThreadMark } from './thread-mark'
+import { ThreadPlaceGlyph, type ThreadPlace } from './ThreadPlaceGlyph'
 import { useThreadRowFacts } from './thread-row-facts'
 import { threadRowPlaces } from './thread-row-places'
 import { ThreadRowControls } from './ThreadRowControls'
@@ -46,6 +47,21 @@ function rowMark(
     return thread.unread ? 'unread' : undefined
   }
   return mark === 'woke' ? mark : threadCornerMark(thread, mark)
+}
+
+function quietPlace(
+  thread: SidebarThread,
+  archived: boolean,
+  snoozed: boolean,
+  showsStatus: boolean
+): ThreadPlace | undefined {
+  if (archived) {
+    return 'done'
+  }
+  if (snoozed) {
+    return 'snoozed'
+  }
+  return showsStatus && !thread.unread && threadAgentStatus(thread) === 'done' ? 'read' : undefined
 }
 
 function snoozeMenuState(thread: SidebarThread, snoozed: boolean, snoozable: boolean) {
@@ -125,9 +141,11 @@ export function UnifiedThreadRow({
     quiet && !archived && (facts.mark === 'working' || facts.mark === 'monitoring')
   const namesProject = archived || snoozed || view.threadGroupBy !== 'repo'
   const mark = archived || snoozed ? undefined : rowMark(thread, facts.mark, view.status)
+  const place = mark ? undefined : quietPlace(thread, archived, snoozed, view.status)
   // Without statuses, unread is the only mark, and it does not stand in for the time.
   const state = (
     <ThreadMarkSwap mark={mark}>
+      {place ? <ThreadPlaceGlyph place={place} /> : null}
       {snoozed && snoozedUntil !== undefined ? (
         <SnoozeWakeTime until={snoozedUntil} />
       ) : view.timestamp && !(mark && view.status) ? (

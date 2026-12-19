@@ -41,6 +41,8 @@ import {
   subscribeArchivedPanes,
   useUnifiedThreads
 } from '../../threads/unified/unified-threads-store'
+import { agentVerdictDisplayMark } from '#shared/agent-status/lifecycle/agent-main-agent-verdict'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { isAgentStatusFresh } from '../../../../../../shared/agent-status/contracts/agent-status-freshness'
 
 export { worktreeActivityFields }
@@ -156,6 +158,43 @@ export function selectWorktreeActivityStatus(
   hostId?: ExecutionHostId
 ): WorktreeStatus {
   return resolveCachedStatusMemo(statusInputs, worktreeId, hostId).status
+}
+
+/** Whether every failure behind a workspace's failed dot only waits for usage to reset. */
+export function selectWorktreeUsageLimited(
+  statusInputs: WorktreeActivityInputs,
+  worktreeId: string
+): boolean {
+  if (selectWorktreeActivityStatus(statusInputs, worktreeId) !== 'failed') {
+    return false
+  }
+  const now = Date.now()
+  const failed = withoutArchivedRows(
+    getSharedWorktreeAgentRowsSelector(worktreeId)(statusInputs),
+    archivedForWorktree(useUnifiedThreads.getState(), worktreeId)
+  ).filter(
+    ({ entry }) =>
+      agentVerdictDisplayMark(entry) === 'failed' &&
+      !entry.restoredUnconfirmed &&
+      !entry.paneSleep &&
+      isAgentStatusFresh(entry, now)
+  )
+  return (
+    failed.length > 0 &&
+    failed.every(({ entry }) => agentTurnHitUsageLimit(entry.mainAgent?.failure))
+  )
+}
+
+/** {@link selectWorktreeUsageLimited}, live. */
+export function useWorktreeUsageLimited(worktreeId: string): boolean {
+  const view = useAppStateView()
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeWorktreeActivityFor(worktreeId, listener),
+    [worktreeId]
+  )
+  return useAppViewExternalStore(subscribe, () =>
+    selectWorktreeUsageLimited(view.getState(), worktreeId)
+  )
 }
 
 /** What a workspace's terminal titles say before explicit agent rows rank over them: a failed hook on one

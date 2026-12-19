@@ -8,6 +8,7 @@ import { WorktreeCardStatusSlot } from './WorktreeCardStatusSlot'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import {
   useWorktreeCardLineageLaneStatus,
+  useWorktreeCardLineageLimited,
   useWorktreeCardRolledUpUnread
 } from './worktree-card-title-status'
 
@@ -26,6 +27,7 @@ export function WorktreeCardStatusLane({
   // The dot also speaks for its agents and collapsed child workspaces.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
   const lineageStatus = useWorktreeCardLineageLaneStatus()
+  const lineageLimited = useWorktreeCardLineageLimited()
 
   if (isWindowMarker) {
     return (
@@ -58,6 +60,7 @@ export function WorktreeCardStatusLane({
         isUnread={card.worktree.isUnread || rolledUpUnread || sleepingMail}
         hasHeldBrowserPrompt={hasHeldBrowserPrompt}
         lineageStatus={lineageStatus}
+        lineageLimited={lineageLimited}
         unreadTooltip={card.unreadTooltip}
         onPointerDown={card.stopQuickActionPointerPropagation}
         onToggleUnread={card.handleToggleUnreadQuick}

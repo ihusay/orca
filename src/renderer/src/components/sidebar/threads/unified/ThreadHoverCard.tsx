@@ -9,7 +9,7 @@ import { ThreadAgentIcon } from './ThreadRowMarks'
 
 const MARK_TEXT_CLASS: Record<ThreadMark, string> = {
   working: 'text-agent-working-text',
-  monitoring: 'text-agent-working-text',
+  monitoring: 'text-agent-monitoring',
   blocked: 'text-agent-question-text',
   waiting: 'text-agent-question-text',
   permission: 'text-agent-question-text',

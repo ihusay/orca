@@ -136,8 +136,8 @@ function BotNowLine({
 const NOTHING_RUNS: BotQuietFacts = { running: null, next: null }
 
 /** The picture's corner while nothing waits or runs: the stopped mark when a chat, worker or run is
- *  held at its usage limit, else Idle, so a stopped bot never reads as fine. */
-function QuietMark({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element {
+ *  held at its usage limit, so a stopped bot never reads as fine; else nothing. */
+function QuietMark({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element | null {
   const statusWorkers = useBotStatusWorkerWorkspaces(bot, home)
   const workspaces = useMemo(
     () => [folderWorkspaceKey(home.id), ...statusWorkers.map((worktree) => worktree.id)],
@@ -145,9 +145,18 @@ function QuietMark({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JS
   )
   const [stop] = useBotUsageLimitStops(bot, workspaces)
   return stop ? (
-    <UsageLimitStopMark stop={stop} className="size-2.5" />
-  ) : (
-    <AgentStateDot state="idle" title={null} />
+    <PictureCorner>
+      <UsageLimitStopMark stop={stop} className="size-2.5" />
+    </PictureCorner>
+  ) : null
+}
+
+/** Cut from the picture, so it is drawn only around a mark. */
+function PictureCorner({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
+      {children}
+    </span>
   )
 }
 
@@ -197,15 +206,13 @@ export function BotPanelHeader({
           className="rounded-[9px]"
         >
           {/* A down server's bot shows no live state, as its sidebar row doesn't. */}
-          {bot.paused || offline || working ? null : (
-            <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full bg-sidebar">
-              {now.needsYou > 0 || !home ? (
-                <AgentStateDot state={now.needsYou > 0 ? 'waiting' : 'idle'} title={null} />
-              ) : (
-                <QuietMark bot={bot} home={home} />
-              )}
-            </span>
-          )}
+          {bot.paused || offline || working ? null : now.needsYou > 0 ? (
+            <PictureCorner>
+              <AgentStateDot state="waiting" title={null} />
+            </PictureCorner>
+          ) : home ? (
+            <QuietMark bot={bot} home={home} />
+          ) : null}
         </BotPictureButton>
       </fieldset>
       <div className="min-w-0 flex-1">

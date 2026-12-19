@@ -1,5 +1,6 @@
 import React from 'react'
-import { CircleX } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
@@ -13,7 +14,9 @@ function slotLabel(signal: SlotSignal, t: Translate): string | undefined {
     case 'needs':
       return t('sidebar.cardSlot.needsYouLabel', 'Waiting on you')
     case 'failed':
-      return t('sidebar.cardSlot.failedLabel', 'Last turn failed')
+      return signal.limited
+        ? t('threads.limited', 'Limited')
+        : t('sidebar.cardSlot.failedLabel', 'Last turn failed')
     case 'unread':
       return signal.manual
         ? t('sidebar.cardSlot.markedUnread', 'Marked unread by you')
@@ -94,17 +97,20 @@ export function WorktreeCardStatusPill({ signal }: { signal: PillSignal }): Reac
       title={slotLabel(signal, t)}
       className={cn(
         'inline-flex h-4 shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] px-1.5 text-3xs leading-none font-semibold',
-        signal.kind === 'needs'
+        signal.kind === 'needs' || signal.limited
           ? 'bg-agent-question/15 text-agent-question-text'
           : 'bg-destructive/15 text-destructive'
       )}
     >
       {signal.kind === 'failed' ? (
-        // A crossed circle, not a red dot, so failed never reads like the blue unread dot.
-        <CircleX className="size-2.5 shrink-0" aria-hidden="true" />
-      ) : null}
+        <CircleAlert className="size-2.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <AgentQuestionIcon className="size-2.5 shrink-0" />
+      )}
       {signal.kind === 'failed'
-        ? t('sidebar.cardSlot.failed', 'Failed')
+        ? signal.limited
+          ? t('threads.limited', 'Limited')
+          : t('sidebar.cardSlot.failed', 'Failed')
         : signal.count > 1
           ? t('sidebar.cardSlot.needYouCount', '{{count}} need you', {
               count: signal.count

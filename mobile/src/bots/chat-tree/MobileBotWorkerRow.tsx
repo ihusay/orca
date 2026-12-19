@@ -1,7 +1,6 @@
 // A bot worker's row: the Chats tab lists it under its chat, an item's Links and a chat's worker strip list it flat.
 import { View } from 'react-native'
-import { CircleX } from 'lucide-react-native'
-import { AGENT_FAILURE_COLOR, AgentStateDot } from '../../agents/presentation/AgentStateDot'
+import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
 import { ListRow } from '../../components/list/ListGroup'
 import { useSharedNowSnapshot } from '../../hooks/use-now'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -44,7 +43,7 @@ function WorkerIcon({ state }: { state: BotChatTreeWorker['state'] }) {
     case 'done':
       return <AgentStateDot state="done" decorative />
     case 'failed':
-      return <CircleX size={13} color={AGENT_FAILURE_COLOR} />
+      return <AgentStateDot state="failed" decorative />
   }
 }
 

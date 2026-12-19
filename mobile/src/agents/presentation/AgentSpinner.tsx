@@ -4,46 +4,37 @@ import { View } from 'react-native'
 import type { AgentWorkingMode } from '#shared/agent-status/contracts/agent-status-types'
 import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { radii, type MobilePalette } from '../../theme/mobile-theme'
+import { radii } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { ArrivalFade } from '../../components/motion/ArrivalFade'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { ProgressRing } from './ProgressRing'
-import { AGENT_FAILURE_COLOR, AgentQuestionIcon } from './AgentStateDot'
+import { AgentQuestionIcon, SettledAgentGlyph } from './AgentStateDot'
 import { AgentWorkingSpinner } from './AgentWorkingSpinner'
 
 const STATUS_SLOT_SIZE = 12
 const LARGE_QUESTION_SIZE = 18
+const LARGE_GLYPH_SIZE = 14
 
-export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting'
+export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting' | 'unverifiable'
 
-// Match desktop sidebar StatusIndicator colors/sizes for the worktree rollup; palette distinguishes moving/alive/completed states.
-const agentStatusColors = (
-  colors: MobilePalette
-): Record<Exclude<WorktreeStatus, 'permission'>, string> => ({
-  working: colors.agentWorking,
-  monitoring: colors.agentWorking,
-  active: colors.agentDone,
-  done: colors.agentDone,
-  failed: AGENT_FAILURE_COLOR,
-  interrupted: colors.textMuted,
-  unconfirmed: colors.statusAmber,
-  inactive: 'rgba(115,115,115,0.4)'
-})
-
-const QUIET_STATUSES: ReadonlySet<WorktreeStatus> = new Set(['active', 'done', 'inactive'])
+const QUIET_STATUSES: ReadonlySet<AgentSpinnerStatus> = new Set(['active', 'done', 'inactive'])
 
 type AgentSpinnerProps = {
   sleeping?: boolean
   status: AgentSpinnerStatus | null
+  /** How a finish draws: a grey check once read, a blue circled one while unread, a green dot for a completed automation run. */
+  finish?: 'unread' | 'success'
+  /** A failure at the account's usage limit. */
+  limited?: boolean
   workingMode?: AgentWorkingMode
   /** A working program's own percentage, 0 to 100: the ring fills to it instead of turning. */
   progress?: number
   paused?: boolean
   visibilityKey?: string
-  /** For columns with room: a "?" needs more size than a dot to read. */
+  /** For columns with room: larger glyphs, the "?" most of all. */
   largeQuestion?: boolean
 }
 
@@ -77,6 +68,8 @@ function ArrivingAgentStatus(props: AgentSpinnerProps) {
 
 function AgentStatusGlyph({
   status,
+  finish,
+  limited,
   sleeping = false,
   workingMode,
   progress,
@@ -102,9 +95,6 @@ function AgentStatusGlyph({
   const monitoring =
     status === 'monitoring' || (status === 'working' && workingMode === 'monitoring')
 
-  const palette = agentStatusColors(colors)
-  const color = palette[status] ?? palette.inactive
-
   if (monitoring) {
     return (
       <View
@@ -112,18 +102,7 @@ function AgentStatusGlyph({
         style={styles.wrapper}
         accessibilityLabel={t('components.agentSpinner.monitoring', 'Monitoring background tasks')}
       >
-        <Activity size={STATUS_SLOT_SIZE} color={palette.working} />
-      </View>
-    )
-  }
-
-  if (status === 'unconfirmed') {
-    return (
-      <View
-        style={styles.wrapper}
-        accessibilityLabel={t('components.agentSpinner.unconfirmed', 'Couldn’t confirm')}
-      >
-        <View style={styles.dashedRing} />
+        <Activity size={STATUS_SLOT_SIZE} color={colors.agentMonitoring} />
       </View>
     )
   }
@@ -161,9 +140,38 @@ function AgentStatusGlyph({
     )
   }
 
+  if (status === 'done' && finish === 'success') {
+    return (
+      <View style={styles.wrapper}>
+        <View style={styles.dot} />
+      </View>
+    )
+  }
+
+  // A quiet open workspace says nothing until it has a result to read.
+  const settled =
+    status === 'active'
+      ? finish === 'unread'
+        ? 'done'
+        : 'idle'
+      : status === 'inactive'
+        ? 'idle'
+        : status
   return (
-    <View style={styles.wrapper}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
+    <View
+      style={styles.wrapper}
+      accessibilityLabel={
+        settled === 'unconfirmed' || settled === 'unverifiable'
+          ? agentStateLabel(settled, t)
+          : undefined
+      }
+    >
+      <SettledAgentGlyph
+        state={settled}
+        size={largeQuestion ? LARGE_GLYPH_SIZE : STATUS_SLOT_SIZE}
+        unread={finish === 'unread'}
+        limited={limited}
+      />
     </View>
   )
 }
@@ -180,14 +188,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   dot: {
     width: 8,
     height: 8,
-    borderRadius: radii.pill
-  },
-  dashedRing: {
-    width: 8,
-    height: 8,
     borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: agentStatusColors(colors).unconfirmed
+    backgroundColor: colors.statusGreen
   }
 }))

@@ -1,7 +1,12 @@
 import { expect, it, vi } from 'vitest'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { mountFixture } from '../../test-support/mount-fixture'
-import { mainSessionsInTabOrder, workspaceMainSessions } from './workspace-main-sessions'
+import {
+  mainSessionBadge,
+  mainSessionsInTabOrder,
+  subagentsBadge,
+  workspaceMainSessions
+} from './workspace-main-sessions'
 
 vi.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) },
@@ -62,4 +67,30 @@ it('orders sessions as the tab bar does, then those with no tab, oldest first', 
     'no-tab-old',
     'no-tab-new'
   ])
+})
+
+it('shows a hidden sub-agent that needs you on its session’s icon', () => {
+  const [session] = workspaceMainSessions(
+    [row('main', { state: 'working' }), row('child', { parentPaneKey: 'main', state: 'waiting' })],
+    true
+  )
+  const read = () => false
+  const [asking] = workspaceMainSessions(
+    [
+      row('main', {
+        subagentObservation: 'live',
+        subagents: [{ id: 'inner', state: 'waiting', startedAt: NOW }]
+      })
+    ],
+    true
+  )
+  expect(names([asking!])).toEqual([['main', ['inner']]])
+  expect(mainSessionBadge(asking!, read, NOW)).toBe('needs')
+  expect(mainSessionBadge(session!, read, NOW)).toBe('needs')
+  const [finished] = workspaceMainSessions(
+    [row('main'), row('child', { parentPaneKey: 'main' })],
+    true
+  )
+  expect(mainSessionBadge(finished!, read, NOW)).toBeNull()
+  expect(subagentsBadge(finished!, ({ paneKey }) => paneKey === 'child', NOW)).toBe('unread')
 })

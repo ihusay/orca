@@ -6,10 +6,11 @@ import { useNow } from '@/lib/window-activity/use-now'
 import { cn } from '@/lib/class-names'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import {
-  formatAbsoluteDate,
+  activityThreadHitUsageLimit,
   activityThreadStatusId,
+  formatAbsoluteDate,
   formatRelativeTime,
-  threadAgentStateLabel
+  threadShownStateLabel
 } from '../threads/activity-thread-presentation'
 import type { ActivityThreadGroup, AgentPaneThread } from '../threads/activity-thread-types'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -59,12 +60,18 @@ export function ThreadAgentStateIndicator({
 }): React.JSX.Element {
   const t = useTranslate()
   const state = activityThreadStatusId(thread)
-  const label = threadAgentStateLabel(thread, t)
+  const label = threadShownStateLabel(thread, t)
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="inline-flex size-4 shrink-0 items-center justify-center">
-          <AgentStateDot state={state} size="md" title={null} unread={thread.unread} />
+          <AgentStateDot
+            state={state}
+            size="md"
+            title={null}
+            unread={thread.unread}
+            limited={activityThreadHitUsageLimit(thread)}
+          />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
@@ -110,7 +117,12 @@ export function ActivityStatusGroupHeader({
     >
       {group.state ? (
         <span className="inline-flex size-4 shrink-0 items-center justify-center">
-          <AgentStateDot state={group.state} size="sm" />
+          <AgentStateDot
+            state={group.state}
+            size="sm"
+            unread={group.threads.some((thread) => thread.unread)}
+            limited={group.threads.every(activityThreadHitUsageLimit)}
+          />
         </span>
       ) : null}
       <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.05em] text-foreground/80 transition-colors group-hover:text-foreground">

@@ -42,6 +42,7 @@ function sampleRow(thread: typeof first) {
       key={thread.paneKey}
       thread={thread}
       home={thread === home}
+      done={done}
       selected={thread === home}
       open={() => {}}
       action={

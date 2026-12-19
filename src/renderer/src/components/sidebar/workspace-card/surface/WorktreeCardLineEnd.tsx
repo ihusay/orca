@@ -50,10 +50,15 @@ export function WorktreeCardLineEnd({
   const fold = lineageChildCount > 0 && onLineageToggle ? onLineageToggle : null
   const showCount = fold !== null && lineageCollapsed
   const mark = worktreeLineMark(status)
+  const limited =
+    mark === 'failed' &&
+    status.exceptions.some((exception) => exception.kind === 'failed' && exception.limited)
   const label =
     mark === 'page-prompt'
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
-      : mark && getWorktreeStatusLabel(mark)
+      : limited
+        ? t('threads.limited', 'Limited')
+        : mark && getWorktreeStatusLabel(mark)
   const foldDescribedBy = [showCount && countId, mark && markId].filter(Boolean).join(' ')
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
   // Open in another window: only its state and fold arrow show, before the window icon.
@@ -101,12 +106,15 @@ export function WorktreeCardLineEnd({
           >
             {mark === 'monitoring' ? (
               <Activity
-                className="size-3 text-agent-working-text"
+                className="size-3 text-agent-monitoring"
                 strokeWidth={2.4}
                 aria-hidden="true"
               />
             ) : (
-              <BotRowMarkGlyph mark={mark === 'page-prompt' ? 'permission' : mark} />
+              <BotRowMarkGlyph
+                mark={mark === 'page-prompt' ? 'permission' : mark}
+                limited={limited}
+              />
             )}
           </span>
         ) : vmState ? (

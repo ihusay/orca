@@ -33,6 +33,8 @@ type CompactAgentSummaryButtonProps = {
   agents?: DashboardAgentRowData[]
   groups?: readonly AgentGroupSummary[]
   executionHostId?: ExecutionHostId
+  /** Every failed agent here stopped at a usage limit. */
+  limited?: boolean
   subjectLabel: string
   expanded: boolean
   onToggle: () => void
@@ -89,6 +91,7 @@ export function CompactAgentSummaryButton({
   agents = EMPTY_AGENTS,
   groups: precomputedGroups,
   executionHostId,
+  limited = false,
   subjectLabel,
   expanded,
   onToggle,
@@ -183,7 +186,13 @@ export function CompactAgentSummaryButton({
               'Expand {{value0}}. {{value1}}',
               {
                 value0: summary,
-                value1: [agentIdentitySummary, unreadSummary].filter(Boolean).join('; ')
+                value1: [
+                  agentIdentitySummary,
+                  limited && t('threads.limited', 'Limited'),
+                  unreadSummary
+                ]
+                  .filter(Boolean)
+                  .join('; ')
               }
             )
       }
@@ -214,6 +223,7 @@ export function CompactAgentSummaryButton({
                     size="sm"
                     tooltipSide="right"
                     unread={group.state === 'done' && unreadCount > 0}
+                    limited={limited}
                   />
                   {/* Overlap identities only within the same status cluster to save width. */}
                   <IconStack

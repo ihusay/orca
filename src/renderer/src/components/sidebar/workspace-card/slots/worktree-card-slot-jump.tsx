@@ -1,7 +1,7 @@
 import { useIntlLocale } from '@/i18n/use-translate'
 import { composeWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
 import React, { useCallback, useState } from 'react'
-import { Activity, CircleX } from 'lucide-react'
+import { Activity, CircleAlert, CircleCheck } from 'lucide-react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import {
@@ -25,11 +25,14 @@ import { openSlotTarget, type SlotTarget } from './worktree-card-slot-targets'
 function SlotKindGlyph({
   kind,
   monitoring = false,
+  limited = false,
   spinnerSize = 8
 }: {
   kind: SlotLineKind
   /** Working, but watching rather than taking turns. */
   monitoring?: boolean
+  /** Failed at the account's usage limit. */
+  limited?: boolean
   /** Working ring diameter in px. */
   spinnerSize?: number
 }): React.JSX.Element | null {
@@ -37,11 +40,16 @@ function SlotKindGlyph({
     case 'needs':
       return <AgentQuestionIcon className="size-2.5 shrink-0" />
     case 'failed':
-      return <CircleX className="size-2.5 shrink-0 text-destructive" aria-hidden />
+      return (
+        <CircleAlert
+          className={cn('size-2.5 shrink-0', limited ? 'text-agent-question' : 'text-destructive')}
+          aria-hidden
+        />
+      )
     case 'working':
       return monitoring ? (
         <Activity
-          className="size-2.5 shrink-0 text-agent-working-text"
+          className="size-2.5 shrink-0 text-agent-monitoring"
           strokeWidth={2.4}
           aria-hidden
         />
@@ -49,7 +57,7 @@ function SlotKindGlyph({
         <AgentWorkingSpinner size={spinnerSize} />
       )
     case 'unread':
-      return <span className="size-1.5 shrink-0 rounded-full bg-unread" />
+      return <CircleCheck className="size-2.5 shrink-0 text-unread" aria-hidden />
     case 'seen':
     case 'idle':
       return null
@@ -94,7 +102,7 @@ function SlotTargetMenuItem({
     <DropdownMenuItem onSelect={() => openSlotTarget(target)}>
       <div className="grid w-full grid-cols-[10px_12px_minmax(0,1fr)_auto] gap-x-1.5 gap-y-0.5 text-xs">
         <span className="flex justify-center">
-          <SlotKindGlyph kind={target.kind} />
+          <SlotKindGlyph kind={target.kind} limited={target.limited} />
         </span>
         {target.agentType ? <AgentTypeIcon agentType={target.agentType} size={12} /> : <span />}
         <span className="truncate">{targetText(target)}</span>

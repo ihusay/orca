@@ -122,7 +122,7 @@ export function WorktreeCardTitleStatus({
             <CardWorkingSpinner />
           ) : (
             <Activity
-              className="size-3 text-agent-working-text"
+              className="size-3 text-agent-monitoring"
               strokeWidth={2.4}
               aria-hidden="true"
             />

@@ -70,6 +70,7 @@ export class StructuredStatusIngest {
       status: summary.status,
       childWork,
       turnOutcome: summary.turnOutcome,
+      usageLimitContinue: summary.usageLimitContinue,
       ...(summary.stopping ? { stopping: summary.stopping } : {}),
       ...(summary.retrying ? { retrying: summary.retrying } : {}),
       ...(summary.awaitsAnswer ? { awaitsAnswer: summary.awaitsAnswer } : {}),

@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { Check, RotateCcw, ChevronRight } from 'lucide-react'
+import { Archive, Check, RotateCcw, ChevronRight } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { RepoMark } from '@/components/repo/RepoMark'
@@ -17,11 +17,11 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useHostAgentCatalogRevision } from '@/runtime/native-chat/agent-catalogs/use-host-structured-agent'
 import {
+  activityThreadHitUsageLimit,
   activityThreadStatusId,
-  threadAgentStateLabel
+  threadShownStateLabel
 } from '../../activity/threads/activity-thread-presentation'
 import type { SidebarThread as AgentPaneThread } from './thread-history'
-import type { AgentListStatus as ActivityThreadStatusId } from '../../../../../shared/agent-status/presentation/agent-list-status'
 
 export function ThreadDoneButton({
   done,
@@ -57,28 +57,19 @@ export function ThreadDoneButton({
   )
 }
 
-// A finished agent is not a Done thread, so it gets an unread dot instead of a check.
-function ThreadStatusMark({ state, unread }: { state: ActivityThreadStatusId; unread: boolean }) {
-  if (state !== 'done') {
-    return <AgentStateDot state={state} title={null} unread={unread} />
-  }
-  return unread ? (
-    <span className="flex size-2.5 items-center justify-center">
-      <span className="size-1.5 rounded-full bg-unread" />
-    </span>
-  ) : null
-}
-
 export const ThreadCard = memo(function ThreadCard({
   thread,
   selected,
   action,
   home = false,
+  done = false,
   open
 }: {
   thread: AgentPaneThread
   selected: boolean
   home?: boolean
+  /** Moved to Done, which its icon says instead of its agent's state. */
+  done?: boolean
   action?: ReactNode
   open: (thread: AgentPaneThread) => void
 }) {
@@ -111,11 +102,13 @@ export const ThreadCard = memo(function ThreadCard({
   const pending = !thread.latestEvent && !thread.currentAgentState && !thread.paneEntry
   const status = thread.saved?.pendingClose
     ? t('threads.stopUnconfirmed', 'Could not confirm the agent stopped. Retry Delete thread.')
-    : thread.saved
-      ? t('threads.closed', 'Closed')
-      : pending
-        ? t('threads.open', 'Open')
-        : null
+    : done
+      ? t('threads.done', 'Done')
+      : thread.saved
+        ? t('threads.closed', 'Closed')
+        : pending
+          ? t('threads.open', 'Open')
+          : null
   const state = activityThreadStatusId(thread)
   const label =
     status ??
@@ -123,11 +116,21 @@ export const ThreadCard = memo(function ThreadCard({
       ? thread.unread
         ? t('threads.finishedUnread', 'Agent finished · Unread')
         : t('threads.finished', 'Agent finished')
-      : threadAgentStateLabel(thread, t))
+      : threadShownStateLabel(thread, t))
   const agent = recomputeOn([revision, statuses], () =>
     getAgentLabel(thread.agentType, executionHostId, statuses)
   )
   const showState = !pending && state !== 'idle'
+  const stateGlyph = done ? (
+    <Archive aria-hidden className="size-2.5 shrink-0 text-muted-foreground" />
+  ) : showState ? (
+    <AgentStateDot
+      state={state}
+      title={null}
+      unread={thread.unread}
+      limited={activityThreadHitUsageLimit(thread)}
+    />
+  ) : null
   return (
     <div
       data-thread-workspace-identity={getWorktreeHostIdentity(thread.worktree)}
@@ -177,9 +180,7 @@ export const ThreadCard = memo(function ThreadCard({
                 {agent}
               </span>
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                {showState && !thread.saved && (
-                  <ThreadStatusMark state={state} unread={thread.unread} />
-                )}
+                {done || !thread.saved ? stateGlyph : null}
                 {label}
               </span>
             </div>
@@ -227,7 +228,7 @@ export const ThreadCard = memo(function ThreadCard({
             {/* The empty slot keeps times aligned. */}
             {display.status && (
               <span aria-hidden className="flex size-2.5 shrink-0">
-                {showState && <ThreadStatusMark state={state} unread={thread.unread} />}
+                {stateGlyph}
               </span>
             )}
           </span>

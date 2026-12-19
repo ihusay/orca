@@ -1,29 +1,18 @@
-import { Activity, MessageCircleQuestion } from 'lucide-react-native'
-import { View } from 'react-native'
+import {
+  Activity,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleStop,
+  MessageCircleQuestion
+} from 'lucide-react-native'
+import { StyleSheet, View } from 'react-native'
 import { agentStateLabel, type AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { radii, type MobilePalette } from '../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { AgentWorkingSpinner } from './AgentWorkingSpinner'
 
-export const AGENT_FAILURE_COLOR = '#ef4444'
-
-const dotColors = (
-  colors: MobilePalette
-): Record<
-  Exclude<
-    AgentDotState,
-    'working' | 'monitoring' | 'blocked' | 'waiting' | 'permission' | 'unverifiable'
-  >,
-  string
-> => ({
-  done: colors.agentDone,
-  interrupted: colors.textMuted,
-  failed: AGENT_FAILURE_COLOR,
-  unconfirmed: colors.statusAmber,
-  idle: 'rgba(115,115,115,0.4)'
-})
 /** The dot's box, so rows can line text up past it. */
 export const AGENT_STATE_DOT_SIZE = 10
 
@@ -39,20 +28,59 @@ export function AgentQuestionIcon({ size }: { size: number }) {
   )
 }
 
+/** How every list draws a settled agent: a blue circled check for a finish not read yet, grey once read,
+ *  nothing while idle. */
+export function SettledAgentGlyph({
+  state,
+  size,
+  unread = false,
+  limited = false
+}: {
+  state: 'done' | 'interrupted' | 'failed' | 'unconfirmed' | 'unverifiable' | 'idle'
+  size: number
+  unread?: boolean
+  /** A failure at the account's usage limit: orange, since waiting mends it. */
+  limited?: boolean
+}) {
+  const colors = useMobileColors()
+  const shape = { size, accessible: false, 'aria-hidden': true }
+  switch (state) {
+    case 'done':
+      return unread ? (
+        <CircleCheck {...shape} color={colors.unreadDot} />
+      ) : (
+        <Check {...shape} color={colors.textMuted} />
+      )
+    case 'interrupted':
+      return <CircleStop {...shape} color={colors.textMuted} />
+    case 'failed':
+      return <CircleAlert {...shape} color={limited ? colors.agentQuestion : colors.statusRed} />
+    case 'unconfirmed':
+    case 'unverifiable':
+      return <CircleDashed {...shape} color={colors.agentWaiting} />
+    case 'idle':
+      return null
+  }
+}
+
 /** `unverifiable` is a child row's lost contact: desktop's dashed amber ring, a missing-evidence
  *  mark rather than a state claim. */
 export function AgentStateDot({
   state,
+  unread = false,
+  limited = false,
   size = AGENT_STATE_DOT_SIZE,
   decorative = false
 }: {
   state: AgentDotState
+  /** A finish not read yet is blue; a read one is grey. */
+  unread?: boolean
+  limited?: boolean
   size?: number
   decorative?: boolean
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
   const wrapperStyle =
     size === AGENT_STATE_DOT_SIZE ? styles.wrapper : [styles.wrapper, { width: size, height: size }]
   const hidden = decorative
@@ -83,28 +111,7 @@ export function AgentStateDot({
             : t('components.agentStateDot.monitoring', 'Monitoring background tasks')
         }
       >
-        <Activity size={size} color={colors.agentWorking} />
-      </View>
-    )
-  }
-
-  if (state === 'unverifiable') {
-    const dashedSize = Math.max(8, size - 2)
-    return (
-      <View
-        {...hidden}
-        style={wrapperStyle}
-        accessibilityLabel={
-          decorative ? undefined : t('components.agentStateDot.unverifiable', 'No recent update')
-        }
-      >
-        <View
-          style={
-            dashedSize === 8
-              ? styles.dashedRing
-              : [styles.dashedRing, { width: dashedSize, height: dashedSize }]
-          }
-        />
+        <Activity size={size} color={colors.agentMonitoring} />
       </View>
     )
   }
@@ -122,34 +129,26 @@ export function AgentStateDot({
     )
   }
 
-  const dotSize = Math.round(size * 0.6)
   return (
-    <View {...hidden} style={wrapperStyle}>
-      <View
-        style={[
-          styles.dot,
-          dotSize === 6 ? undefined : { width: dotSize, height: dotSize },
-          { backgroundColor: dotColors(colors)[state] }
-        ]}
-      />
+    <View
+      {...hidden}
+      style={wrapperStyle}
+      accessibilityLabel={
+        decorative || state !== 'unverifiable'
+          ? undefined
+          : t('components.agentStateDot.unverifiable', 'No recent update')
+      }
+    >
+      <SettledAgentGlyph state={state} size={size} unread={unread} limited={limited} />
     </View>
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const styles = StyleSheet.create({
   wrapper: {
     width: AGENT_STATE_DOT_SIZE,
     height: AGENT_STATE_DOT_SIZE,
     alignItems: 'center',
     justifyContent: 'center'
-  },
-  dot: { width: 6, height: 6, borderRadius: radii.pill },
-  dashedRing: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.statusAmber
   }
-}))
+})

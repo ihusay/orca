@@ -32,7 +32,7 @@ type AutomationRunStatusRow = AgentTurnStatusRow &
       ParsedAgentStatusPayload,
       'agentType' | 'mainAgent' | 'lastAssistantMessage' | 'lastAssistantMessageIsToolOutput'
     >
-  >
+  > & { structuredHost?: unknown }
 
 export type AutomationRunAgentEvidence = {
   getAgentStatusRowsForPane(paneKey: string): readonly AutomationRunStatusRow[]
@@ -137,7 +137,9 @@ function turnFailure(row: AutomationRunStatusRow): AutomationRunFailure {
     agent: tuiAgentDisplayName(row.agentType ?? '') ?? 'Agent'
   })
   const reported = row.mainAgent?.failure
-  const detail = providerDetailLine(reported?.message?.trim() || reported?.error || '')
+  // A chat's row carries only the code, never the provider's words.
+  const code = row.structuredHost ? undefined : reported?.error
+  const detail = providerDetailLine(reported?.message?.trim() || code || '')
   return { ...failure, ...automationRunProviderDetail(detail, [failure.error]) }
 }
 

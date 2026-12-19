@@ -11,7 +11,10 @@ import {
   selectIsSleepingWorktree,
   subscribeWorktreeSleepFor
 } from '@/lib/workspace/sleep/use-worktree-sleep-state'
-import { selectWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
+import {
+  selectWorktreeActivityStatus,
+  selectWorktreeUsageLimited
+} from '../activity/use-worktree-activity-status'
 import { subscribeWorktreeActivityFor } from '../activity/worktree-activity-router'
 
 export function useWorktreeCardSlotState(worktreeId: string) {
@@ -22,6 +25,9 @@ export function useWorktreeCardSlotState(worktreeId: string) {
   )
   const activity = useAppViewExternalStore(subscribeActivity, () =>
     selectWorktreeActivityStatus(view.getState(), worktreeId)
+  )
+  const limited = useAppViewExternalStore(subscribeActivity, () =>
+    selectWorktreeUsageLimited(view.getState(), worktreeId)
   )
   const readSleepAndVm = useShallow((state: AppState) => ({
     isSleeping: selectIsSleepingWorktree(state, worktreeId),
@@ -52,5 +58,5 @@ export function useWorktreeCardSlotState(worktreeId: string) {
   const { isSleeping, vmRuntime, vmWaking } = useAppViewExternalStore(subscribeSleepAndVm, () =>
     readSleepAndVm(view.getState())
   )
-  return { activity, isSleeping, vmRuntime, vmWaking }
+  return { activity, limited, isSleeping, vmRuntime, vmWaking }
 }

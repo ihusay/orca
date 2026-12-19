@@ -1,29 +1,17 @@
-import { Activity, AlarmClock, CircleAlert } from 'lucide-react'
+import { AlarmClock, CircleCheck } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
-import { cn } from '@/lib/class-names'
 import type { ThreadMark } from './thread-mark'
-import { threadMarkWords } from './thread-mark-words'
 
-export function ThreadMarkGlyph({
-  mark,
-  quiet = false
-}: {
-  mark: ThreadMark
-  /** In the list, background tasks are not news. */
-  quiet?: boolean
-}): React.JSX.Element {
+export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Element {
   const t = useTranslate()
-  // Only an unread finish has a mark.
+  // A read finish is no mark: its row draws a grey check beside the time.
   if (mark === 'unread' || mark === 'done') {
     return (
-      <span
-        aria-label={t('sidebar.cardSlot.unread', 'Unread result')}
-        className="flex size-3.5 items-center justify-center"
-      >
-        <span className="size-2 rounded-full bg-agent-done" />
+      <span aria-label={t('sidebar.cardSlot.unread', 'Unread result')} className="flex">
+        <CircleCheck className="size-3.5 text-unread" aria-hidden="true" />
       </span>
     )
   }
@@ -32,7 +20,7 @@ export function ThreadMarkGlyph({
       <AlarmClock
         role="img"
         aria-label={t('threads.snooze.wokeFrom', 'Woke from snooze')}
-        className="size-3 text-foreground"
+        className="size-3.5 text-foreground"
       />
     )
   }
@@ -46,21 +34,8 @@ export function ThreadMarkGlyph({
       </span>
     )
   }
-  if (mark === 'failed' || mark === 'limited') {
-    return (
-      <span aria-label={threadMarkWords(mark, t)?.[0]}>
-        <CircleAlert
-          className={cn('size-3.5', mark === 'failed' ? 'text-destructive' : 'text-agent-question')}
-        />
-      </span>
-    )
-  }
-  if (quiet && mark === 'monitoring') {
-    return (
-      <span aria-label={agentStateLabel('monitoring', t)}>
-        <Activity className="size-3.5 text-muted-foreground" />
-      </span>
-    )
+  if (mark === 'limited') {
+    return <AgentStateDot state="failed" limited size="lg" title={null} />
   }
   return <AgentStateDot state={mark} size="lg" title={null} />
 }

@@ -1,9 +1,11 @@
-import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import {
   AGENT_LIST_STATUS_RANK,
   type AgentListStatus
 } from '#shared/agent-status/presentation/agent-list-status'
-import { activityThreadStatusId } from '../../../activity/threads/activity-thread-presentation'
+import {
+  activityThreadHitUsageLimit,
+  activityThreadStatusId
+} from '../../../activity/threads/activity-thread-presentation'
 import type { ThreadRecords } from './thread-sort'
 import type { SidebarThread } from '../thread-record'
 
@@ -13,11 +15,6 @@ export type ThreadMark = AgentListStatus | 'limited' | 'unread' | 'woke'
 
 export function threadStarted(thread: SidebarThread): boolean {
   return Boolean(thread.latestEvent || thread.currentAgentState || thread.paneEntry)
-}
-
-function hitUsageLimit(thread: SidebarThread): boolean {
-  const entry = thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry
-  return agentTurnHitUsageLimit(entry?.mainAgent?.failure)
 }
 
 export function threadAgentStatus(thread: SidebarThread): AgentListStatus | 'closed' | 'open' {
@@ -36,7 +33,7 @@ export function threadMark(thread: SidebarThread): ThreadMark | undefined {
   if (state === 'closed' || state === 'open') {
     return thread.unread ? 'unread' : undefined
   }
-  if (state === 'failed' && hitUsageLimit(thread)) {
+  if (state === 'failed' && activityThreadHitUsageLimit(thread)) {
     return 'limited'
   }
   return state === 'idle' || (state === 'done' && !thread.unread)
@@ -60,7 +57,9 @@ export function threadCornerMark(
 const rank = (mark: ThreadMark) =>
   mark === 'unread' || mark === 'woke'
     ? AGENT_LIST_STATUS_RANK.monitoring - 0.5
-    : AGENT_LIST_STATUS_RANK[mark === 'limited' ? 'failed' : mark]
+    : mark === 'limited'
+      ? AGENT_LIST_STATUS_RANK.failed + 0.5
+      : AGENT_LIST_STATUS_RANK[mark]
 
 export function worstThreadMark(
   threads: readonly SidebarThread[],

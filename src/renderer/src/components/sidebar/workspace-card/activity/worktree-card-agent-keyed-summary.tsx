@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useAgentPresentation } from './useWorktreeAgentRows'
 import { createRootsUnreadSelector } from './worktree-card-agent-ack-inputs'
+import { summaryFailuresLimited } from './worktree-card-agent-summary'
 import { CompactAgentSummaryButton } from './worktree-card-compact-agents'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
@@ -48,16 +49,17 @@ export function KeyedSummary({
   )
   // Keyed groups cover the common case; unread or host-filtered roots regroup only this card.
   const perRow = hostFiltered || unreadByPaneKey !== undefined
-  const rootRows = useMemo(
+  const shownRows = useMemo(
     () =>
       // The workspace revision moves with any of its rows, so the pill re-reads them only then.
-      recomputeOn([revision], () =>
-        perRow ? roots.flatMap((key) => projection.row(key) ?? []) : undefined
-      ),
-    [revision, perRow, projection, roots]
+      recomputeOn([revision], () => roots.flatMap((key) => projection.row(key) ?? [])),
+    [revision, projection, roots]
   )
+  const rootRows = perRow ? shownRows : undefined
+  const limited = useMemo(() => summaryFailuresLimited(shownRows), [shownRows])
   return (
     <CompactAgentSummaryButton
+      limited={limited}
       agents={rootRows}
       groups={rootRows ? undefined : groups}
       executionHostId={executionHostId}

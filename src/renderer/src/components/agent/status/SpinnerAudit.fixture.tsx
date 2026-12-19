@@ -70,7 +70,7 @@ const ROWS: [string, string, React.ReactNode][] = [
   [
     'O',
     'Monitoring · Activity glyph',
-    <Activity key="o" className="size-3 text-agent-working-text" strokeWidth={2.4} />
+    <Activity key="o" className="size-3 text-agent-monitoring" strokeWidth={2.4} />
   ],
   ['P', 'AgentProgressRing 42%', <AgentProgressRing key="p" percent={42} className="size-2.5" />],
   [

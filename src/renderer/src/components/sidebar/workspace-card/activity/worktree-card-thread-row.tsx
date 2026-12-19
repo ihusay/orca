@@ -1,3 +1,4 @@
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Activity, Moon } from 'lucide-react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
@@ -97,6 +98,7 @@ export function ThreadRowCard({
   tooltip,
   unread: ownUnread = false,
   dot,
+  limited,
   end,
   below,
   className,
@@ -111,6 +113,8 @@ export function ThreadRowCard({
   tooltip?: string
   unread?: boolean
   dot?: AgentDotState
+  /** Its failure stopped at a usage limit. */
+  limited?: boolean
   end: ReactNode
   below: ReactNode
 }): React.JSX.Element {
@@ -177,7 +181,14 @@ export function ThreadRowCard({
               card.newCardStyle ? 'mr-0.5 w-5' : 'w-3.5'
             )}
           >
-            {laneDot ? <AgentStateDot state={laneDot} size="sm" unread={unread} /> : null}
+            {laneDot ? (
+              <AgentStateDot
+                state={laneDot}
+                size="sm"
+                unread={unread}
+                limited={!attention && limited}
+              />
+            ) : null}
           </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -223,7 +234,7 @@ const LIVE_KINDS: ReadonlySet<SlotLineSignal['kind']> = new Set(['needs', 'faile
 function AgentRowStatus({
   look,
   agent,
-  signal: { kind, monitoring },
+  signal: { kind, monitoring, limited },
   now,
   unread
 }: {
@@ -247,7 +258,9 @@ function AgentRowStatus({
     return time
   }
   if (kind === 'needs' || kind === 'failed') {
-    return <WorktreeCardStatusPill signal={kind === 'needs' ? { kind, count: 1 } : { kind }} />
+    return (
+      <WorktreeCardStatusPill signal={kind === 'needs' ? { kind, count: 1 } : { kind, limited }} />
+    )
   }
   if (kind === 'working') {
     return (
@@ -261,7 +274,7 @@ function AgentRowStatus({
         className="inline-flex min-w-[2.5em] shrink-0 items-center justify-end text-3xs"
       >
         {monitoring ? (
-          <Activity aria-hidden className="size-3 text-agent-working-text" strokeWidth={2.4} />
+          <Activity aria-hidden className="size-3 text-agent-monitoring" strokeWidth={2.4} />
         ) : (
           <CardWorkingSpinner />
         )}
@@ -344,6 +357,7 @@ export function ThreadAgentRow({
       tooltip={sendTargetDisabledReason ?? (message ? `${title} - ${message}` : title)}
       unread={isUnvisited}
       dot={resolveRowProgramStatus(agent).dotStateOverride ?? agentRowDisplayDotState(agent)}
+      limited={agentTurnHitUsageLimit(agent.entry.mainAgent?.failure)}
       className={cn(
         sendTargetStatus === 'sending' && 'cursor-progress opacity-75',
         sendTargetStatus === 'disabled' && 'cursor-default opacity-60'

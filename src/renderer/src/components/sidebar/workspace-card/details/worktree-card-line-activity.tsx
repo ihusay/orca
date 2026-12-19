@@ -9,7 +9,11 @@ import {
   WorktreeCardDetailSectionContent
 } from './WorktreeCardDetailSection'
 import StatusIndicator from '../surface/StatusIndicator'
-import { useWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
+import {
+  useWorktreeActivityStatus,
+  useWorktreeUsageLimited
+} from '../activity/use-worktree-activity-status'
+import { summaryFailuresLimited } from '../activity/worktree-card-agent-summary'
 import { useWorktreeAgentRows } from '../activity/useWorktreeAgentRows'
 import {
   WORKTREE_CONTEXT_MENU_PORTAL_SCOPE_ATTR,
@@ -43,6 +47,7 @@ export function WorktreeCardLineActivity({
   const t = useTranslate()
   const menuScope = React.useContext(WorktreeContextMenuPortalScope)
   const workspaceStatus = useWorktreeActivityStatus(worktreeId)
+  const workspaceLimited = useWorktreeUsageLimited(worktreeId)
   const hasHostCopies = useAppStoreFields(['worktreesByRepo'], (state) => {
     const copies = findIndexedWorktrees(selectWorktreesByRepo(state), worktreeId)
     if (copies.length < 2) {
@@ -69,10 +74,20 @@ export function WorktreeCardLineActivity({
   if (agents.length === 0 && status !== 'permission') {
     return null
   }
+  // Counts the same rows the status above does, so the two never disagree.
+  const limited =
+    status === 'failed' &&
+    (hasHostCopies
+      ? summaryFailuresLimited(
+          agents.filter(({ entry, state }) => state === entry.state && !entry.restoredUnconfirmed)
+        )
+      : workspaceLimited)
   const statusLabel =
     status === 'permission'
       ? t('auto.components.skills.skillPlanOpCopy.needsAttention', 'Needs attention')
-      : getWorktreeStatusLabel(status)
+      : limited
+        ? t('threads.limited', 'Limited')
+        : getWorktreeStatusLabel(status)
   const label = t('sidebar.agentSummary.mixedStates', '{{subject}}: {{states}}', {
     subject: t('auto.components.sidebar.WorktreeCardAgents.1b0a156717', 'Agents'),
     states: statusLabel
@@ -80,13 +95,7 @@ export function WorktreeCardLineActivity({
   return (
     <WorktreeCardDetailSection data-worktree-card-line-activity="" className="relative">
       <DetailHeader
-        icon={
-          <StatusIndicator
-            status={status}
-            showTooltip={false}
-            className="[--agent-working-text:currentColor] [&_svg]:text-inherit [&>.rounded-full]:bg-current"
-          />
-        }
+        icon={<StatusIndicator status={status} limited={limited} showTooltip={false} />}
         label={label}
         count={agents.length}
       />

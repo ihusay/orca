@@ -1,28 +1,35 @@
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
+import {
+  moreUrgentAgentMarkBadge,
+  type AgentMarkBadge
+} from '#shared/agent-status/presentation/agent-mark-badge'
 import { radii, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
-import { agentDotState } from '../agent-row-display'
-import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
 import type { MainSession } from '../workspace-main-sessions'
+import { AgentBadgedIcon } from '../../../agents/presentation/AgentBadgedIcon'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
+import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 
-const MAX_VISIBLE_AGENTS = 3
+const MAX_VISIBLE_AGENTS = 8
 
 type Props = {
   sessions: readonly MainSession[]
+  /** Each session's most urgent badge, sub-agents included, in the same order. */
+  badges: readonly AgentMarkBadge[]
   expanded: boolean
-  now: number
   onToggle: () => void
 }
 
-export function WorktreeAgentSummary({ sessions, expanded, now, onToggle }: Props) {
+export function WorktreeAgentSummary({ sessions, badges, expanded, onToggle }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
   const visible = sessions.slice(0, MAX_VISIBLE_AGENTS)
-  const hiddenCount = sessions.length - visible.length
+  const hidden = badges.slice(MAX_VISIBLE_AGENTS)
   const subject = `${sessions.length} agents`
+  const unread = badges.includes('unread')
 
   return (
     <Pressable
@@ -32,7 +39,12 @@ export function WorktreeAgentSummary({ sessions, expanded, now, onToggle }: Prop
         pressed && styles.summaryPressed
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${subject}`}
+      accessibilityLabel={[
+        `${expanded ? 'Collapse' : 'Expand'} ${subject}`,
+        unread ? t('agents.list.unread', 'Unread') : null
+      ]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityState={{ expanded }}
       onPress={(event) => {
         event.stopPropagation()
@@ -43,13 +55,23 @@ export function WorktreeAgentSummary({ sessions, expanded, now, onToggle }: Prop
         <Text style={styles.expandedLabel}>{subject}</Text>
       ) : (
         <View style={styles.agentIcons}>
-          {visible.map(({ row }) => (
-            <View key={row.paneKey} style={styles.agentStatus}>
-              <AgentStateDot state={agentDotState(row, now)} />
-              {row.agentType ? <MobileAgentIcon agentId={row.agentType} size={13} /> : null}
-            </View>
+          {visible.map(({ row }, index) => (
+            <AgentBadgedIcon
+              key={row.paneKey}
+              badge={badges[index] ?? null}
+              ground={colors.bgRaised}
+            >
+              <MobileAgentIcon agentId={row.agentType ?? ''} size={13} />
+            </AgentBadgedIcon>
           ))}
-          {hiddenCount > 0 ? <Text style={styles.hiddenCount}>+{hiddenCount}</Text> : null}
+          {hidden.length > 0 ? (
+            <AgentBadgedIcon
+              badge={hidden.reduce(moreUrgentAgentMarkBadge, null)}
+              ground={colors.bgRaised}
+            >
+              <Text style={styles.hiddenCount}>+{hidden.length}</Text>
+            </AgentBadgedIcon>
+          ) : null}
         </View>
       )}
       {expanded ? (
@@ -91,11 +113,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm
-  },
-  agentStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2
   },
   hiddenCount: {
     fontSize: 10,

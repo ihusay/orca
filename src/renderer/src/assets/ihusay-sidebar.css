@@ -12,6 +12,8 @@
 
 @theme inline {
   --color-unread-text: var(--unread-text);
+  --color-agent-monitoring: var(--agent-monitoring);
+  --color-agent-unconfirmed: var(--agent-unconfirmed);
 }
 
 html:root {
@@ -21,10 +23,36 @@ html:root {
   --app-font-family: var(--default-app-font-family);
   /* Unread titles: small text needs more contrast than the blue dot. */
   --unread-text: var(--color-blue-700);
+  /* Agent states: green runs, yellow watches background tasks, blue is unread. */
+  --agent-working: #00a63e;
+  --agent-working-text: #047857;
+  --agent-monitoring: #a16207;
+  --agent-unconfirmed: var(--color-amber-500);
+  --unread: #2563eb;
+  --unread-bell: var(--unread);
 }
 
 html.dark:root {
   --unread-text: var(--color-blue-300);
+  --agent-working: #4ade80;
+  --agent-working-text: #34d399;
+  --agent-monitoring: var(--color-yellow-400);
+  --unread: #60a5fa;
+}
+
+/* A chat drawn in the other scheme than the app keeps that scheme's state colours. */
+.nc-l {
+  --agent-working: #00a63e;
+  --agent-working-text: #047857;
+  --agent-monitoring: #a16207;
+  --unread: #2563eb;
+}
+
+.nc-d {
+  --agent-working: #4ade80;
+  --agent-working-text: #34d399;
+  --agent-monitoring: var(--color-yellow-400);
+  --unread: #60a5fa;
 }
 
 :root:not(.dark):not([data-plugin-app-theme]) {

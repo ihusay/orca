@@ -20,20 +20,20 @@ import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-settin
 import CommentMarkdown from '../../comment-markdown/CommentMarkdown'
 import { getTranslatedExecutionHostLabel } from '../../../runtime/hosts/display/execution-host-label'
 import { MetadataActionIcon } from '../../sidebar/workspace-card/metadata/WorktreeCardMetadataControls'
-import StatusIndicator from '../../sidebar/workspace-card/surface/StatusIndicator'
 import { EventTime } from '../thread-list/activity-thread-controls'
 import {
   activityThreadRowCopy,
   activityThreadRowIdentity,
   activityThreadStatusId,
-  threadAgentStateLabel
+  threadShownStateLabel,
+  activityThreadHitUsageLimit
 } from '../threads/activity-thread-presentation'
 import { ACTIVITY_THREAD_PREVIEW_MARKDOWN_CLASS } from '../threads/activity-thread-preview-markdown-class'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 
 const STATUS_TEXT_CLASS: Record<AgentListStatus, string> = {
   working: 'text-agent-working-text',
-  monitoring: 'text-agent-working-text',
+  monitoring: 'text-agent-monitoring',
   blocked: 'text-agent-question-text',
   waiting: 'text-agent-question-text',
   permission: 'text-agent-question-text',
@@ -159,12 +159,11 @@ export function ActivityThreadHoverCardSummary({
     </div>
   )
 
+  const limited = status === 'failed' && activityThreadHitUsageLimit(thread)
   const statusMark = facts ? (
     facts.statusMark
-  ) : status === 'done' ? (
-    <StatusIndicator status="done" showTooltip={false} />
   ) : status === 'working' ? null : (
-    <AgentStateDot state={status} size="md" title={null} />
+    <AgentStateDot state={status} size="md" title={null} unread={thread.unread} limited={limited} />
   )
 
   return (
@@ -207,10 +206,14 @@ export function ActivityThreadHoverCardSummary({
             <span
               className={cn(
                 'font-medium',
-                facts ? facts.statusClassName : STATUS_TEXT_CLASS[status]
+                facts
+                  ? facts.statusClassName
+                  : limited
+                    ? 'text-agent-question-text'
+                    : STATUS_TEXT_CLASS[status]
               )}
             >
-              {facts?.status ?? threadAgentStateLabel(thread, t)}
+              {facts?.status ?? threadShownStateLabel(thread, t)}
             </span>
             <span aria-hidden>·</span>
             <EventTime timestamp={thread.latestTimestamp} compact />

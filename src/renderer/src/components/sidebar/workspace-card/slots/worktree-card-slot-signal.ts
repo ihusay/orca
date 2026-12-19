@@ -12,12 +12,15 @@ export type SlotLineSignal = {
   monitoring?: boolean
   /** A lead shown waiting only for its subagent, whose own line already adds to the count. */
   countedByChild?: boolean
+  /** Failed at the account's usage limit. */
+  limited?: boolean
 }
 
 /** One right-hand slot: the first exception that applies, otherwise a time, or quiet. */
 export type SlotSignal =
   | { kind: 'needs'; count: number }
-  | { kind: 'failed' }
+  /** `limited`: every failure it speaks for stopped at a usage limit. */
+  | { kind: 'failed'; limited?: boolean }
   | { kind: 'unread'; at: number | null; manual: boolean }
   | { kind: 'working'; at: number | null; monitoring?: boolean }
   | { kind: 'offline' }
@@ -98,8 +101,9 @@ export function slotExceptionsFor(lines: readonly SlotLineSignal[]): SlotExcepti
   if (needs > 0) {
     exceptions.push({ kind: 'needs', count: needs })
   }
-  if (lines.some((line) => line.kind === 'failed')) {
-    exceptions.push({ kind: 'failed' })
+  const failed = lines.filter((line) => line.kind === 'failed')
+  if (failed.length > 0) {
+    exceptions.push({ kind: 'failed', limited: failed.every((line) => line.limited === true) })
   }
   const unread = lines.filter((line) => line.kind === 'unread')
   if (unread.length > 0) {
@@ -119,6 +123,9 @@ export function slotExceptionsFor(lines: readonly SlotLineSignal[]): SlotExcepti
 function mergeSameKind(a: SlotException, b: SlotException): SlotException {
   if (a.kind === 'needs' && b.kind === 'needs') {
     return { kind: 'needs', count: a.count + b.count }
+  }
+  if (a.kind === 'failed' && b.kind === 'failed') {
+    return { kind: 'failed', limited: a.limited === true && b.limited === true }
   }
   if (a.kind === 'working' && b.kind === 'working') {
     return {

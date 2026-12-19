@@ -1,6 +1,8 @@
 import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown-message'
 import React, { useState, useCallback } from 'react'
 import { cn } from '@/lib/class-names'
+import { unreadTitleClass } from '@/lib/unread-title-class'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import {
   opensClaudeParentConversation,
   viewClaudeAgentFromRow
@@ -240,11 +242,14 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   const elsewhere = rowHasRoomForElsewhere(dotState, stoppingLabel, presentation)
     ? elsewhereLabel
     : null
+  const limited = dotState === 'failed' && agentTurnHitUsageLimit(agent.entry.mainAgent?.failure)
   const noUpdateLabel = dotState === 'unverifiable' ? rowNoUpdateLabel(agent, now, t) : null
   const dotStatusLabel = agentStateProgressLabel(
     dotState,
     presentation.progress,
-    noUpdateLabel ?? stateDotTooltipLabel(agent, dotState, t)
+    limited
+      ? t('threads.limited', 'Limited')
+      : (noUpdateLabel ?? stateDotTooltipLabel(agent, dotState, t))
   )
   const dotTooltipLabel =
     isUnvisited && dotState === 'done'
@@ -275,6 +280,12 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
 
   const titleParts = sendTargetDisabledReason ? [sendTargetDisabledReason, ...tsParts] : tsParts
 
+  const unreadClass = unreadTitleClass(
+    dotState,
+    isUnvisited,
+    limited || Boolean(presentation.attention)
+  )
+  const showUnread = unreadClass !== null
   // Why: interpolate-size:allow-keywords is the only way to animate height to/from auto without measuring in JS; falls back to an instant swap where unsupported.
   const label = (
     <span
@@ -285,9 +296,10 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
           : showModel && model && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP,
         'transition-[height] duration-200 ease-out [interpolate-size:allow-keywords]',
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
-        isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
+        showUnread ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
         // Why: the selected-row fill washes out muted text — keep it readable.
-        highlighted && !isUnvisited && 'text-foreground/90'
+        highlighted && !showUnread && 'text-foreground/90',
+        unreadClass
       )}
       title={displayLabel}
     >
@@ -377,6 +389,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
                 title={null}
                 progress={presentation.progress}
                 unread={isUnvisited}
+                limited={limited}
               />
             </span>
           </TooltipTrigger>

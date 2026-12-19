@@ -1,8 +1,9 @@
 import { Pressable, Text, View } from 'react-native'
+import { agentTurnHitUsageLimit } from '#shared/agent-status/lifecycle/agent-turn-usage-limit'
 import { BOT_HOME_NAME } from '#shared/bots/chats/bot-home-of'
 import { agentListPreview } from '../../agents/agent-list-row-text'
 import { agentStatusGroup, type AgentListRow } from '../../agents/agent-list-rows'
-import { agentRowGlyph } from '../../agents/agent-row-glyph'
+import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
 import { markdownPreviewLine } from '../../components/markdown/parsing/markdown-preview-line'
@@ -60,7 +61,12 @@ export function SessionThreadRow({
       style={({ pressed }) => [styles.row, (open || pressed) && styles.marked]}
     >
       <View style={styles.status}>
-        <AgentSpinner status={row.stale ? null : agentRowGlyph(row)} largeQuestion />
+        <AgentSpinner
+          status={row.stale ? null : agentStatusGlyph(row.dotState)}
+          finish={row.unread === true ? 'unread' : undefined}
+          limited={agentTurnHitUsageLimit(row.entry.agent.mainAgent?.failure)}
+          largeQuestion
+        />
       </View>
       <View style={styles.text}>
         <View style={styles.titleLine}>

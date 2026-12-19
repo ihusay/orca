@@ -1,7 +1,6 @@
 import React from 'react'
-import { Activity } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import {
@@ -15,6 +14,10 @@ export type Status = WorktreeStatus
 
 type StatusIndicatorProps = Omit<React.ComponentProps<'span'>, 'title'> & {
   status: Status
+  /** A finish not read yet: a blue circled check instead of a grey one. */
+  unread?: boolean
+  /** Every failure here stopped at a usage limit. */
+  limited?: boolean
   showTooltip?: boolean
   tooltipSide?: StateIndicatorTooltipSide
 }
@@ -31,89 +34,35 @@ const AGENT_STATUS_TOOLTIP_STATUSES = new Set<Status>([
 
 const StatusIndicator = React.memo(function StatusIndicator({
   status,
+  unread = false,
+  limited = false,
   className,
   showTooltip = true,
   tooltipSide,
   ...rest
 }: StatusIndicatorProps) {
+  const t = useTranslate()
   const tooltipLabel =
-    showTooltip && AGENT_STATUS_TOOLTIP_STATUSES.has(status) ? getWorktreeStatusLabel(status) : null
-  let indicator: React.JSX.Element
-
-  if (status === 'working') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
+    !showTooltip || !AGENT_STATUS_TOOLTIP_STATUSES.has(status)
+      ? null
+      : limited && status === 'failed'
+        ? t('threads.limited', 'Limited')
+        : getWorktreeStatusLabel(status)
+  // A quiet open workspace says nothing until it has a result to read.
+  const state =
+    status === 'active' ? (unread ? 'done' : null) : status === 'inactive' ? null : status
+  const indicator = (
+    <span
+      className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
+      {...rest}
+    >
+      {state === 'working' ? (
         <AgentWorkingSpinner size={10} />
-      </span>
-    )
-  } else if (status === 'monitoring') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <Activity className="size-3 text-agent-working-text" strokeWidth={2.4} aria-hidden="true" />
-      </span>
-    )
-  } else if (status === 'failed') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <span className="block size-1.5 rounded-full bg-red-500" />
-      </span>
-    )
-  } else if (status === 'interrupted') {
-    // User-requested Stop is neutral rather than failure or completion.
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <span className="block size-1.5 rounded-full bg-muted-foreground" />
-      </span>
-    )
-  } else if (status === 'unconfirmed') {
-    // Reuse the missing-evidence glyph/tone without nesting its tooltip.
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <AgentStateDot state="unconfirmed" size="md" title={null} />
-      </span>
-    )
-  } else if (status === 'permission') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <AgentQuestionIcon className="size-3" />
-      </span>
-    )
-  } else {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        {...rest}
-      >
-        <span
-          className={cn(
-            'block size-2 rounded-full',
-            status === 'done' || status === 'active'
-              ? // Quiet active terminals share the completed-session dot.
-                'bg-emerald-500'
-              : 'bg-neutral-500/40'
-          )}
-        />
-      </span>
-    )
-  }
+      ) : state ? (
+        <AgentStateDot state={state} size="md" title={null} unread={unread} limited={limited} />
+      ) : null}
+    </span>
+  )
 
   return (
     <StateIndicatorTooltip label={tooltipLabel} side={tooltipSide}>
