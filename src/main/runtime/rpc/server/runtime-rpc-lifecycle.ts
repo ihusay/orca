@@ -191,6 +191,10 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       port: options.port,
       staticRoot: this.webClientRoot,
       htmlPreviews: this.htmlPreviews,
+      agentStatusApi: {
+        runtime: this.runtime,
+        userDataPath: this.userDataPath
+      },
       ...this.webSocketSourceGuardOption(),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),
