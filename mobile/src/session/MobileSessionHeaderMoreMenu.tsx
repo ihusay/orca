@@ -35,6 +35,7 @@ import { getMobileTerminalActionSheetActions } from '../terminal/session/tab-act
 import { useSessionThreadActions, type SessionThreadScope } from './use-session-thread-actions'
 import { useMobileWorkerKeepOpenActions, workerSubjectOf } from './tabs/mobile-worker-auto-close'
 import { mobileNativeChatHoldsUnsent } from './native-chat/composer/drafts/mobile-native-chat-unsent'
+import { regenerateChatTitle } from './tabs/regenerate-chat-title'
 import type { MobileSessionTab } from './tabs/mobile-session-tabs'
 import type { MobileSessionTabSummary } from './tabs/mobile-session-tab-rows'
 import {
@@ -46,7 +47,10 @@ import {
   mobileSessionHeaderMenuScopeKey,
   resolveMobileSessionHeaderMenu
 } from './mobile-header-menu-target'
-import { AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import {
+  AGENT_SESSION_PHONE_REGENERATE_TITLE_RUNTIME_CAPABILITY,
+  AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY
+} from '../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { isOwnBotHome } from '../../../src/shared/bots/chats/bot-home-of'
 
@@ -66,6 +70,7 @@ export type MobileSessionHeaderMoreMenuController = Pick<
   | 'tabState'
   | 'terminalState'
   | 'documents'
+  | 'feedback'
   | 'sheets'
   | 'selection'
   | 'hostFeatures'
@@ -135,6 +140,9 @@ export function MobileSessionHeaderMoreMenu({
   const workspaceOnPairedHost = useWorkspaceOnPairedHost()
   // Hosts that can't take a phone's rename leave the row out.
   const renamesChats = useRouteCapability(AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY)
+  const regeneratesTitles = useRouteCapability(
+    AGENT_SESSION_PHONE_REGENERATE_TITLE_RUNTIME_CAPABILITY
+  )
   const tabActionsDisabled = createTabBusy || presentedConnState !== 'connected'
   // Asked only while the menu shows, as the sheet it replaced asked only once opened.
   const workerActions = useMobileWorkerKeepOpenActions(
@@ -280,6 +288,24 @@ export function MobileSessionHeaderMoreMenu({
                       sessionId: tab.sessionId,
                       title: tab.title
                     })
+                }
+              ]
+            : []),
+          ...(regeneratesTitles && controller.connection.client && !tabActionsDisabled
+            ? [
+                {
+                  id: 'regenerateTitle',
+                  label: t('session.regenerateTitle.label', 'Regenerate title'),
+                  icon: RefreshCw,
+                  onPress: () => {
+                    if (controller.connection.client) {
+                      void regenerateChatTitle(
+                        controller.connection.client,
+                        tab.sessionId,
+                        controller.feedback.showToast
+                      )
+                    }
+                  }
                 }
               ]
             : [])

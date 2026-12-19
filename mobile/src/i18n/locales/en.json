@@ -3532,6 +3532,11 @@
       "rename": "Rename",
       "clearTerminal": "Clear terminal"
     },
+    "regenerateTitle": {
+      "label": "Regenerate title",
+      "running": "Regenerating title…",
+      "failed": "Couldn't regenerate the title. {{reason}}"
+    },
     "terminalRecords": {
       "defaultTitle": "Terminal"
     },

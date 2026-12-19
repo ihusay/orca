@@ -5112,6 +5112,11 @@
       "useDesktopWidth": "Usar largura de desktop",
       "fitToPhone": "Ajustar ao celular"
     },
+    "regenerateTitle": {
+      "label": "Gerar título novamente",
+      "running": "Gerando título novamente…",
+      "failed": "Não foi possível gerar o título novamente. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "Ouvindo",
       "preparingMic": "Preparando microfone",

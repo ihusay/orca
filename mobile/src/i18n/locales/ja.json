@@ -4978,6 +4978,11 @@
       "useDesktopWidth": "デスクトップ幅を使う",
       "fitToPhone": "スマートフォンに合わせる"
     },
+    "regenerateTitle": {
+      "label": "タイトルを再生成",
+      "running": "タイトルを再生成中…",
+      "failed": "タイトルを再生成できませんでした。{{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "聞き取り中",
       "preparingMic": "マイクを準備中",

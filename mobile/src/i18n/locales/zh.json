@@ -4912,6 +4912,11 @@
       "useDesktopWidth": "使用桌面宽度",
       "fitToPhone": "适配手机宽度"
     },
+    "regenerateTitle": {
+      "label": "重新生成标题",
+      "running": "正在重新生成标题…",
+      "failed": "无法重新生成标题。{{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "正在聆听",
       "preparingMic": "正在准备麦克风",

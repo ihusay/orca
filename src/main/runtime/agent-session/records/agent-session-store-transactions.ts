@@ -126,6 +126,17 @@ export class AgentSessionStoreTransactions {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: name-if-current's result type includes null.
         return null as AgentSessionRecordCommandResult<C>
       }
+      const current = this.state.records.get(sessionId)
+      if (
+        command.kind === 'user-name' &&
+        command.expectation?.userNameVersion !== undefined &&
+        this.userNameVersion(sessionId) !== command.expectation.userNameVersion &&
+        current
+      ) {
+        const refused = { record: current, applied: false, changed: false }
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this is user-name's result type.
+        return refused as AgentSessionRecordCommandResult<C>
+      }
       const result = await this.runMutation<AgentSessionRecordCommandResult<C>>({
         kind: 'record',
         sessionId,

@@ -38,6 +38,8 @@ import { useTerminalTabActivity } from './use-terminal-tab-activity'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 
 import { useNativeChatNamingFailure } from '../session-actions/use-native-chat-naming-failure'
+import { RetitlingTitle } from '@/components/native-chat/naming/RetitlingTitle'
+import { useStructuredChatTabRetitling } from '@/runtime/native-chat/naming/structured-chat-tab-retitling'
 import { ForkMarkedName } from '../../native-chat/fork/ForkMarkedName'
 import { forkMarkedNameText } from '../../native-chat/fork/fork-marked-name-text'
 
@@ -96,6 +98,13 @@ export default function SortableTab({
     'terminalLayoutsByTabId',
     nativeChat ? null : tab.id,
     (layout) => layout?.root?.type === 'split'
+  )
+  const retitling = useStructuredChatTabRetitling(
+    nativeChat && {
+      entityId: nativeChat.sessionId,
+      worktreeId: tab.worktreeId,
+      executionHostId: nativeChat.executionHostId
+    }
   )
   // A chat's status and unread rows name it by its conversation's pane address.
   const statusTabId = nativeChat ? chatPaneAddressTabId(nativeChat.sessionId) : tab.id
@@ -292,9 +301,12 @@ export default function SortableTab({
           onAuxClick={(event) => event.stopPropagation()}
         />
       ) : (
-        <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}>
+        <RetitlingTitle
+          retitling={retitling}
+          className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}
+        >
           {titleNode}
-        </span>
+        </RetitlingTitle>
       )}
       {nativeChat ? (
         <BotChatTabShareMark

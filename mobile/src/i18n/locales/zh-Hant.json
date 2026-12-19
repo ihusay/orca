@@ -4909,6 +4909,11 @@
       "useDesktopWidth": "使用桌面寬度",
       "fitToPhone": "符合手機寬度"
     },
+    "regenerateTitle": {
+      "label": "重新產生標題",
+      "running": "正在重新產生標題…",
+      "failed": "無法重新產生標題。{{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "正在聆聽",
       "preparingMic": "正在準備麥克風",

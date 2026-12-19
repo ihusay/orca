@@ -38,6 +38,10 @@ export type AgentSessionUserNameWrite = 'rename' | 'legacy-alias' | 'release'
 export type AgentSessionUserNameExpectation = {
   expectedName?: string | null
   expectedNameSource?: 'user' | null
+  /** The `/clear` the name was made after; null before any. */
+  contextId?: string | null
+  /** The store's `userNameVersion`, checked by its transaction. */
+  userNameVersion?: number
 }
 
 export type SetAgentSessionUserName = (
@@ -69,7 +73,9 @@ export function setAgentSessionRecordUserName(
   }
   if (
     normalized === null ||
-    (write === 'legacy-alias' && record.conversationNameSource === 'user')
+    (write === 'legacy-alias' && record.conversationNameSource === 'user') ||
+    (expectation?.contextId !== undefined &&
+      (record.providerContextBoundary?.operationId ?? null) !== expectation.contextId)
   ) {
     return { record, applied: false, changed: false }
   }

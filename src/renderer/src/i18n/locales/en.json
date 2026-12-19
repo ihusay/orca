@@ -26283,6 +26283,9 @@
         },
         "chatTab": {
           "newChat": "New Chat"
+        },
+        "regenerateTitle": {
+          "active": "Regenerating title"
         }
       }
     },

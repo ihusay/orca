@@ -24,6 +24,7 @@ import { agentRowDisplayDotState as getAgentDotState } from '#shared/agent-row-d
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
 import { AgentRowPinMark } from '@/components/dashboard/rows/AgentRowPinMark'
+import { RetitlingTitle } from '@/components/native-chat/naming/RetitlingTitle'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-name-text'
 import { agentRowTimeAt } from '@/components/dashboard/rows/agent-finished-timestamp'
@@ -188,7 +189,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const hideIcon = hideIdentityIcon || agent.rowSource === 'subagent'
   const { presentation, dotStateOverride } = resolveRowProgramStatus(agent)
   const dotState = dotStateOverride ?? getAgentDotState(agent)
-  const { name: conversationName, forked, pinned } = useAgentRowConversationNaming(agent)
+  const { name: conversationName, forked, pinned, retitling } = useAgentRowConversationNaming(agent)
   const primary = getCompactAgentPrimary(agent, conversationName)
   const forkNamed = forked && conversationName !== null
   const isLineageChild = agent.lineage?.depth === 1
@@ -291,7 +292,12 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       )}
       title={sendTargetDisabledReason ? undefined : rowTitle}
     >
-      <span className={leadClassName}>{shownNode(order.leadingText)}</span>
+      <RetitlingTitle
+        retitling={retitling && order.leadingText === primary}
+        className={leadClassName}
+      >
+        {shownNode(order.leadingText)}
+      </RetitlingTitle>
       {order.trailingText && (
         <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
           {' '}

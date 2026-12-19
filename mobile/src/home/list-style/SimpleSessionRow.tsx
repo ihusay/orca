@@ -4,6 +4,7 @@ import { Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { useMobileAgentHostScope } from '../../agents/mobile-agent-host-context'
 import { useMobileRegisteredAgentLabelsVersion } from '../../agents/use-mobile-tui-agent-label'
+import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { readSwipeAction } from '../../agents/agent-row-swipe-actions'
@@ -31,6 +32,7 @@ import {
   useSessionDotState
 } from '../../worktree/row-presentation/simple-session-row-state'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
+import { SessionTitle } from './SessionTitle'
 import { LINEAGE_STEP, LineageRail } from './LineageRail'
 import { RowMoreButton } from './RowMoreButton'
 import { SessionSubagentToggle } from './SessionSubagentToggle'
@@ -180,9 +182,12 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             </View>
             <View style={styles.text}>
               <View style={styles.line}>
-                <Text style={styles.title} numberOfLines={1}>
-                  {title}
-                </Text>
+                <SessionTitle
+                  title={title}
+                  sessionId={chatPaneKeySessionId(agent.paneKey)}
+                  ground={ground}
+                  style={[styles.title]}
+                />
                 {pinned ? <Pin size={12} color={colors.textMuted} /> : null}
                 {agent.agentType ? (
                   <View style={running ? undefined : styles.toned}>

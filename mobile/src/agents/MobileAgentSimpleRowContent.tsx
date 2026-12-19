@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { isRestartContinuationMessage } from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
-import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
+import { chatPaneKey, chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { BOT_HOME_NAME } from '#shared/bots/chats/bot-home-of'
 import { formatMobileAgentTypeLabel } from './mobile-tui-agents'
@@ -12,6 +12,7 @@ import { hostBotsKey } from '../bots/core/host-bots-read'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { mobileAgentHostKey } from './mobile-agent-host-context'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { SessionTitle } from '../home/list-style/SessionTitle'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
 import { spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -96,17 +97,25 @@ export function MobileAgentSimpleRowContent(props: {
         : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needYouCount })
   const pullRequest = props.slot && row.depth === 0 ? row.entry.pullRequest : undefined
   const weight = titleTone(row, props.slot)
+  const titleStyle = [styles.title, weight && styles[weight]]
+  const titleShare = pullRequest ? styles.titleBeforePr : styles.titleAlone
+  const titleText =
+    row.forked && lines.chatTitle ? <MobileForkMarkedName name={lines.title} /> : lines.title
+  const sessionId = props.slot && row.thread ? chatPaneKeySessionId(agent.paneKey) : null
   const name = lines.title ? (
-    <Text
-      style={[
-        styles.title,
-        pullRequest ? styles.titleBeforePr : styles.titleAlone,
-        weight && styles[weight]
-      ]}
-      numberOfLines={1}
-    >
-      {row.forked && lines.chatTitle ? <MobileForkMarkedName name={lines.title} /> : lines.title}
-    </Text>
+    sessionId ? (
+      <SessionTitle
+        title={titleText}
+        sessionId={sessionId}
+        ground={colors.groupedPage}
+        style={titleStyle}
+        boxStyle={titleShare}
+      />
+    ) : (
+      <Text style={[titleStyle, titleShare]} numberOfLines={1}>
+        {titleText}
+      </Text>
+    )
   ) : pullRequest ? null : (
     <View style={styles.titleAlone} />
   )

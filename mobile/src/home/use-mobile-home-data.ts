@@ -369,6 +369,7 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     hostsConnecting,
     keptWorkspaces,
     needsYouByHost,
+    refetchWrittenAgents,
     refreshAgents,
     refreshFeed,
     router,

@@ -5112,6 +5112,11 @@
       "useDesktopWidth": "Utiliser la largeur bureau",
       "fitToPhone": "Adapter au téléphone"
     },
+    "regenerateTitle": {
+      "label": "Régénérer le titre",
+      "running": "Régénération du titre…",
+      "failed": "Impossible de régénérer le titre. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "Écoute en cours",
       "preparingMic": "Préparation du microphone",
