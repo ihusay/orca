@@ -4,12 +4,13 @@ import { agentListEntryMatches } from './agent-list-row-text'
 import {
   agentStatusGroup,
   asTopLevel,
-  byStatusThenRecent,
+  byUnseenThenStatus,
   compareText,
   everyRow,
   hostAgents,
   listedAgentVerdict,
   rowNeedsYou,
+  rowUnseen,
   type AgentListInput,
   type AgentListRow,
   type AgentStatusGroup,
@@ -40,6 +41,7 @@ export const DEFAULT_AGENT_LIST_VIEW: AgentListView = {
 
 export type AgentListSectionKind =
   | AgentStatusGroup
+  | 'unseen'
   | 'workspace'
   | 'project'
   | 'agent'
@@ -105,13 +107,19 @@ function sortByUrgencyThenRecent(drafts: readonly GroupDraft[]): GroupDraft[] {
     .map(({ group }) => group)
 }
 
-const STATUS_SECTIONS: readonly AgentStatusGroup[] = [
+// Priority matches the badge order: needs you, failed, unread, then live/settled states.
+const STATUS_SECTIONS: readonly (AgentStatusGroup | 'unseen')[] = [
   'needs-you',
   'failed',
+  'unseen',
   'working',
   'done',
   'idle'
 ]
+
+function statusSectionOf(row: AgentListRow): AgentStatusGroup | 'unseen' {
+  return rowUnseen(row) ? 'unseen' : agentStatusGroup(row.dotState)
+}
 
 export function buildAgentList(
   input: AgentListInput,
@@ -176,7 +184,7 @@ export function buildAgentList(
   ): AgentListSection => ({
     ...draft,
     kind,
-    rows: [...draft.rows].sort(byStatusThenRecent),
+    rows: [...draft.rows].sort(byUnseenThenStatus),
     footer,
     nameDesktop: names
   })
@@ -220,7 +228,7 @@ export function buildAgentList(
     const live = hosts.filter((host) => host.live).flatMap((host) => topLevel(host, true))
     const sections: AgentListSection[] = STATUS_SECTIONS.map((kind) =>
       section(
-        { key: kind, rows: live.filter((row) => agentStatusGroup(row.dotState) === kind) },
+        { key: kind, rows: live.filter((row) => statusSectionOf(row) === kind) },
         kind,
         'workspace',
         nameDesktop

@@ -313,6 +313,7 @@ function AgentSectionHeading(props: {
       ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
       : t('agents.sections.needYouCount_other', '{{count}} need you', { count: entry.needsYou })
   const titles: Partial<Record<AgentListWindowSection['section']['kind'], string>> = {
+    unseen: t('activity.filter.unread', 'Unread'),
     'needs-you': t('agents.sections.needsYou', 'Needs you'),
     failed: t('agents.sections.failed', 'Failed'),
     working: t('agents.sections.working', 'Working'),

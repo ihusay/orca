@@ -237,6 +237,31 @@ export function rowWorks(row: AgentListRow, now: number): boolean {
   return agentStatusGroup(state) === 'working'
 }
 
+/** Unread row that is settled (neither needs-you, failed, nor working). */
+export function rowUnseen(row: AgentListRow): boolean {
+  const group = agentStatusGroup(row.dotState)
+  return (
+    !row.stale &&
+    row.unread === true &&
+    !rowNeedsYou(row) &&
+    group !== 'failed' &&
+    group !== 'working'
+  )
+}
+
+const unseenRank = (row: AgentListRow): number =>
+  rowNeedsYou(row)
+    ? 0
+    : !row.stale && agentStatusGroup(row.dotState) === 'failed'
+      ? 1
+      : rowUnseen(row)
+        ? 2
+        : 3
+
+/** Agents tab row order: needs you, failed, unread, then `byStatusThenRecent`. */
+export const byUnseenThenStatus = (a: AgentListRow, b: AgentListRow): number =>
+  unseenRank(a) - unseenRank(b) || byStatusThenRecent(a, b)
+
 /** Live agents that need the user, workers included: Feed's rows and both badge counts. */
 export function selectAgentsNeedingYou(input: AgentListInput): AgentListRow[] {
   return input.hosts
