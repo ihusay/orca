@@ -340,6 +340,7 @@ function BotSidebarChat({
     }
   }
 
+  const showUnread = chat.unread && chat.live !== 'replying'
   return (
     <div
       className="flex flex-col gap-1"
@@ -352,7 +353,9 @@ function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
-          aria-label={label}
+          aria-label={[label, showUnread ? t('bots.chats.unread', 'Unread') : null]
+            .filter(Boolean)
+            .join(' · ')}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}
           tabIndex={0}
@@ -390,7 +393,7 @@ function BotSidebarChat({
             <span
               className={cn(
                 'min-w-0 truncate text-foreground',
-                (chat.unread || active) && 'font-semibold'
+                showUnread ? 'font-semibold' : active ? 'font-medium' : 'font-normal'
               )}
             >
               {title}

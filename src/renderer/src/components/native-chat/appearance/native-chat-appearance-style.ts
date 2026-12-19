@@ -13,7 +13,7 @@ import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/app-lifecycle/app
 import { resolveConfiguredTerminalColors } from '../../../../../shared/terminal-themes/terminal-theme-selection'
 import { MATCH_TERMINAL_APP_THEME } from '../../../../../shared/plugins/appearance/plugin-theme-settings'
 import { buildFontFamily } from '../../../../../shared/styles/monospace-font-family'
-import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
+import { buildCustomAppFontFamily } from '@/app-shell/appearance/app-font-family'
 import { resolveEditorFontStack } from '../../../../../shared/editor/editor-typography'
 import { getSystemPrefersDark } from '@/lib/terminal/appearance/terminal-theme'
 import { isTerminalBackgroundLight } from '../../../../../shared/terminal-themes/terminal-title-contrast'
@@ -82,10 +82,6 @@ export function nativeChatColumnWidthBucket(width: number | null | undefined): n
     ? Math.max(1, Math.floor(width / 32) * 32)
     : null
 }
-
-/** The chat's own default face; a chosen chat or IDE font replaces it. */
-const NATIVE_CHAT_SYSTEM_FONT_FAMILY =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
 
 /** Labels, icons and spacing keep their 14px size at the 13px default; elsewhere they stay in 12–20. */
 function nativeChatUiFontSize(fontSize: number): number {
@@ -276,10 +272,8 @@ export function nativeChatAppearanceStyle(
     '--chat-estimated-spacing-scale': uiFontSize / 14,
     '--chat-code-font-family': codeFont,
     ...(appearance.fontFamily
-      ? { '--chat-font-family': buildAppFontFamily(appearance.fontFamily) }
-      : usesNativeChatSystemFont(settings)
-        ? { '--chat-font-family': NATIVE_CHAT_SYSTEM_FONT_FAMILY }
-        : {})
+      ? { '--chat-font-family': buildCustomAppFontFamily(appearance.fontFamily) }
+      : {})
   }
   let light = settings?.theme === 'light' || (settings?.theme === 'system' && !systemPrefersDark)
   const appMatchesTerminal =

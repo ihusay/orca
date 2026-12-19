@@ -29,6 +29,7 @@ import { compactAgentStatusLine } from '../../../../../../shared/agent-status/pr
 import { getCompactAgentLineOrder } from './worktree-card-compact-agent-line-order'
 import type { ProgramStatusPresentation } from '../../../../../../shared/program-status/presentation'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
+import { unreadTitleClass } from '@/lib/unread-title-class'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
 
@@ -222,10 +223,14 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const timestamp =
     at === null ? null : <CompactAgentTime at={at} highlighted={highlighted} now={fixedNow} />
 
+  const unreadClass = unreadTitleClass(dotState, isUnvisited, Boolean(presentation.attention))
+  const showUnread = unreadClass !== null
   // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
   const leadClassName = cn(
-    isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
-    highlighted && !isUnvisited && 'text-foreground'
+    'text-xs',
+    showUnread ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
+    highlighted && !showUnread && 'font-medium text-foreground',
+    unreadClass
   )
 
   const modelChip =

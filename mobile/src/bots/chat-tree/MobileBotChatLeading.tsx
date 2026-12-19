@@ -8,6 +8,7 @@ import {
   AgentQuestionIcon,
   WorkingRing
 } from '../../agents/presentation/AgentStateDot'
+import { UnreadDot } from '../../agents/presentation/UnreadDot'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import {
@@ -20,17 +21,21 @@ import {
   SOURCE_ICON_VIEW_BOX
 } from '../connectors/MobileConnectorSourceIcon'
 
-type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live'>
+type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live'> &
+  Partial<Pick<BotChatTreeChat, 'unread'>>
 
 /** The chat's icon always, its state on the icon's corner (as the desktop sidebar's badge). */
 export const ChatBadgedIcon = memo(function ChatBadgedIcon(chat: LeadingChat) {
+  const unread = chat.unread === true && chat.live !== 'needs-you' && chat.live !== 'replying'
   const badgeSize = chat.live === 'needs-you' ? AGENT_STATE_DOT_SIZE : WORKING_BADGE_SIZE
   const size = isConnectorChatOrigin(chat.origin) ? SOURCE_SIZE : LUCIDE_SIZE
   return (
     <View style={{ width: size, height: size }}>
-      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' ? undefined : badgeSize} />
+      <ChatIcon chat={chat} badgeSize={chat.live === 'idle' && !unread ? undefined : badgeSize} />
       {chat.live === 'replying' ? (
         <WorkingRing size={WORKING_BADGE_SIZE} style={badgePosition} />
+      ) : unread ? (
+        <UnreadDot size={WORKING_BADGE_SIZE} style={badgePosition} />
       ) : chat.live === 'needs-you' ? (
         <View style={badgePosition}>
           <AgentQuestionIcon size={badgeSize} />

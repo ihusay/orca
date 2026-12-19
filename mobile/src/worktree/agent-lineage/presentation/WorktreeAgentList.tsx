@@ -62,6 +62,17 @@ export function WorktreeAgentList({
     const lineage = buildAgentRowLineageTree(agents)
     return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows : agents
   }, [agents])
+  const unreadRootKeys = useMemo(() => {
+    const keys = new Set<string>()
+    const subtreeHasUnread = (node: AgentRowNode): boolean =>
+      hidesUnreadAgent([node.row], now) || node.children.some(subtreeHasUnread)
+    for (const root of roots) {
+      if (subtreeHasUnread(root)) {
+        keys.add(root.row.paneKey)
+      }
+    }
+    return keys
+  }, [roots, now])
   const [expanded, setExpanded] = useState(false)
   // Disclosure state lives in a module cache; this counter only re-renders after a toggle.
   const [, setDisclosureRevision] = useState(0)
@@ -106,7 +117,10 @@ export function WorktreeAgentList({
     )
   const descendantItemsOf = (node: AgentRowNode): ChildItem[] => withDescendants(childItemsOf(node))
   const hidesUnread = (hidden: readonly ChildItem[]): boolean =>
-    hidesUnreadAgent(hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])))
+    hidesUnreadAgent(
+      hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])),
+      now
+    )
 
   const renderNode = (node: AgentRowNode): ReactNode => {
     const parentKey = node.row.paneKey
@@ -167,7 +181,7 @@ export function WorktreeAgentList({
         <WorktreeAgentSummary
           agents={summaryAgents}
           expanded={expanded}
-          unread={hidesUnreadAgent(agents)}
+          unreadRootKeys={unreadRootKeys}
           now={now}
           onToggle={() => setExpanded((value) => !value)}
         />

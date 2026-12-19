@@ -1,13 +1,16 @@
-import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
+import { stylesSheet } from './agent-list-row-styles'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../session/fork/mobile-fork-marked-name'
 import { Fragment, memo, useCallback, useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
+import { unreadTone } from '../../../src/shared/agent-status/presentation/unread-tone'
 import { AgentAgedPressable, AgentRelativeTime } from './presentation/AgentRelativeTime'
 import { AgentSpinner } from './presentation/AgentSpinner'
 import { agentRowSwipeActions, type AgentListRowHandlers } from './agent-row-swipe-actions'
 import { agentRowGlyph } from './agent-row-glyph'
+import { UnreadDot, unreadToneColor } from './presentation/UnreadDot'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
@@ -17,8 +20,8 @@ import { SwipeRowActions } from '../components/list/SwipeRowActions'
 import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from '../home/home-list-styles'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { spacing } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
@@ -193,6 +196,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
     ? simpleSessionLines(row, props.footer, computer, props.feedLead)
     : null
   const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
+  const tone = unread && !row.stale ? unreadTone(row.dotState) : null
+  const showUnreadDot = tone === 'done'
   return (
     <SwipeRowActions {...agentRowSwipeActions(row, props.handlers, colors, t)}>
       {(guardPress) => {
@@ -228,7 +233,14 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
             ) : (
               <View style={[styles.text, row.stale && homeListStyles.rowDisabled]}>
                 <View style={styles.titleLine}>
-                  <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.title,
+                      tone !== null && styles.titleUnread,
+                      tone && { color: unreadToneColor(colors, tone) }
+                    ]}
+                    numberOfLines={1}
+                  >
                     {row.forked ? <MobileForkMarkedName name={title} /> : title}
                   </Text>
                   {row.timeAt > 0 ? (
@@ -270,9 +282,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                     {place}
                   </Text>
                   <View style={styles.trailing}>
-                    {unread ? (
-                      <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} />
-                    ) : null}
+                    {showUnreadDot ? <UnreadDot /> : null}
                     {props.workersOpen !== undefined ? (
                       <Pressable
                         accessibilityRole="button"
@@ -352,28 +362,3 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
     </SwipeRowActions>
   )
 }, areStructurallyEqual)
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  text: { flex: 1, minWidth: 0, paddingTop: 9, paddingBottom: 10, paddingRight: 14, gap: 3 },
-  titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  statusLone: { alignSelf: 'center', marginTop: 0 },
-  // Opaque so swipe actions stay hidden behind the row; the press wash layers over it.
-  row: { backgroundColor: colors.sheetGroup },
-  title: { ...type.rowTitle, flex: 1, minWidth: 0, fontWeight: '500', color: colors.textPrimary },
-  titleUnread: { fontWeight: '600' },
-  time: { ...type.meta, flexShrink: 0, color: colors.textMuted },
-  preview: { ...type.rowSubtitle, color: colors.textSecondary },
-  stateNeedsYou: { color: colors.agentQuestionText, fontWeight: '600' },
-  stateFailed: { color: colors.statusRed, fontWeight: '600' },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  place: { ...type.meta, flexShrink: 1, minWidth: 0, color: colors.textMuted },
-  trailing: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-    gap: 8,
-    marginLeft: 'auto'
-  },
-  workers: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  workersLabel: { ...type.meta, fontWeight: '500', color: colors.textSecondary }
-}))
