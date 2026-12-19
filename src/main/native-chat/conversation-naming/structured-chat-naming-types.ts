@@ -24,6 +24,8 @@ export type StructuredChatNamingDeps = {
   readJournalFirstPrompt: (sessionId: string) => Promise<string>
   /** The title the chat's own agent saved for it, read without a model request. */
   readOwnTitle?: (sessionId: string) => Promise<string | null>
+  /** The current context's latest turns as a plain transcript, for "Regenerate title". */
+  readRecentTurns?: (sessionId: string) => Promise<string>
   now?: () => number
   workerTaskTitle: (record: AgentSessionRecord) => { title: string } | null
   isWorkerChat?: (record: AgentSessionRecord) => boolean
@@ -33,7 +35,8 @@ export type StructuredChatNamingDeps = {
   generate: (
     record: AgentSessionRecord,
     firstPrompt: string,
-    shouldExecute?: () => boolean
+    shouldExecute?: () => boolean,
+    recent?: boolean
   ) => Promise<StructuredChatNameGeneration>
   onNamed: (workspaceId: string, sessionId: string) => void
   logger: StructuredAgentSessionLogger
