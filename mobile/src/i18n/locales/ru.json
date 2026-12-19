@@ -5091,6 +5091,11 @@
       "useDesktopWidth": "Использовать ширину компьютера",
       "fitToPhone": "Подогнать под телефон"
     },
+    "regenerateTitle": {
+      "label": "Создать название заново",
+      "running": "Название создаётся заново…",
+      "failed": "Не удалось создать название заново. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "Прослушивание",
       "preparingMic": "Подготовка микрофона",

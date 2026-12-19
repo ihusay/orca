@@ -218,6 +218,8 @@ export function structuredAgentSessionMutationDelegates(
       sessionId: string,
       reader: StructuredAgentSessionOptionsReader = IN_PROCESS_OPTIONS_READER
     ) => readStructuredAgentSessionOptions(context(), sessionId, reader),
+    regenerateLatestTitle: (sessionId: string) =>
+      context().deps.conversationNaming?.regenerateLatestTitle?.(sessionId) ?? null,
     regenerateConversationName: (sessionId: string): boolean =>
       context().deps.conversationNaming?.regenerate(sessionId) ?? false,
     setUserConversationName,

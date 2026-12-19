@@ -4908,6 +4908,11 @@
       "useDesktopWidth": "데스크톱 너비 사용",
       "fitToPhone": "휴대폰에 맞추기"
     },
+    "regenerateTitle": {
+      "label": "제목 다시 생성",
+      "running": "제목을 다시 생성하는 중…",
+      "failed": "제목을 다시 생성하지 못했습니다. {{reason}}"
+    },
     "terminalLiveInputStatus": {
       "listening": "듣는 중",
       "preparingMic": "마이크 준비 중",
