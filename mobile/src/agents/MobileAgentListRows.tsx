@@ -1,15 +1,18 @@
-import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
+import { stylesSheet } from './agent-list-row-styles'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../session/fork/mobile-fork-marked-name'
 import { Fragment, memo, useCallback, useState, type ReactNode } from 'react'
 import { Alert, Platform, Pressable, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import { AgentAgedPressable, AgentRelativeTime } from './presentation/AgentRelativeTime'
 import { AgentSpinner } from './presentation/AgentSpinner'
 import { agentRowSwipeActions, type AgentListRowHandlers } from './agent-row-swipe-actions'
-import { agentRowGlyph } from './agent-row-glyph'
+import { agentStatusGlyph } from './agent-row-glyph'
 import { agentRowSlot, agentRowSlotWord } from './agent-row-slot'
 import { spokenPullRequest } from '../source-control/review/pull-request/checks/pr-checks-presentation'
+import { UnreadDot, unreadToneColor } from './presentation/UnreadDot'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
@@ -21,8 +24,8 @@ import { SwipeRowActions } from '../components/list/SwipeRowActions'
 import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from '../home/home-list-styles'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { spacing } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useTitleLine } from '../theme/use-title-line'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
@@ -46,6 +49,7 @@ import {
 } from './MobileAgentSimpleRowContent'
 import { agentListPreview } from './agent-list-row-text'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
+import { useReadSessionTone } from './use-read-session-tone'
 
 export const WORKER_INDENT = 22
 const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 12 } as const
@@ -144,12 +148,23 @@ type AgentListRowProps = {
 export const MobileAgentListRow = memo(function MobileAgentListRow(props: AgentListRowProps) {
   return (
     <RowBoundary of={[props.row]}>
-      <AgentListRowContent {...props} />
+      <AgentListRowWithTone {...props} />
     </RowBoundary>
   )
 }, areStructurallyEqual)
 
-function AgentListRowContent(props: AgentListRowProps) {
+type ReadTone = ReturnType<typeof useReadSessionTone>
+
+/** Follows the clock and whether the tab shows, so leaving a tab redraws no row. */
+function AgentListRowWithTone(props: AgentListRowProps) {
+  const { row } = props
+  const readTone = useReadSessionTone(row.dotState, row.timeAt, row.unread === true)
+  return <AgentListRowContent {...props} readTone={readTone} />
+}
+
+const AgentListRowContent = memo(function AgentListRowContent(
+  props: AgentListRowProps & { readTone: ReadTone }
+) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const homeListStyles = useThemedStyles(homeListStylesSheet)
@@ -168,7 +183,7 @@ function AgentListRowContent(props: AgentListRowProps) {
     group === 'failed' ? agentStateLabel(row.dotState, t) : needsYou && !preview ? needsYouWord : ''
   const slot = props.simple && props.feedLead === undefined ? agentRowSlot(row) : undefined
   const slotWord = slot ? agentRowSlotWord(slot, t, colors) : null
-  const glyph = slot === 'limited' ? 'unconfirmed' : agentRowGlyph(row, undefined, slot)
+  const glyph = slot === 'limited' ? 'unconfirmed' : agentStatusGlyph(row.dotState)
   const mark = threadMark(row, slot)
   const spokenState =
     row.dotState === 'monitoring' || slot === 'working'
@@ -233,6 +248,9 @@ function AgentListRowContent(props: AgentListRowProps) {
     ? simpleSessionLines(row, props.footer, computer, props.feedLead, origin)
     : null
   const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
+  const tone = unread && !row.stale ? unreadTone(row.dotState) : null
+  const showUnreadDot = tone === 'done'
+  const { readTone } = props
   return (
     <RowSwipe row={row} handlers={props.handlers} threads={slot !== undefined}>
       {(guardPress, dragged) => {
@@ -255,6 +273,7 @@ function AgentListRowContent(props: AgentListRowProps) {
               ) : (
                 <AgentSpinner
                   status={row.stale && props.staleStateEmpty ? null : glyph}
+                  finish={unread ? 'unread' : readTone === 'recent' ? 'recent' : undefined}
                   visibilityKey={props.visibilityKey}
                   largeQuestion
                 />
@@ -271,6 +290,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                 slot={slot}
                 origin={origin}
                 repoColor={props.repoColor}
+                quiet={readTone === 'quiet'}
               />
             ) : (
               <View
@@ -279,7 +299,15 @@ function AgentListRowContent(props: AgentListRowProps) {
                 style={[styles.text, row.stale && homeListStyles.rowDisabled]}
               >
                 <View style={styles.titleLine}>
-                  <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.title,
+                      readTone === 'quiet' && { color: colors.textMuted },
+                      tone !== null && styles.titleUnread,
+                      tone && { color: unreadToneColor(colors, tone) }
+                    ]}
+                    numberOfLines={1}
+                  >
                     {row.forked ? <MobileForkMarkedName name={title} /> : title}
                   </Text>
                   {row.timeAt > 0 ? (
@@ -321,9 +349,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                     {place}
                   </Text>
                   <View style={styles.trailing}>
-                    {unread ? (
-                      <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} />
-                    ) : null}
+                    {showUnreadDot ? <UnreadDot /> : null}
                     {props.workersOpen !== undefined ? (
                       <Pressable
                         accessibilityRole="button"
@@ -421,7 +447,7 @@ function AgentListRowContent(props: AgentListRowProps) {
       }}
     </RowSwipe>
   )
-}
+})
 
 /** On Threads a thread's row swipes to Snooze and Done; every other row keeps Read and Clear. */
 function RowSwipe(props: {
@@ -449,28 +475,3 @@ function RowSwipe(props: {
     </SwipeFullActions>
   )
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  text: { flex: 1, minWidth: 0, paddingTop: 9, paddingBottom: 10, paddingRight: 14, gap: 3 },
-  titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  statusLone: { alignSelf: 'center', marginTop: 0 },
-  // Opaque so swipe actions stay hidden behind the row; the press wash layers over it.
-  row: { backgroundColor: colors.sheetGroup },
-  title: { ...type.rowTitle, flex: 1, minWidth: 0, fontWeight: '500', color: colors.textPrimary },
-  titleUnread: { fontWeight: '600' },
-  time: { ...type.meta, flexShrink: 0, color: colors.textMuted },
-  preview: { ...type.rowSubtitle, color: colors.textSecondary },
-  stateNeedsYou: { color: colors.agentQuestionText, fontWeight: '600' },
-  stateFailed: { color: colors.statusRed, fontWeight: '600' },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  place: { ...type.meta, flexShrink: 1, minWidth: 0, color: colors.textMuted },
-  trailing: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-    gap: 8,
-    marginLeft: 'auto'
-  },
-  workers: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  workersLabel: { ...type.meta, fontWeight: '500', color: colors.textSecondary }
-}))

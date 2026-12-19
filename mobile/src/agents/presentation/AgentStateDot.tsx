@@ -18,10 +18,10 @@ const dotColors = (
   >,
   string
 > => ({
-  done: colors.agentDone,
+  done: 'rgba(115,115,115,0.4)',
   interrupted: colors.textMuted,
   failed: AGENT_FAILURE_COLOR,
-  unconfirmed: colors.statusAmber,
+  unconfirmed: colors.agentWaiting,
   idle: 'rgba(115,115,115,0.4)'
 })
 /** The dot's box, so rows can line text up past it. */
@@ -43,10 +43,16 @@ export function AgentQuestionIcon({ size }: { size: number }) {
  *  mark rather than a state claim. */
 export function AgentStateDot({
   state,
+  unread = false,
+  recent = false,
   size = AGENT_STATE_DOT_SIZE,
   decorative = false
 }: {
   state: AgentDotState
+  /** A finish not read yet is blue; a read one is grey. */
+  unread?: boolean
+  /** A read finish under a day old is green instead of grey. */
+  recent?: boolean
   size?: number
   decorative?: boolean
 }) {
@@ -129,7 +135,14 @@ export function AgentStateDot({
         style={[
           styles.dot,
           dotSize === 6 ? undefined : { width: dotSize, height: dotSize },
-          { backgroundColor: dotColors(colors)[state] }
+          {
+            backgroundColor:
+              state === 'done' && unread
+                ? colors.unreadDot
+                : state === 'done' && recent
+                  ? colors.agentWorkingDot
+                  : dotColors(colors)[state]
+          }
         ]}
       />
     </View>
@@ -150,6 +163,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.statusAmber
+    borderColor: colors.agentWaiting
   }
 }))

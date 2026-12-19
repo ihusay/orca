@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import type { AgentChildRowModel } from '#shared/agent-status/presentation/agent-child-row-model'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { flattenAgentRowLineage, type AgentRowNode } from '../agent-row-lineage'
-import { workspaceMainSessions } from '../workspace-main-sessions'
+import { mainSessionBadge, workspaceMainSessions } from '../workspace-main-sessions'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import {
   collapsedChildrenSignalState,
@@ -101,7 +101,10 @@ export function WorktreeAgentList({
     )
   const descendantItemsOf = (node: AgentRowNode): ChildItem[] => withDescendants(childItemsOf(node))
   const hidesUnread = (hidden: readonly ChildItem[]): boolean =>
-    hidesUnreadAgent(hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])))
+    hidesUnreadAgent(
+      hidden.flatMap((item) => (item.kind === 'agent' ? [item.node.row] : [])),
+      now
+    )
 
   const renderNode = (node: AgentRowNode): ReactNode => {
     const parentKey = node.row.paneKey
@@ -161,8 +164,10 @@ export function WorktreeAgentList({
       {usesSummary ? (
         <WorktreeAgentSummary
           sessions={sessions}
+          badges={sessions.map((session) =>
+            mainSessionBadge(session, (row) => listedAgentVerdict(row)?.unread === true, now)
+          )}
           expanded={expanded}
-          now={now}
           onToggle={() => setExpanded((value) => !value)}
         />
       ) : null}
