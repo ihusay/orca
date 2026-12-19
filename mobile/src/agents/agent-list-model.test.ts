@@ -236,3 +236,69 @@ describe('buildAgentList Unread only', () => {
     expect(unreadOnly([relayed('asks', 'permission', true)], 'disconnected')).toEqual([])
   })
 })
+
+describe('buildAgentList Unseen', () => {
+  function unseen(paneKey: string, status: AgentListStatus, sortAt = NOW): HomeAgentEntry {
+    const base = entry(paneKey, status, undefined, sortAt)
+    const activity = base.agent.activity?.listed
+      ? { ...base.agent.activity, unread: true }
+      : undefined
+    return { ...base, agent: { ...base.agent, activity } }
+  }
+  const input = (agents: HomeAgentEntry[], pendingActivity = {}) => ({
+    hosts: [{ id: 'host' }],
+    hostStates: { host: 'connected' as const },
+    worktreeInfo: { host: { hostId: 'host', totalWorktrees: 1, activeCount: 1, agents } },
+    now: NOW,
+    pendingActivity
+  })
+  const agents = [
+    entry('working', 'working', undefined, NOW + 5),
+    unseen('working-unread', 'working'),
+    unseen('asks', 'waiting'),
+    unseen('failed', 'failed'),
+    unseen('read-me', 'done'),
+    entry('done', 'done', undefined, NOW + 9)
+  ]
+  const keys = (sections: ReturnType<typeof buildAgentList>['sections']) =>
+    sections.map((section) => [section.kind, section.rows.map((row) => row.entry.agent.paneKey)])
+
+  it('orders Needs you, Failed (including unread), Unread, Working, Done and returns read rows to Done', () => {
+    const { sections } = buildAgentList(input(agents), {
+      view: DEFAULT_AGENT_LIST_VIEW,
+      hostFilter: null,
+      query: ''
+    })
+    expect(keys(sections)).toEqual([
+      ['needs-you', ['asks']],
+      ['failed', ['failed']],
+      ['unseen', ['read-me']],
+      ['working', ['working', 'working-unread']],
+      ['done', ['done']]
+    ])
+
+    const read = { 'host:read-me': { change: { unread: false }, through: NOW } }
+    const afterRead = buildAgentList(input(agents, read), {
+      view: DEFAULT_AGENT_LIST_VIEW,
+      hostFilter: null,
+      query: ''
+    })
+    expect(keys(afterRead.sections)).toEqual([
+      ['needs-you', ['asks']],
+      ['failed', ['failed']],
+      ['working', ['working', 'working-unread']],
+      ['done', ['done', 'read-me']]
+    ])
+  })
+
+  it('sorts unread rows after needs-you and failed in non-status groupings', () => {
+    const { sections } = buildAgentList(input(agents), {
+      view: { ...DEFAULT_AGENT_LIST_VIEW, groupBy: 'workspace' },
+      hostFilter: null,
+      query: ''
+    })
+    expect(keys(sections)).toEqual([
+      ['workspace', ['asks', 'failed', 'read-me', 'working', 'working-unread', 'done']]
+    ])
+  })
+})
