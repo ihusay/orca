@@ -1,11 +1,13 @@
-import { Bell, ChevronDown, ChevronRight, Eye, EyeOff, X } from 'lucide-react-native'
+import { ChevronDown, ChevronRight, Eye, EyeOff, X } from 'lucide-react-native'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../session/fork/mobile-fork-marked-name'
 import { Fragment, memo, useCallback, useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
+import { unreadTone } from '../../../src/shared/agent-status/presentation/unread-tone'
 import { AgentAgedPressable, AgentRelativeTime } from './presentation/AgentRelativeTime'
 import { AgentSpinner, type AgentSpinnerStatus } from './presentation/AgentSpinner'
+import { UnreadDot, unreadToneColor } from './presentation/UnreadDot'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
@@ -241,6 +243,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   }
   const actionsLabel = t('agents.list.actions', 'Actions for {{title}}', { title })
   const unread = row.unread === true
+  const tone = unread && !row.stale ? unreadTone(row.dotState) : null
+  const showUnreadDot = tone === 'done'
   return (
     <SwipeRowActions {...agentRowSwipeActions(row, props.handlers, colors, t)}>
       {(guardPress) => {
@@ -260,7 +264,14 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
             </View>
             <View style={[styles.text, row.stale && homeListStyles.rowDisabled]}>
               <View style={styles.titleLine}>
-                <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.title,
+                    tone !== null && styles.titleUnread,
+                    tone && { color: unreadToneColor(colors, tone) }
+                  ]}
+                  numberOfLines={1}
+                >
                   {row.forked ? <MobileForkMarkedName name={title} /> : title}
                 </Text>
                 {row.timeAt > 0 ? <AgentRelativeTime at={row.timeAt} style={styles.time} /> : null}
@@ -300,9 +311,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                   {place}
                 </Text>
                 <View style={styles.trailing}>
-                  {unread ? (
-                    <Bell size={12} color={colors.statusAmber} fill={colors.statusAmber} />
-                  ) : null}
+                  {showUnreadDot ? <UnreadDot /> : null}
                   {props.workersOpen !== undefined ? (
                     <Pressable
                       accessibilityRole="button"

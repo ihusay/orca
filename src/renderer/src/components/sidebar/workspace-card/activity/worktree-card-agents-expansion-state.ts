@@ -10,6 +10,7 @@ export type WorktreeAgentExpansionState = {
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
   compactRootListExpanded: boolean
+  autoExpandedOnSelection?: boolean
 }
 
 const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
@@ -67,19 +68,60 @@ function persistExpansionState(
 }
 
 const expansionListeners = new Map<HostScopedWorktreeKey, Set<() => void>>()
+let currentSelectedKey: HostScopedWorktreeKey | null = null
+const manuallyCollapsedWhileSelected = new Set<HostScopedWorktreeKey>()
+
+function setRootListExpanded(
+  key: HostScopedWorktreeKey,
+  expanded: boolean,
+  autoExpandedOnSelection = false
+): void {
+  const base = readExpansionState(key)
+  if (
+    base.compactRootListExpanded === expanded &&
+    Boolean(base.autoExpandedOnSelection) === autoExpandedOnSelection
+  ) {
+    return
+  }
+  persistExpansionState(key, {
+    ...base,
+    compactRootListExpanded: expanded,
+    autoExpandedOnSelection
+  })
+  notifyExpansion(key)
+}
+
+function expandTemporary(key: HostScopedWorktreeKey): void {
+  if (readExpansionState(key).compactRootListExpanded) {
+    return
+  }
+  setRootListExpanded(key, true, true)
+}
 
 /** Unfold a card's agent list from outside the card, e.g. when a rolled-up slot opens one of its agents. */
 export function expandWorktreeAgentList(
   worktreeId: string,
   executionHostId: ExecutionHostId | undefined
 ): void {
-  const key = expansionKey(worktreeId, executionHostId)
-  const base = readExpansionState(key)
-  if (base.compactRootListExpanded) {
-    return
+  expandTemporary(expansionKey(worktreeId, executionHostId))
+}
+
+/** Sync auto-expansion to true workspace selection changes without re-expanding across tab remounts. */
+export function syncSelectedWorktreeAutoExpand(
+  worktreeId: string | null,
+  executionHostId: ExecutionHostId | undefined
+): void {
+  const nextKey = worktreeId ? expansionKey(worktreeId, executionHostId) : null
+  if (currentSelectedKey && currentSelectedKey !== nextKey) {
+    if (readExpansionState(currentSelectedKey).autoExpandedOnSelection) {
+      setRootListExpanded(currentSelectedKey, false)
+    }
+    manuallyCollapsedWhileSelected.delete(currentSelectedKey)
   }
-  persistExpansionState(key, { ...base, compactRootListExpanded: true })
-  notifyExpansion(key)
+  currentSelectedKey = nextKey
+  if (nextKey && !manuallyCollapsedWhileSelected.has(nextKey)) {
+    expandTemporary(nextKey)
+  }
 }
 
 function notifyExpansion(key: HostScopedWorktreeKey): void {
@@ -167,9 +209,16 @@ export function useWorktreeAgentExpansionState(
   )
 
   const toggleCompactRootList = useCallback(() => {
-    const base = readExpansionState(key)
-    commit({ ...base, compactRootListExpanded: !base.compactRootListExpanded })
-  }, [commit, key])
+    const nextExpanded = !readExpansionState(key).compactRootListExpanded
+    if (key === currentSelectedKey) {
+      if (nextExpanded) {
+        manuallyCollapsedWhileSelected.delete(key)
+      } else {
+        manuallyCollapsedWhileSelected.add(key)
+      }
+    }
+    setRootListExpanded(key, nextExpanded)
+  }, [key])
 
   return {
     expandedLineageParents: current.expandedLineageParents,
@@ -183,6 +232,8 @@ export function useWorktreeAgentExpansionState(
 
 export function clearWorktreeAgentExpansionStateForTests(): void {
   expansionByKey.clear()
+  manuallyCollapsedWhileSelected.clear()
+  currentSelectedKey = null
 }
 
 export function seedWorktreeAgentExpansionStateForTests(
