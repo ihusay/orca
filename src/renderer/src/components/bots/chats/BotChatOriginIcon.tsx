@@ -91,8 +91,8 @@ const BADGE_CUTOUT: React.CSSProperties = {
     'radial-gradient(circle at calc(100% - 0.5px) calc(100% - 0.5px), transparent 4.5px, #000 5px)'
 }
 
-/** A chat's glyph slot: its icon always, with a corner badge while live: the spinner while the bot
- *  replies there, the waiting dot while it waits on the owner. The tooltip names the kind of chat. */
+/** A chat's glyph slot: its icon always, with one corner badge: waiting on the owner, stopped, unread,
+ *  or replying, in that order. The tooltip names the kind of chat. */
 export function BotChatStatusSlot({
   chat,
   className,
@@ -100,7 +100,8 @@ export function BotChatStatusSlot({
   stop = null,
   onClick
 }: {
-  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'waitsOnBackground' | 'homeOf'>
+  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'waitsOnBackground' | 'homeOf'> &
+    Partial<Pick<BotChatTreeChat, 'unread'>>
   className?: string
   iconClassName?: string
   /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
@@ -112,7 +113,13 @@ export function BotChatStatusSlot({
   const kind = useChatKindLabel(chat)
   const liveState = useBotChatStateLabel(chat)
   const stopped = liveState === null && stop !== null
-  const state = stopped ? usageLimitStopTip(t, stop, intlLocale) : liveState
+  const unread =
+    chat.unread === true && !stopped && chat.live !== 'needs-you' && chat.live !== 'replying'
+  const state = stopped
+    ? usageLimitStopTip(t, stop, intlLocale)
+    : unread
+      ? t('bots.chats.unread', 'Unread')
+      : liveState
   // Another person's Home Chat draws a house, as the viewer's own does; unknown origins fall back to MessageSquare.
   const Icon = ORIGIN_ICONS[chat.homeOf ? 'home' : knownOrigin(chat.origin)]
   return (
@@ -137,6 +144,8 @@ export function BotChatStatusSlot({
                 ) : (
                   <AgentWorkingSpinner size={7} />
                 )
+              ) : unread ? (
+                <span className="block size-[7px] rounded-full bg-unread" />
               ) : (
                 <span className="block size-[7px] rounded-full bg-agent-question" />
               )}

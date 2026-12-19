@@ -17,27 +17,42 @@ import { AgentWorkingSpinner } from './AgentWorkingSpinner'
 const STATUS_SLOT_SIZE = 12
 const LARGE_QUESTION_SIZE = 18
 
-export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting'
+export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting' | 'unverifiable'
 
-// Match desktop sidebar StatusIndicator colors/sizes for the worktree rollup; palette distinguishes moving/alive/completed states.
-const agentStatusColors = (
-  colors: MobilePalette
-): Record<Exclude<WorktreeStatus, 'permission'>, string> => ({
-  working: colors.agentWorking,
-  monitoring: colors.agentWorking,
-  active: colors.agentDone,
-  done: colors.agentDone,
-  failed: AGENT_FAILURE_COLOR,
-  interrupted: colors.textMuted,
-  unconfirmed: colors.statusAmber,
-  inactive: 'rgba(115,115,115,0.4)'
-})
+const QUIET_DOT_COLOR = 'rgba(115,115,115,0.4)'
 
-const QUIET_STATUSES: ReadonlySet<WorktreeStatus> = new Set(['active', 'done', 'inactive'])
+// The desktop StatusIndicator's dots; the other states draw their own glyphs.
+function dotColor(
+  colors: MobilePalette,
+  status: AgentSpinnerStatus,
+  finish: AgentSpinnerProps['finish']
+): string {
+  switch (status) {
+    case 'failed':
+      return AGENT_FAILURE_COLOR
+    case 'interrupted':
+      return colors.textMuted
+    case 'active':
+    case 'done':
+      return finish === 'unread'
+        ? colors.unreadDot
+        : finish === 'success'
+          ? colors.statusGreen
+          : finish === 'recent'
+            ? colors.agentWorkingDot
+            : QUIET_DOT_COLOR
+    default:
+      return QUIET_DOT_COLOR
+  }
+}
+
+const QUIET_STATUSES: ReadonlySet<AgentSpinnerStatus> = new Set(['active', 'done', 'inactive'])
 
 type AgentSpinnerProps = {
   sleeping?: boolean
   status: AgentSpinnerStatus | null
+  /** How a finish draws: grey once read, blue while unread, green for a completed automation run or a read finish under a day old. */
+  finish?: 'unread' | 'success' | 'recent'
   workingMode?: AgentWorkingMode
   /** A working program's own percentage, 0 to 100: the ring fills to it instead of turning. */
   progress?: number
@@ -77,6 +92,7 @@ function ArrivingAgentStatus(props: AgentSpinnerProps) {
 
 function AgentStatusGlyph({
   status,
+  finish,
   sleeping = false,
   workingMode,
   progress,
@@ -102,9 +118,6 @@ function AgentStatusGlyph({
   const monitoring =
     status === 'monitoring' || (status === 'working' && workingMode === 'monitoring')
 
-  const palette = agentStatusColors(colors)
-  const color = palette[status] ?? palette.inactive
-
   if (monitoring) {
     return (
       <View
@@ -112,17 +125,14 @@ function AgentStatusGlyph({
         style={styles.wrapper}
         accessibilityLabel={t('components.agentSpinner.monitoring', 'Monitoring background tasks')}
       >
-        <Activity size={STATUS_SLOT_SIZE} color={palette.working} />
+        <Activity size={STATUS_SLOT_SIZE} color={colors.agentWorking} />
       </View>
     )
   }
 
-  if (status === 'unconfirmed') {
+  if (status === 'unconfirmed' || status === 'unverifiable') {
     return (
-      <View
-        style={styles.wrapper}
-        accessibilityLabel={t('components.agentSpinner.unconfirmed', 'Couldn’t confirm')}
-      >
+      <View style={styles.wrapper} accessibilityLabel={agentStateLabel(status, t)}>
         <View style={styles.dashedRing} />
       </View>
     )
@@ -163,7 +173,7 @@ function AgentStatusGlyph({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
+      <View style={[styles.dot, { backgroundColor: dotColor(colors, status, finish) }]} />
     </View>
   )
 }
@@ -188,6 +198,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: agentStatusColors(colors).unconfirmed
+    borderColor: colors.agentWaiting
   }
 }))

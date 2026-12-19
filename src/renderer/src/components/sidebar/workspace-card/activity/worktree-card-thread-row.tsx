@@ -1,8 +1,12 @@
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Activity, Moon } from 'lucide-react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
-import { agentRowTimeAt } from '@/components/dashboard/rows/agent-finished-timestamp'
+import {
+  agentRowTimeAt,
+  lastEnteredDoneAt
+} from '@/components/dashboard/rows/agent-finished-timestamp'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
 import { useAgentSendTargetRow } from '@/components/dashboard/rows/use-agent-send-target-row'
 import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
@@ -95,6 +99,7 @@ export function ThreadRowCard({
   tooltip,
   unread: ownUnread = false,
   dot,
+  recent,
   end,
   below,
   className,
@@ -109,6 +114,8 @@ export function ThreadRowCard({
   tooltip?: string
   unread?: boolean
   dot?: AgentDotState
+  /** A read finish under a day old keeps its check green. */
+  recent?: boolean
   end: ReactNode
   below: ReactNode
 }): React.JSX.Element {
@@ -175,7 +182,9 @@ export function ThreadRowCard({
               card.newCardStyle ? 'mr-0.5 w-5' : 'w-3.5'
             )}
           >
-            {laneDot ? <AgentStateDot state={laneDot} size="sm" unread={unread} /> : null}
+            {laneDot ? (
+              <AgentStateDot state={laneDot} size="sm" unread={unread} recent={recent} />
+            ) : null}
           </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -340,6 +349,7 @@ export function ThreadAgentRow({
       tooltip={sendTargetDisabledReason ?? (message ? `${title} - ${message}` : title)}
       unread={isUnvisited}
       dot={resolveRowProgramStatus(agent).dotStateOverride ?? agentRowDisplayDotState(agent)}
+      recent={finishedRecently(lastEnteredDoneAt(agent), now)}
       className={cn(
         sendTargetStatus === 'sending' && 'cursor-progress opacity-75',
         sendTargetStatus === 'disabled' && 'cursor-default opacity-60'

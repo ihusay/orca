@@ -440,7 +440,7 @@ function CoveredNeedsYouPreview(props: {
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  unread: { width: 9, height: 9, borderRadius: radii.pill, backgroundColor: colors.agentDone },
+  unread: { width: 9, height: 9, borderRadius: radii.pill, backgroundColor: colors.unreadDot },
   elsewhere: {
     ...type.rowSubtitle,
     color: colors.textMuted,

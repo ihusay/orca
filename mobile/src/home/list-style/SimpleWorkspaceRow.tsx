@@ -1,9 +1,11 @@
 import { Trash2 } from 'lucide-react-native'
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Text, View, type AccessibilityActionEvent } from 'react-native'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
+import { unreadToneColor } from '../../agents/presentation/UnreadDot'
 import { FailedLabel } from '../../components/feedback/FailedLabel'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LIST_LEADING_SLOT } from '../../components/list/ListRow'
@@ -33,6 +35,7 @@ import { workspaceActivityAt } from '../../worktree/workspace-list/workspace-act
 import { LINEAGE_STEP, LineageRail } from './LineageRail'
 import { WorkspaceFoldLine } from './WorkspaceFoldLine'
 import {
+  sessionUnread,
   useSessionDotState
 } from '../../worktree/row-presentation/simple-session-row-state'
 import {
@@ -129,6 +132,9 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   // Newest first: right side shows each agent kind once (bright when running), Line 2 shows latest prompt.
   const agents = useMemo(() => sessionsByRecency(item.agents), [item.agents])
   const latest = agents[0]
+  // The title is the latest session's, so its tint is that session's too, not another one's.
+  const latestState = useSessionDotState(latest)
+  const tone = latest && latestState && sessionUnread(item, latest) ? unreadTone(latestState) : null
   const sleeping = status !== null && !isWorktreeActive(item)
   const name = item.displayName.trim() || item.repo.trim()
   const decayClockEnabled = hasDecayEligibleRunningAgent(agents)
@@ -234,6 +240,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
             <View style={[styles.lane, titleLine]}>
               <AgentSpinner
                 status={status}
+                finish={item.unread ? 'unread' : undefined}
                 workingMode={item.workingMode}
                 sleeping={sleeping}
                 largeQuestion
@@ -250,7 +257,8 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
                 {sessionTitle ? (
                   <Text
                     style={[
-                      styles.title
+                      styles.title,
+                      tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
                     ]}
                     numberOfLines={1}
                   >
@@ -364,6 +372,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
+  titleUnread: { fontWeight: '600' },
   spacer: { flex: 1, minWidth: spacing.sm },
   faces: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   face: {

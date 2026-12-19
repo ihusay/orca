@@ -105,7 +105,7 @@ export const MobileHomeAutomationRunRow = memo(function MobileHomeAutomationRunR
       style={({ pressed }) => [list.row, pressed && list.rowPressed]}
     >
       <View style={list.status}>
-        <AgentSpinner status={runSpinnerStatus(run)} />
+        <AgentSpinner status={runSpinnerStatus(run)} finish="success" />
       </View>
       <View style={list.text}>
         <Text style={list.title} numberOfLines={1}>

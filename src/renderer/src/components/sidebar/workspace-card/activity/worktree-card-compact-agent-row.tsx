@@ -19,7 +19,10 @@ import { AgentRowPinMark } from '@/components/dashboard/rows/AgentRowPinMark'
 import { RetitlingTitle } from '@/components/native-chat/naming/RetitlingTitle'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-name-text'
-import { agentRowTimeAt } from '@/components/dashboard/rows/agent-finished-timestamp'
+import {
+  agentRowTimeAt,
+  lastEnteredDoneAt
+} from '@/components/dashboard/rows/agent-finished-timestamp'
 import CacheTimer, { usePromptCacheCountdownForPane } from './CacheTimer'
 import { agentNoUpdateText } from '@/lib/agent-status/presentation/agent-no-update-text'
 import { useNow, useNowSnapshot } from '@/lib/window-activity/use-now'
@@ -29,6 +32,8 @@ import { compactAgentStatusLine } from '#shared/agent-status/presentation/agent-
 import { getCompactAgentLineOrder } from './worktree-card-compact-agent-line-order'
 import type { ProgramStatusPresentation } from '#shared/program-status/presentation'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
+import { unreadTitleClass } from '@/lib/unread-title-class'
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { RowDoneButton } from '../../threads/unified/RowDoneButton'
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
@@ -235,10 +240,28 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       </span>
     ) : null
 
+  const unreadClass = unreadTitleClass(dotState, isUnvisited, Boolean(presentation.attention))
+  const showUnread = unreadClass !== null
+  const readDone = dotState === 'done' && !isUnvisited
+  // Not the row's age, which falls back to its start when no finish was recorded.
+  const doneAt = readDone ? lastEnteredDoneAt(agent) : null
+  const recent = useNowSnapshot(
+    30_000,
+    (tick) => readDone && finishedRecently(doneAt, fixedNow ?? tick),
+    readDone && doneAt !== null && fixedNow === undefined
+  )
+  // Idle, or read and finished over a day ago: the title steps back.
+  const quiet = !isUnvisited && !recent && (dotState === 'done' || dotState === 'idle')
   // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
   const leadClassName = cn(
-    isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
-    highlighted && !isUnvisited && 'text-foreground'
+    'text-xs',
+    showUnread
+      ? 'font-semibold text-foreground'
+      : quiet
+        ? 'font-normal text-muted-foreground'
+        : 'font-normal text-foreground/80',
+    highlighted && !showUnread && 'font-medium text-foreground',
+    unreadClass
   )
 
   const modelChip =
@@ -323,6 +346,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
             tooltipSide="right"
             progress={presentation.progress}
             unread={isUnvisited}
+            recent={recent}
           />
           {!hideIcon && (
             <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
