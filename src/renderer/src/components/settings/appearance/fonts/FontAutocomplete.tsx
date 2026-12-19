@@ -8,7 +8,7 @@ import { filterFontSuggestions, getRenderedFontSuggestions } from './font-sugges
 import { useInstalledFontsUnavailable } from './installed-font-list'
 import { useTranslate } from '@/i18n/use-translate'
 import { useSaveBeforeWindowClose } from '@/app-shell/shutdown/use-save-before-window-close'
-import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
+import { buildCustomAppFontFamily } from '@/app-shell/appearance/app-font-family'
 
 // Why: these OS-shipped fonts draw pictographs or Greek for Latin letters, so their own name would be unreadable.
 const SYMBOL_FONT_FAMILIES = new Set([
@@ -26,7 +26,7 @@ const SYMBOL_FONT_FAMILIES = new Set([
 
 function fontPreviewStyle(font: string): React.CSSProperties | undefined {
   return font && !SYMBOL_FONT_FAMILIES.has(font.toLowerCase())
-    ? { fontFamily: buildAppFontFamily(font) }
+    ? { fontFamily: buildCustomAppFontFamily(font) }
     : undefined
 }
 

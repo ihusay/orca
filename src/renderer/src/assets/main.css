@@ -5,6 +5,7 @@
 @import './terminal.css';
 @import './text-shimmer.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
+@import './ihusay-sidebar.css';
 
 @font-face {
   font-family: 'Geist';
