@@ -44,6 +44,7 @@ type OrchestrationDisplay = {
   displayName?: string | null
   parentPaneKey?: string | null
   restoredParentPaneKey?: string
+  parentTerminalHandle?: string
 }
 
 /** A terminal agent by its handle; a chat by its Orca session address. */
@@ -179,6 +180,10 @@ export function attachRuntimeWorktreeAgentRows(args: {
       ...(address ? { address } : {}),
       ...(source.orcaSessionId ? { orcaSessionId: source.orcaSessionId } : {}),
       ...nesting,
+      // The parent can be known by handle alone, so `parentPaneKey` is not enough to tell.
+      ...(orchestration?.parentPaneKey || orchestration?.parentTerminalHandle
+        ? { reportsToCoordinator: true as const }
+        : {}),
       state: source.state,
       ...(source.workingMode ? { workingMode: source.workingMode } : {}),
       agentType: source.agentType,
