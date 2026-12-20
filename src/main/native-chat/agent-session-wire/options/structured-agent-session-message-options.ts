@@ -6,6 +6,10 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionProviderChild } from '../host/structured-agent-session-host-types'
 import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import {
+  hostStructuredAgentSessionCurrentWork,
+  type StructuredAgentSessionCurrentWorkHost
+} from '../observations/structured-agent-session-host-current-work'
 
 /** A different Codex control needs a new turn: steer has no choice parameters. */
 export async function waitsForCodexTurnOptions(
@@ -45,4 +49,23 @@ export function codexTurnOptionsDiffer(
     acquisitionGeneration: child.generation
   }) ?? { kind: 'codex-unavailable' }
   return structuredMessageSteeringOptionsDiffer(input, options)
+}
+
+/** A steer choosing other Codex settings than the running turn's can only wait for a new turn. */
+export async function codexSteerNeedsNewTurn(
+  host: StructuredAgentSessionCurrentWorkHost,
+  record: Pick<AgentSessionRecord, 'provider' | 'sessionId'> | null | undefined,
+  options: AgentSessionExecutionOptions | undefined,
+  adapter: Pick<StructuredAgentSessionAdapter, 'captureMessageSteeringInputs'>
+): Promise<boolean> {
+  const child = host.sessions.get(record?.sessionId ?? '')?.child
+  if (
+    record?.provider !== 'codex' ||
+    !child ||
+    !codexTurnOptionsDiffer(record, options, child, adapter)
+  ) {
+    return false
+  }
+  const work = await hostStructuredAgentSessionCurrentWork(host, record.sessionId)
+  return (work?.activeTurnId() ?? null) !== null
 }

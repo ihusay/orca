@@ -13,6 +13,8 @@ import type { StructuredAgentSessionMutationContext } from '../operations/struct
 import type { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { queuedCardTurnOptions } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { canSteerStructuredQueuedMessage } from './structured-agent-session-queued-gate'
+import { codexTurnOptionsDiffer } from '../options/structured-agent-session-message-options'
+import { QUEUE_BATCH_BLOCK_COPY } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import {
   filterSupportedSwitchOptions,
   providerDisplayName
@@ -219,7 +221,25 @@ export async function prepareQueuedSendDispatch(args: {
   const sentRow = returned
     ? { ...retargeted, ...(options && { options }), ...(targetSelection && { targetSelection }) }
     : row
-  if (await queuedSendWaits(context, sessionId, record, work, sentRow, picksOtherAgent)) {
+  const child = context.sessions.get(sessionId)?.child
+  const codex = !picksOtherAgent && record?.provider === 'codex' ? record : null
+  // Codex's steer carries no settings, so this card needs a new turn: never mark it a steer.
+  const needsNewTurn = Boolean(
+    codex &&
+    child &&
+    work.activeTurnId() !== null &&
+    codexTurnOptionsDiffer(codex, options, child, context.deps.adapter)
+  )
+  // A send not yet in its turn holds that turn's settings; the drain steers or requeues once it opens.
+  const turnOpening =
+    codex !== null &&
+    work.activeTurnId() === null &&
+    work.queueState().owedSendingSubmissions.length > 0
+  if (
+    needsNewTurn ||
+    turnOpening ||
+    (await queuedSendWaits(context, sessionId, record, work, sentRow, picksOtherAgent))
+  ) {
     // queue-steer leaves a returned card as it is, so a waiting Retry would do nothing.
     if (returned) {
       return {
@@ -227,6 +247,16 @@ export async function prepareQueuedSendDispatch(args: {
         refusal: refuseUnclassified(
           'agent_session_operation_invalid',
           'Send this message again once the current turn ends.'
+        )
+      }
+    }
+    if (needsNewTurn) {
+      // Send all's words for the same refusal, which clients already translate.
+      return {
+        kind: 'refused',
+        refusal: refuseUnclassified(
+          'agent_session_operation_invalid',
+          QUEUE_BATCH_BLOCK_COPY.settings
         )
       }
     }
