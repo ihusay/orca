@@ -79,7 +79,10 @@ export function createRuntimeRpcParts({
     { runtime, admission, transports }
   )
 
-  const htmlPreviews = webClientRoot && serveNetworkSources ? new HtmlPreviewRegistry() : undefined
+  const htmlPreviews =
+    webClientRoot && serveNetworkSources
+      ? new HtmlPreviewRegistry(undefined, webClientRoot)
+      : undefined
   const sockets: ClientSockets = new ClientSockets({
     admission,
     events: () => socketEvents,
@@ -145,7 +148,7 @@ export function createRuntimeRpcParts({
       agentStatusApi: {
         runtime: {
           getWorktreePs: (...query) => runtime.parts.overview.getWorktreePs(...query),
-          requireStore: () => runtime.requireStore(),
+          requireStore: () => runtime.parts.host.requireStore(),
           onWorktreeRowsChanged: (listener) =>
             runtime.parts.events.clientEvents.on(
               (event) => {

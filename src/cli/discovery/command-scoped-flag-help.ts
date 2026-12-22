@@ -1,11 +1,8 @@
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
 import { BROWSER_COMMAND_SCOPED_FLAG_HELP } from './browser-command-flag-help'
+import { FILE_COMMAND_FLAG_HELP } from './file-command-flag-help'
 import { LINEAR_COMMAND_SCOPED_FLAG_HELP } from './linear-command-flag-help'
 import { ORCHESTRATION_COMMAND_SCOPED_FLAG_HELP } from './orchestration-command-flag-help'
-
-// File focus differs from terminal create's shared --focus help.
-const FILE_OPEN_FOCUS_HELP =
-  "--focus                Bring the user to the file (switches Orca's window to its worktree)"
 
 const BOT_ITEM_TITLE_HELP = "--title <text>         The item's title"
 
@@ -170,23 +167,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'emulator close-tab': {
     tab: '--tab <id>             Emulator tab id, from `orca emulator tabs`'
   },
-  'file host': {
-    entry: '--entry <file>         HTML entry page relative to the hosted folder',
-    cite: '--cite                Let reviewers comment on selected text; saves <page>.comment.json beside each served page',
-    download:
-      '--download <file>      Non-HTML file to offer as a download: an extra file beside the page, or alone (no <path>) for a direct link'
-  },
-  'file open': {
-    line: '--line <n>             Cursor line (1-based)',
-    column: '--column <n>           Cursor column (1-based; requires --line)',
-    focus: FILE_OPEN_FOCUS_HELP
-  },
-  'file diff': {
-    focus: FILE_OPEN_FOCUS_HELP
-  },
-  'file open-changed': {
-    focus: FILE_OPEN_FOCUS_HELP
-  },
+  ...FILE_COMMAND_FLAG_HELP,
   'repo hide': {
     host: "--host <host>          Which host's copy to hide: local, ssh:<target-id>, runtime:<id>, or a host name"
   },
