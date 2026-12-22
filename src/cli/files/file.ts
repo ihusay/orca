@@ -1,4 +1,4 @@
-import { isHostedHtmlPath, type HtmlPreviewLink } from '../../shared/file-preview/html-host'
+import type { HtmlPreviewLink } from '../../shared/file-preview/html-host'
 import { getFileOpenPosition } from './file-open-position'
 import type { GitStatusEntry } from '../../shared/git/status/git-status-types'
 import { stagedRenameSource } from '../../shared/git/status/git-status-staged-rename-source'
@@ -16,28 +16,9 @@ import {
   type OpenChangedMode
 } from './file-open-changed-format'
 import { resolveFilePath } from './file-open-path'
-import {
-  getOptionalWorktreeSelector,
-  resolveCurrentWorktreeSelector
-} from '../workspace-selection/workspace-selector'
-
-async function getFileWorktreeSelector({ flags, cwd, client }: HandlerContext): Promise<string> {
-  const worktree = flags.get('worktree')
-  if (flags.has('worktree') && (typeof worktree !== 'string' || worktree.length === 0)) {
-    throw new RuntimeClientError('invalid_argument', 'Missing value for --worktree.')
-  }
-  const explicit = await getOptionalWorktreeSelector(flags, 'worktree', cwd, client)
-  if (explicit) {
-    return explicit
-  }
-  if (client.isRemote) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      'Remote file commands require --worktree because the client cwd cannot identify a server worktree.'
-    )
-  }
-  return await resolveCurrentWorktreeSelector(cwd, client)
-}
+import { collectUltraplan, listUltraplans } from './file-ultraplan'
+import { hostFile } from './file-host'
+import { getFileWorktreeSelector } from './file-worktree-selector'
 
 function getOpenChangedMode(flags: Map<string, string | boolean>): OpenChangedMode {
   const value = flags.get('mode')
@@ -151,48 +132,9 @@ function formatFileDiff(result: RuntimeFileOpenResult): string {
 }
 
 export const FILE_HANDLERS: Record<string, CommandHandler> = {
-  'file host': async (ctx) => {
-    const download = getOptionalStringFlag(ctx.flags, 'download')
-    const entry = getOptionalStringFlag(ctx.flags, 'entry')
-    const worktree = await getFileWorktreeSelector(ctx)
-    const cite = ctx.flags.get('cite') === true
-    if (download !== undefined && !ctx.flags.has('path')) {
-      if (cite || entry !== undefined || ctx.flags.get('folder') === true) {
-        throw new RuntimeClientError(
-          'invalid_argument',
-          '--download without an HTML page cannot be combined with --entry, --folder or --cite.'
-        )
-      }
-      const direct = await ctx.client.call<HtmlPreviewLink>('files.hostHtml', {
-        worktree,
-        relativePath: await resolveFilePath(ctx, worktree, download),
-        downloadOnly: true
-      })
-      printResult(direct, ctx.json, (link) => link.url)
-      return
-    }
-    const path = getRequiredStringFlag(ctx.flags, 'path')
-    const relativePath = await resolveFilePath(ctx, worktree, path, { allowRoot: true })
-    // Explicit opt-in: a bare HTML file serves only its static references; --folder also shares its parent folder.
-    const hostFolder = ctx.flags.get('folder') === true
-    if (hostFolder && (entry !== undefined || !isHostedHtmlPath(relativePath))) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        '--folder requires an HTML file path and cannot be combined with --entry.'
-      )
-    }
-    const slash = relativePath.lastIndexOf('/')
-    const response = await ctx.client.call<HtmlPreviewLink>('files.hostHtml', {
-      worktree,
-      relativePath: hostFolder ? (slash === -1 ? '' : relativePath.slice(0, slash)) : relativePath,
-      entry: hostFolder ? relativePath.slice(slash + 1) : entry,
-      ...(download === undefined
-        ? {}
-        : { downloads: [await resolveFilePath(ctx, worktree, download)] }),
-      ...(cite ? { cite: true } : {})
-    })
-    printResult(response, ctx.json, (link) => link.url)
-  },
+  'file host': hostFile,
+  'file collect': collectUltraplan,
+  'file ultraplan-list': listUltraplans,
   'file host-list': async (ctx) => {
     const response = await ctx.client.call<HtmlPreviewLink[]>('files.listHtmlPreviews')
     printResult(response, ctx.json, (links) =>

@@ -162,6 +162,22 @@
       ]
     },
     {
+      "name": "orca-ultraplan",
+      "sourcePath": "skills/orca-ultraplan",
+      "packageDigest": "fef345f4ab85e596bd125fef780b92ae668291c015b2204d31dd90a59d10b053",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3582,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "8b75dcf6b8683ef60cc34e321ce2e82ff75e7f91d6e4922aedbb3361968ea4e8",
+          "textNormalizedSha256": "8b75dcf6b8683ef60cc34e321ce2e82ff75e7f91d6e4922aedbb3361968ea4e8",
+          "identitySha256": "8b75dcf6b8683ef60cc34e321ce2e82ff75e7f91d6e4922aedbb3361968ea4e8"
+        }
+      ]
+    },
+    {
       "name": "orchestration",
       "sourcePath": "skills/orchestration",
       "packageDigest": "36500960170bf0ffa91aed78c7a5044bc218b186aa4192d3f075c07407dd5784",

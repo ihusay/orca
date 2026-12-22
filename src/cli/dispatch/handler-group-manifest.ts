@@ -104,6 +104,8 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     name: 'file',
     keys: [
       'file host',
+      'file collect',
+      'file ultraplan-list',
       'file host-list',
       'file unhost',
       'file open',

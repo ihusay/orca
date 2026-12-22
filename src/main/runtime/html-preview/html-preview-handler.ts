@@ -7,6 +7,7 @@ import { previewAssets } from './html-preview-assets'
 import { CITE_ROUTE, handleCite, injectCite } from './html-preview-cite'
 import { openPreviewFile, previewContentType } from './html-preview-path'
 import type { HtmlPreviewRegistry } from './html-preview-registry'
+import { ULTRAPLAN_ROUTE } from '../../../shared/file-preview/ultraplan-contract'
 
 export function withHtmlPreviews(
   registry: HtmlPreviewRegistry,
@@ -20,6 +21,12 @@ export function withHtmlPreviews(
       fallback(request, response)
       return
     }
+    const [route, query = ''] = (request.url ?? '').slice(prefix.length).split('?', 2)
+    if (route === ULTRAPLAN_ROUTE || route.startsWith(`${ULTRAPLAN_ROUTE}/`)) {
+      // Plan reviews run Orca's own reader (not agent HTML), so they get a strict policy instead of the sandbox.
+      registry.ultraplan.handle(request, response, route, query)
+      return
+    }
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader(
       'Content-Security-Policy',
@@ -29,7 +36,6 @@ export function withHtmlPreviews(
     response.setHeader('Referrer-Policy', 'no-referrer')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('X-Robots-Tag', 'noindex, nofollow')
-    const [route, query = ''] = (request.url ?? '').slice(prefix.length).split('?', 2)
     const [citeId, citeSegment] = route.split('/')
     if (citeSegment === CITE_ROUTE && route.split('/').length === 2) {
       const preview = HTML_PREVIEW_ID.test(citeId) ? registry.get(citeId) : undefined

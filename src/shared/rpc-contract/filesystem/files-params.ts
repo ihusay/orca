@@ -1,5 +1,12 @@
 import { HTML_PREVIEW_ID } from '../../file-preview/html-host'
 import {
+  ULTRAPLAN_MAX_BLOCKS,
+  ULTRAPLAN_MAX_LISTED_SESSIONS,
+  ULTRAPLAN_MAX_MARKDOWN_BYTES,
+  ULTRAPLAN_MAX_TITLE,
+  ULTRAPLAN_REVIEW_ID
+} from '../../file-preview/ultraplan-contract'
+import {
   HOST_PATH_EXISTENCE_MAX_LENGTH,
   PATH_EXISTENCE_BATCH_MAX
 } from '../../file-access/path-existence-batch'
@@ -35,6 +42,38 @@ export const FileHostHtml = lazyZodSchema(() =>
 )
 export const FileUnhostHtml = lazyZodSchema(() =>
   z.object({ id: z.string().regex(HTML_PREVIEW_ID) })
+)
+
+// Publish a plan review into the calling session's scratch folder: Markdown or validated blocks.
+export const FileUltraplanPublish = lazyZodSchema(() =>
+  z
+    .object({
+      sessionId: z.string().min(1).max(200),
+      title: z.string().max(ULTRAPLAN_MAX_TITLE).optional(),
+      markdown: z.string().min(1).max(ULTRAPLAN_MAX_MARKDOWN_BYTES).optional(),
+      blocks: z.array(z.unknown()).min(1).max(ULTRAPLAN_MAX_BLOCKS).optional(),
+      revises: z.string().regex(ULTRAPLAN_REVIEW_ID).optional()
+    })
+    .refine((params) => (params.markdown === undefined) !== (params.blocks === undefined), {
+      message: 'Pass either markdown or blocks.'
+    })
+)
+
+// Close a review to new comments and return its final comments; repeats return the same result.
+export const FileUltraplanCollect = lazyZodSchema(() =>
+  z.object({
+    reviewId: z.string().regex(ULTRAPLAN_REVIEW_ID),
+    sessionId: z.string().min(1).max(200).optional()
+  })
+)
+
+// List review rounds in the newest sessions on this host, or in one session.
+export const FileUltraplanList = lazyZodSchema(() =>
+  z.object({
+    open: z.boolean().optional(),
+    sessions: z.number().int().min(1).max(ULTRAPLAN_MAX_LISTED_SESSIONS).optional(),
+    sessionId: z.string().min(1).max(200).optional()
+  })
 )
 
 export const FilePathsExist = lazyZodSchema(() =>

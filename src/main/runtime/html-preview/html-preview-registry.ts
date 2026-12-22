@@ -2,6 +2,10 @@ import { randomBytes } from 'node:crypto'
 import type { HtmlPreviewLink } from '../../../shared/file-preview/html-host'
 import { resolveAdvertisedPairingEndpoint } from '../rpc/server/pairing/network/pairing-endpoint'
 import { resolveDirectDownload, resolvePreviewFiles, type PreviewFiles } from './html-preview-path'
+import { nativeChatScratchRootFor } from '../../native-chat/conversation-files/native-chat-scratch-folder'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
+import { fontLoader } from './ultraplan/ultraplan-font'
+import { UltraplanService } from './ultraplan/ultraplan-service'
 
 const TTL_SECONDS = 3600
 const MAX_PREVIEWS = 256
@@ -17,6 +21,15 @@ export type HtmlPreviewRpcContext = { htmlPreviews?: HtmlPreviewRegistry }
 export class HtmlPreviewRegistry {
   private readonly previews = new Map<string, HtmlPreview>()
   private base: URL | undefined
+  // Plan reviews share the preview prefix but live in session scratch folders, not this registry.
+  readonly ultraplan: UltraplanService
+
+  constructor(
+    scratchRoot: () => string = () => nativeChatScratchRootFor(getProfileUserDataPath()),
+    webClientRoot?: string
+  ) {
+    this.ultraplan = new UltraplanService(scratchRoot, () => this.base, fontLoader(webClientRoot))
+  }
 
   setEndpoint(boundEndpoint: string, advertisedAddress: string | null): void {
     const result = resolveAdvertisedPairingEndpoint(boundEndpoint, advertisedAddress)
@@ -114,6 +127,7 @@ export class HtmlPreviewRegistry {
 
   clear(): void {
     this.base = undefined
+    this.ultraplan.clear()
     for (const id of this.previews.keys()) {
       this.revoke(id)
     }

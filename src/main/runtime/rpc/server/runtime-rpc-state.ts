@@ -173,7 +173,10 @@ export class RuntimeRpcState {
     this.pinnedBindHost = pinnedBindHost ?? null
     this.serveNetworkSources = serveNetworkSources ?? null
     this.onRemoteRuntimeClientReady = onRemoteRuntimeClientReady
-    this.htmlPreviews = webClientRoot && serveNetworkSources ? new HtmlPreviewRegistry() : undefined
+    this.htmlPreviews =
+      webClientRoot && serveNetworkSources
+        ? new HtmlPreviewRegistry(undefined, webClientRoot)
+        : undefined
     this.webClientRoot = webClientRoot
     this.keepaliveIntervalMs = keepaliveIntervalMs
     this.longPolls = new LongPollAdmission(longPollCap)
