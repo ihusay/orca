@@ -15,10 +15,10 @@ export function clampUsedPercent(usedPercent: number): number {
   return Math.max(0, Math.min(100, Math.round(usedPercent)))
 }
 
-/** Used % at which usage turns yellow (20% or less left). */
-export const USAGE_WARNING_PERCENT = 80
-/** Used % at which usage turns red (10% or less left). */
-export const USAGE_URGENT_PERCENT = 90
+/** Used % at which usage turns yellow (40% or less left). Color only. */
+export const USAGE_WARNING_PERCENT = 60
+/** Used % at which usage turns red (20% or less left). Color only. */
+export const USAGE_URGENT_PERCENT = 80
 
 export type UsageHealthTone = 'healthy' | 'warning' | 'urgent'
 

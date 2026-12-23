@@ -1,10 +1,7 @@
 import React from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import {
-  getUsageHealthTone,
-  normalizeUsagePercentageDisplay
-} from '#shared/agent-usage/display/usage-percentage-display'
+import { normalizeUsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '#shared/status-bar/status-bar-usage-mode'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isGroupedUsagePool } from '#shared/agent-usage/display/grouped-usage-pool'
@@ -15,8 +12,7 @@ import {
 import {
   formatHeadlineWindowLabel,
   getAccountUsageWindow,
-  getTopScopedSection,
-  getUrgentScopedSection,
+  getFlaggedScopedSection,
   usedSections
 } from '../usage/usage-headline-sections'
 import { formatResetsInCaption, validResetAt } from '../usage/usage-reset-caption'
@@ -169,11 +165,7 @@ export function AccountUsageGauge({
   const resetCaption = formatResetsInCaption(resetAt, now, intlLocale, t)
   // Show Antigravity's other pool whenever either pool is near/at exhaustion so multi-account rows stay scannable.
   const secondary =
-    limits.provider === 'antigravity'
-      ? getUsageHealthTone(headline.usedPercent) === 'urgent'
-        ? getTopScopedSection(limits, t)
-        : getUrgentScopedSection(limits, t)
-      : null
+    limits.provider === 'antigravity' ? getFlaggedScopedSection(limits, headline, t) : null
   const secondaryPoolLabel =
     secondary && isGroupedUsagePool(secondary.window) ? secondary.label : null
   const windowLabel = formatHeadlineWindowLabel(limits, headline, t)
@@ -207,11 +199,9 @@ export function AccountUsageGauge({
             ) : null}
           </span>
         ) : null}
-        {/* Why health: account rows only render inside a provider's details card. */}
         <UsageBar
           usedPercent={headline.usedPercent}
           display={display}
-          tone="health"
           className="h-[5px] w-[30px] shrink-0"
           trackClassName={STRONG_USAGE_TRACK_CLASS}
         />
