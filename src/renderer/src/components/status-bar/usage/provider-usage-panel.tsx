@@ -89,7 +89,7 @@ function ProviderRateLimitWindowSection({
           className={`shrink-0 font-semibold ${textClass}`}
         />
       </div>
-      {/* Why: fill follows the selected percentage; only this card colors it by consumption. */}
+      {/* Why: fill follows the selected percentage; its color follows consumption. */}
       <UsageBar
         usedPercent={window.usedPercent}
         display={usagePercentageDisplay}

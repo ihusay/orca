@@ -25,7 +25,7 @@ import {
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { getWindowSections } from './provider-usage-labels'
-import { USAGE_URGENT_PERCENT } from './usage-health-tone'
+import { USAGE_NEARLY_SPENT_PERCENT } from './usage-health-tone'
 import { formatPoolRosterLabel } from './usage-pool-label'
 
 export type UsageSection = { label: string; window: RateLimitWindow }
@@ -235,5 +235,5 @@ export function getTopScopedSection(
 
 /** The most-used scoped window once it is nearly spent, so the roster can flag it beside the headline. */
 export function getUrgentScopedSection(p: ProviderRateLimits, t?: Translate): UsageSection | null {
-  return getTopScopedSection(p, t, USAGE_URGENT_PERCENT)
+  return getTopScopedSection(p, t, USAGE_NEARLY_SPENT_PERCENT)
 }

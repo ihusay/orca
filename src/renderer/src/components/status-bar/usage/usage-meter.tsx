@@ -15,13 +15,13 @@ import { usageBarClass, type UsageBarTone } from './usage-health-tone'
 import { appStoreActions } from '@/store/actions'
 
 /**
- * Track stays neutral; the fill is the displayed %. Only a provider's details card passes
- * tone="health" to color the fill by consumption; everywhere else it stays grey.
+ * Track stays neutral; the fill is the displayed %, colored by consumption.
+ * Pass tone="alert" to stay grey while healthy, or "plain" for a window a spent limit blocks.
  */
 export function UsageBar({
   usedPercent,
   display,
-  tone = 'plain',
+  tone = 'health',
   className,
   trackClassName = 'bg-muted'
 }: {

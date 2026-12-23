@@ -14,7 +14,7 @@ import { formatCompactResetDuration } from '../usage/rate-limit-window-localized
 import { getUsageHeadlineSection, isScopedUsageWindow } from '../usage/usage-headline-sections'
 import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import { USAGE_WARNING_PERCENT } from '../usage/usage-health-tone'
+import { USAGE_PROMINENT_PERCENT } from '../usage/usage-health-tone'
 import { overageCarriesTurns } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 
 export type StatusBarUsageSection = {
@@ -164,7 +164,7 @@ export function getStatusBarCountdownResetTimestamps(
         .filter(
           (bucket) =>
             isGroupedUsagePool(bucket) &&
-            clampUsedPercent(bucket.usedPercent) >= USAGE_WARNING_PERCENT
+            clampUsedPercent(bucket.usedPercent) >= USAGE_PROMINENT_PERCENT
         )
         .map((bucket) => bucket.resetsAt)
     }

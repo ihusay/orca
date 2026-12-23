@@ -1,7 +1,10 @@
 import React from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import {
+  clampUsedPercent,
+  type UsagePercentageDisplay
+} from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { formatBalanceOnlyLabel } from './format-compact-extra-usage'
 import {
   getTopScopedSection,
@@ -17,7 +20,7 @@ import {
 import { isSpendWithoutLimit } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { getBlockedUsageWindows } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { formatBareUsagePercentage, formatScopedUsageTitle } from './usage-percentage-label'
-import { getUsageHealthTone } from './usage-health-tone'
+import { USAGE_NEARLY_SPENT_PERCENT } from './usage-health-tone'
 import { UsageBar, UsageValue } from './usage-meter'
 import { formatWindowLabel } from './rate-limit-window-localized-label'
 import { formatSummaryPoolGroupLabel } from './usage-pool-label'
@@ -100,7 +103,7 @@ export function UsageRosterRowSummary({
     )
   }
   const poolLabel = formatSummaryPoolGroupLabel(p, headline.window)
-  const headlineUrgent = getUsageHealthTone(headline.window.usedPercent) === 'urgent'
+  const headlineUrgent = clampUsedPercent(headline.window.usedPercent) >= USAGE_NEARLY_SPENT_PERCENT
   // Show Antigravity's secondary pool whenever either pool is urgent; other providers keep reset when primary is urgent.
   const scoped = headlineUrgent
     ? p.provider === 'antigravity'
@@ -153,6 +156,7 @@ export function UsageRosterRowSummary({
       <UsageBar
         usedPercent={headline.window.usedPercent}
         display={display}
+        tone={blocker ? 'plain' : 'alert'}
         className="h-[5px] w-[30px]"
       />
       <UsageValue

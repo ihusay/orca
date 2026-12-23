@@ -26,6 +26,7 @@ export function DetailMetric({
       <UsageBar
         usedPercent={section.window.usedPercent}
         display={display}
+        tone={blocked ? 'plain' : 'alert'}
         className="h-[5px] w-7"
       />
       <UsageValue

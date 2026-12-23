@@ -25,7 +25,7 @@ import {
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { ProviderIcon } from './provider-usage-labels'
-import { USAGE_WARNING_PERCENT } from './usage-health-tone'
+import { USAGE_PROMINENT_PERCENT } from './usage-health-tone'
 import { UsageBar } from './usage-meter'
 import { UsageErrorAlert, getUsageChipDescription } from './UsageErrorAlert'
 import {
@@ -130,7 +130,9 @@ export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX
  */
 export function isUsageUrgent(p: ProviderRateLimits): boolean {
   const tightest = getTightestUsageSection(p, undefined, 'all')
-  return tightest !== null && clampUsedPercent(tightest.window.usedPercent) >= USAGE_WARNING_PERCENT
+  return (
+    tightest !== null && clampUsedPercent(tightest.window.usedPercent) >= USAGE_PROMINENT_PERCENT
+  )
 }
 
 function getProviderLetter(provider: ProviderRateLimits['provider']): string {
@@ -384,12 +386,12 @@ export function ProviderSegment({
     <span className={chipClass} title={compactTitle}>
       <ProviderIcon provider={provider} size={12} />
       {!template && mode === 'verbose' && tightest && !compact ? (
-        // Why plain: usage is colored only inside a provider's details card, never in the status bar.
         <UsageBar
           usedPercent={clampUsedPercent(tightest.window.usedPercent)}
           display={display}
+          tone="alert"
           trackClassName="bg-foreground/20"
-          className="h-[6px] w-[48px] shrink-0 *:bg-muted-foreground"
+          className="h-[6px] w-[48px] shrink-0"
         />
       ) : null}
       {template ? (
