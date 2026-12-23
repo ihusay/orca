@@ -1,13 +1,14 @@
 import {
   clampUsedPercent,
   getDisplayedUsagePercentage,
-  USAGE_WARNING_PERCENT,
+  getUsageHealthTone,
   type UsagePercentageDisplay
 } from '#shared/agent-usage/display/usage-percentage-display'
 
-export { USAGE_WARNING_PERCENT } from '#shared/agent-usage/display/usage-percentage-display'
-
 type UsageFillTone = 'plain' | 'healthy' | 'warning' | 'spent'
+
+/** Used % at which the status bar adds a pool's reset countdown and keeps a chip when space is tight. */
+export const USAGE_PROMINENT_PERCENT = 80
 
 const BAR_CLASS: Record<UsageFillTone, string> = {
   plain: 'bg-muted-foreground/40',
@@ -21,10 +22,11 @@ const BAR_CLASS: Record<UsageFillTone, string> = {
 export const STRONG_USAGE_TRACK_CLASS = 'bg-foreground/10'
 
 /**
- * 'health' colors by consumption (account popover, Settings, chat's usage card);
- * 'plain' keeps the grey meter (status bar and the first popover).
+ * 'health' colors the fill green/yellow/red by consumption;
+ * 'alert' does the same but stays grey while healthy, for the usage roster and status bar;
+ * 'plain' keeps it grey, for windows a spent limit blocks.
  */
-export type UsageBarTone = 'health' | 'plain'
+export type UsageBarTone = 'health' | 'alert' | 'plain'
 
 /** Rounded like the label, so a bar turns red exactly when its number reads 100%. */
 export function isUsageSpent(usedPercent: number): boolean {
@@ -58,6 +60,14 @@ export function usageFill(
   if (isUsageSpent(usedPercent)) {
     return { tone: 'spent', width: fullWhenSpent ? 100 : width, className: BAR_CLASS.spent }
   }
-  const health = clampUsedPercent(usedPercent) >= USAGE_WARNING_PERCENT ? 'warning' : 'healthy'
-  return { tone: health, width, className: BAR_CLASS[health] }
+  const health = getUsageHealthTone(usedPercent)
+  const fillTone: UsageFillTone =
+    health === 'urgent'
+      ? 'spent'
+      : health === 'warning'
+        ? 'warning'
+        : tone === 'alert'
+          ? 'plain'
+          : 'healthy'
+  return { tone: fillTone, width, className: BAR_CLASS[fillTone] }
 }
