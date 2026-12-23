@@ -17,13 +17,13 @@ import { appStoreActions } from '@/store/actions'
 export const FullSpentBarContext = createContext(false)
 
 /**
- * Track stays neutral; the fill is the displayed %. Only account cards and rows pass tone="health"
- * to color the fill by consumption; everywhere else it stays grey. No number leaves the space empty.
+ * Track stays neutral; the fill is the displayed %, colored by consumption.
+ * Pass tone="alert" to stay grey while healthy, or "plain" for a window a spent limit blocks.
  */
 export function UsageBar({
   usedPercent,
   display,
-  tone = 'plain',
+  tone = 'health',
   className,
   trackClassName = 'bg-muted'
 }: {

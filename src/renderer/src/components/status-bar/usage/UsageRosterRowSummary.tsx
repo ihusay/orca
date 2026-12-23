@@ -96,7 +96,7 @@ export function UsageRosterRowSummary({
   }
   const poolLabel = formatSummaryPoolGroupLabel(p, headline.window)
   const windowLabel = formatHeadlineWindowLabel(p, headline.window, t)
-  const scoped = getFlaggedScopedSection(p, headline, t)
+  const scoped = getFlaggedScopedSection(p, headline.window, t)
   // Why: a window blocked by a spent one frees nothing at its own reset; name the blocker's.
   const blocker = getBlockedUsageWindows(p).get(headline.window)
   const resetsAt = validResetAt((blocker ?? headline.window).resetsAt)
@@ -160,6 +160,7 @@ export function UsageRosterRowSummary({
       <UsageBar
         usedPercent={headline.window.usedPercent}
         display={display}
+        tone={blocker ? 'plain' : 'alert'}
         className="h-[5px] w-[30px] shrink-0"
       />
       <UsageValue
