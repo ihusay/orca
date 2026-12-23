@@ -4,10 +4,12 @@ import { isUsageDimmed, usageFill } from './usage-health-tone'
 // used %, tone, width in Used, in Left, and in Left where a spent limit fills its bar
 it.each([
   [0, 'healthy', 0, 100, 100],
-  [79, 'healthy', 79, 21, 21],
-  [80, 'warning', 80, 20, 20],
-  [99, 'warning', 99, 1, 1],
-  [99.4, 'warning', 99, 1, 1],
+  [59, 'healthy', 59, 41, 41],
+  [60, 'warning', 60, 40, 40],
+  [79, 'warning', 79, 21, 21],
+  [80, 'spent', 80, 20, 20],
+  [99, 'spent', 99, 1, 1],
+  [99.4, 'spent', 99, 1, 1],
   [99.6, 'spent', 100, 0, 100],
   [100, 'spent', 100, 0, 100]
 ])('fills %s%% used as %s: %s in Used, %s in Left, %s filled', (used, tone, inUsed, left, full) => {
