@@ -284,10 +284,10 @@ export function getUrgentScopedSection(p: ProviderRateLimits, t?: Translate): Us
 /** The other pool or model limit a row flags beside its headline once one of them is nearly spent. */
 export function getFlaggedScopedSection(
   p: ProviderRateLimits,
-  headline: UsageSection,
+  headline: RateLimitWindow,
   t?: Translate
 ): UsageSection | null {
-  if (clampUsedPercent(headline.window.usedPercent) < NEARLY_SPENT_PERCENT) {
+  if (clampUsedPercent(headline.usedPercent) < NEARLY_SPENT_PERCENT) {
     return getUrgentScopedSection(p, t)
   }
   // Why: other providers keep the reset beside a nearly spent headline.

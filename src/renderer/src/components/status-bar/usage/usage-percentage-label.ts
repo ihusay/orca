@@ -77,7 +77,9 @@ export function formatUsageRowReading(
   t: Translate,
   headline = getUsageHeadlineSection(p, t)
 ): string {
-  const scoped = headline ? getFlaggedScopedSection(p, headline, t) : getTopScopedSection(p, t)
+  const scoped = headline
+    ? getFlaggedScopedSection(p, headline.window, t)
+    : getTopScopedSection(p, t)
   const blocked = getBlockedUsageWindows(p)
   const readings = usedSections(p, t)
     .filter(({ window }) => window === headline?.window || window === scoped?.window)
