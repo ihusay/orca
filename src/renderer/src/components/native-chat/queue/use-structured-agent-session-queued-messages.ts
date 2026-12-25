@@ -140,9 +140,9 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     capturePresentation
   )
   // Clear all takes every message the host holds, waiting agent mail included, as it did as cards.
-  const latestRef = useRef({ allCards, queuedMessages, sending })
+  const latestRef = useRef({ cards: allCards, queuedMessages, sending })
   useEffect(() => {
-    latestRef.current = { allCards, queuedMessages, sending }
+    latestRef.current = { cards: allCards, queuedMessages, sending }
   }, [allCards, queuedMessages, sending])
 
   // Kept with the chat tab: a view released mid-request returns still excluding what that request holds.
@@ -177,9 +177,7 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     (messageId: string, isCurrent: () => boolean) => ({
       sessionId,
       messageId,
-      cards: latestRef.current.allCards,
-      queuedMessages: latestRef.current.queuedMessages,
-      sending: latestRef.current.sending,
+      ...latestRef.current,
       sendFingerprintCapable,
       isCurrent,
       mutate: admit()?.mutate ?? null
@@ -188,18 +186,18 @@ export function useStructuredAgentSessionQueuedMessages(args: {
   )
   const steer = useCallback(
     async (messageId: string): Promise<void> => {
-      const isCurrent = capturePresentation()
-      await run([messageId], 'send', () => sendQueuedMessageCard(cardAction(messageId, isCurrent)))
+      await run([messageId], 'send', () =>
+        sendQueuedMessageCard(cardAction(messageId, capturePresentation()))
+      )
     },
     [capturePresentation, cardAction, run]
   )
   /** Deletes a card, true only when the host took it out unsent: it may then go elsewhere. */
   const take = useCallback(
-    async (messageId: string): Promise<boolean> => {
-      const isCurrent = capturePresentation()
-      const deleteCard = () => deleteQueuedMessageCard(cardAction(messageId, isCurrent))
-      return (await run([messageId], 'delete', deleteCard)) === true
-    },
+    async (messageId: string): Promise<boolean> =>
+      (await run([messageId], 'delete', () =>
+        deleteQueuedMessageCard(cardAction(messageId, capturePresentation()))
+      )) === true,
     [capturePresentation, cardAction, run]
   )
   const remove = useCallback((id: string): Promise<void> => take(id).then(() => {}), [take])
@@ -258,7 +256,7 @@ export function useStructuredAgentSessionQueuedMessages(args: {
     )
   })
   const clear = useCallback(async (): Promise<boolean> => {
-    const messageIds = latestRef.current.allCards
+    const messageIds = latestRef.current.cards
       .filter((card) => card.hold !== 'sending')
       .map((card) => card.messageId)
     if (!clearCapable || messageIds.length === 0) {
@@ -281,26 +279,18 @@ export function useStructuredAgentSessionQueuedMessages(args: {
             { messageId }
           )
       )
-      const dispatched = results.some(
-        (result) =>
-          result.status === 'fulfilled' &&
-          result.value.kind === 'done' &&
-          !result.value.value.deleted &&
-          result.value.value.disposition === 'dispatched'
+      const settled = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+      const dispatched = settled.some(
+        (v) => v.kind === 'done' && !v.value.deleted && v.value.disposition === 'dispatched'
       )
-      const failure = results.find(
-        (result) => result.status === 'fulfilled' && result.value.kind === 'not-done'
-      )
-      if (isCurrent() && failure?.status === 'fulfilled' && failure.value.kind === 'not-done') {
-        toast.error(failure.value.notice)
+      const failure = settled.find((v) => v.kind === 'not-done')
+      if (isCurrent() && failure) {
+        toast.error(failure.notice)
       }
       if (isCurrent() && dispatched) {
         alreadySentQueuedMessageNotice()
       }
-      return (
-        !dispatched &&
-        results.every((result) => result.status === 'fulfilled' && result.value.kind === 'done')
-      )
+      return !dispatched && settled.length === results.length && !failure
     })
   }, [admit, capturePresentation, clearCapable, run])
 

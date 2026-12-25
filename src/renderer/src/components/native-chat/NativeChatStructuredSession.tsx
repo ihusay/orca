@@ -391,12 +391,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               />
               <NativeChatStructuredDockFooter
                 pane={activeProps}
-                {...{ paneKey, composerRef, composerShown, install }}
+                {...{ paneKey, composerRef, composerShown, install, transport, notices }}
                 setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
                 composerStopControls={bot.stopControls.composer}
                 steerHead={bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead}
-                transport={transport}
-                notices={notices}
                 messages={session.messages}
               />
             </NativeChatUsageLimitActionsProvider>

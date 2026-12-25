@@ -2,6 +2,7 @@ import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle
 import { chatNamingFailure } from '../../../shared/text-generation/chat-naming-failure-copy'
 import { clampConversationNameFirstPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { hasStructuredChatPromptText } from '../../../shared/agent-session/requests/structured-agent-session-first-prompt'
+import { errorMessage } from '../../../shared/errors/error-message'
 import type { StructuredChatNamingDeps } from './structured-chat-naming-types'
 import type { StructuredChatLatestTitleOutcome } from '../agent-session-wire/host/structured-agent-session-conversation-naming-types'
 
@@ -99,7 +100,7 @@ export function createStructuredChatLatestTitle(
       return { name: named.conversationName ?? result.name }
     } catch (error) {
       hooks.warn(sessionId, error)
-      return { error: error instanceof Error ? error.message : String(error) }
+      return { error: errorMessage(error) }
     }
   }
 

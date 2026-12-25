@@ -131,10 +131,11 @@ export function useMobileNativeChatTurnDisclosure({
   const activeActivityText = enabled && isWorking ? (activityText ?? null) : null
   const activeRetry = enabled && isWorking ? (retry ?? null) : null
   const gate = mobileLiveLineGate(enabled, isWorking, active, rows, liveTurnKey, turnKeys)
+  const draws = gate.working && !lineYields
   const line = useMemo(
     () =>
       nativeChatLiveLine({
-        draws: gate.working && !lineYields,
+        draws,
         thinking: active?.thinking === true,
         stopping,
         activityText: activeActivityText,
@@ -142,16 +143,7 @@ export function useMobileNativeChatTurnDisclosure({
         messages: rows,
         inLiveWorkingTurn
       }),
-    [
-      active,
-      activeActivityText,
-      activeRetry,
-      gate.working,
-      inLiveWorkingTurn,
-      lineYields,
-      rows,
-      stopping
-    ]
+    [active, activeActivityText, activeRetry, draws, inLiveWorkingTurn, rows, stopping]
   )
   const liveReasoningId = line?.reasoning?.message.id
   const { effectProps, drawn } = useMobileNativeChatTurnEffects(

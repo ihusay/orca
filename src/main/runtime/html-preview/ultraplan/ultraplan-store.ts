@@ -11,6 +11,7 @@ import {
   type UltraplanBlock,
   type UltraplanDocument
 } from '../../../../shared/file-preview/ultraplan-contract'
+import { hasErrorCode } from '../../../../shared/errors/errno-code'
 import { cleanText, parseDocumentHtml, validateDocument } from './ultraplan-document'
 import { renderDocumentHtml } from './ultraplan-document-html'
 
@@ -27,10 +28,6 @@ export class UltraplanError extends Error {
   ) {
     super(message)
   }
-}
-
-function hasCode(error: unknown, code: string): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === code
 }
 
 export class UltraplanStore {
@@ -58,7 +55,7 @@ export class UltraplanStore {
     try {
       resolved = await realpath(directory)
     } catch (error) {
-      if (hasCode(error, 'ENOENT')) {
+      if (hasErrorCode(error, 'ENOENT')) {
         throw new UltraplanError(404, 'This review no longer exists.')
       }
       throw error
@@ -81,7 +78,7 @@ export class UltraplanStore {
       // O_NOFOLLOW refuses a symlink planted at the review's own name.
       handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
     } catch (error) {
-      if (hasCode(error, 'ENOENT') || hasCode(error, 'ELOOP')) {
+      if (hasErrorCode(error, 'ENOENT') || hasErrorCode(error, 'ELOOP')) {
         throw new UltraplanError(404, 'This review no longer exists.')
       }
       throw error
@@ -144,7 +141,7 @@ export class UltraplanStore {
       handle = await open(temp, 'wx', 0o600)
     } catch (error) {
       // The session folder was deleted after the check; never recreate it.
-      if (hasCode(error, 'ENOENT')) {
+      if (hasErrorCode(error, 'ENOENT')) {
         throw new UltraplanError(404, 'This review no longer exists.')
       }
       throw error
@@ -194,7 +191,7 @@ export class UltraplanStore {
       try {
         await mkdir(current, { mode: 0o700 })
       } catch (error) {
-        if (!hasCode(error, 'EEXIST')) {
+        if (!hasErrorCode(error, 'EEXIST')) {
           throw error
         }
       }

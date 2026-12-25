@@ -183,7 +183,7 @@ export function NativeChatQueuedMessageCard({
       />
     ) : null
   const editable = card.hold !== 'sending' && !card.notEditable && onEdit !== undefined
-  const toolCount = (1 + (editable ? 1 : 0) + (sideChat ? 1 : 0)) as 1 | 2 | 3
+  const toolCount = 1 + (editable ? 1 : 0) + (sideChat ? 1 : 0)
   return (
     <li
       ref={drag?.rowRef}

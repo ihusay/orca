@@ -62,6 +62,10 @@ export type MobileSessionHeaderController = Pick<
   | 'visibleTabs'
   | 'nativeChatController'
   | 'switchSessionTab'
+  | 'activeFileTab'
+  | 'fileDocs'
+  | 'client'
+  | 'showToast'
 > &
   MobileSessionTabSummariesController &
   MobileSessionHeaderMoreMenuController

@@ -1,6 +1,6 @@
 // The computer New bot opens on: the owner's default host when it can take a bot right now (a WSL
 // owner's bot then runs the agent signed in there), else this computer. Opening never wakes a host.
-import { isLocalRuntimeDisabled } from '../../../../shared/execution-host/local-runtime-setting'
+import { isLocalRuntimeDisabled } from '../../../../../shared/execution-host/local-runtime-setting'
 import { useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'

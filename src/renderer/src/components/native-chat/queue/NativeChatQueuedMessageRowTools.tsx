@@ -27,7 +27,7 @@ export function queuedRowToolsMask(toolCount: number): string {
 }
 
 /** The variables a card's text reads to fade under its revealed tools, or to stop short of them when expanded. */
-export function queuedRowToolsStyle(toolCount: 1 | 2 | 3): React.CSSProperties & {
+export function queuedRowToolsStyle(toolCount: number): React.CSSProperties & {
   '--queued-tools-mask': string
   '--queued-tools-width': string
 } {

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../../shared/errors/error-message'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
@@ -45,6 +46,6 @@ export async function regenerateStructuredAgentSessionTitleFromLatest(
       : { error: result.error ?? 'The host did not say why.' }
   } catch (error) {
     console.warn('[structured-session-naming] regenerate title from latest failed', error)
-    return { error: error instanceof Error ? error.message : String(error) }
+    return { error: errorMessage(error) }
   }
 }

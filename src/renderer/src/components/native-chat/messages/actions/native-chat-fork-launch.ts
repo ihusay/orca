@@ -125,7 +125,7 @@ export async function launchNativeChatFork(
   if (delivery === 'failed') {
     reportSideQuestion(request.agent, delivery)
   }
-  if (!failure && !request.side) {
+  if (!failure && !request.side && request.forkFrom) {
     void noticeNativeChatForkSourceRuns(request.target, request.forkFrom.sessionId)
   }
   return { ...(failure ? {} : { chat }), ...(delivery ? { question: delivery } : {}) }
