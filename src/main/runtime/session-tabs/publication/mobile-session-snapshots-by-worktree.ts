@@ -109,6 +109,9 @@ export class MobileSessionSnapshotsByWorktree extends ReverseIndexedMap<
     super(collectSnapshotPtyIds, (previous, next) => previous.tabs === next.tabs)
   }
 
+  /** Hears each stored change once it can be read; null when every workspace went. Version bumps are not one. */
+  onRowsChanged: ((worktreeId: string | null) => void) | null = null
+
   // Status-only changes owe one version bump, paid when a client frame is next built.
   private readonly owedVersions = new Set<string>()
   // A fresh mark per owe stands in for the stored object, so queued frames see the newer status as a change.
@@ -258,7 +261,11 @@ export class MobileSessionSnapshotsByWorktree extends ReverseIndexedMap<
       this.contentChanges.publish(changed)
     }
 
-    return super.set(key, value)
+    super.set(key, value)
+    if (!isVersionOnlyBump) {
+      this.onRowsChanged?.(key)
+    }
+    return this
   }
 
   override delete(key: string): boolean {
@@ -280,6 +287,7 @@ export class MobileSessionSnapshotsByWorktree extends ReverseIndexedMap<
           this.keysByIdentity.delete(identity)
         }
       }
+      this.onRowsChanged?.(key)
     }
     return deleted
   }
@@ -295,5 +303,6 @@ export class MobileSessionSnapshotsByWorktree extends ReverseIndexedMap<
     this.agentSessionRevisions.clear()
     this.keysByIdentity.clear()
     super.clear()
+    this.onRowsChanged?.(null)
   }
 }

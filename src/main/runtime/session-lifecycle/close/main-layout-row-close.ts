@@ -14,7 +14,10 @@ import {
 import { retireTerminalSurfacesFromSnapshot } from '../../terminal/surface/mobile-session-terminal-retirement'
 
 type MainLayoutRowCloseHost = {
-  getMainSurfaces(): Pick<MainSurfacePublisher, 'ownsWorkspace' | 'panesOfTab'> | null
+  getMainSurfaces(): Pick<
+    MainSurfacePublisher,
+    'ownsWorkspace' | 'ownedTabOf' | 'panesOfTab'
+  > | null
   applyLayoutCommand: MainLayoutCloseHost['applyLayoutCommand']
   stop: MainLayoutCloseHost['stop']
   whileClosing: MainLayoutCloseHost['whileClosing']
@@ -40,6 +43,8 @@ export class MainLayoutRowClose {
     row: RuntimeMobileSessionTerminalTab,
     options: {
       force?: boolean
+      refusePinned?: boolean
+      expectedTerminalHandle?: string | null
       reason?: RuntimeSessionTabCloseReason
       localPtyTeardownOwnedExternally?: boolean
     }
@@ -52,12 +57,14 @@ export class MainLayoutRowClose {
     const close = await closeInMainLayout(
       {
         panesOfTab: (id) => surfaces.panesOfTab(id),
-        applyLayoutCommand: (command) =>
+        applyLayoutCommand: (command, run) =>
           this.host.applyLayoutCommand(
-            command.type === 'closePane' ? { ...command, equalize } : command
+            command.type === 'closePane' ? { ...command, equalize } : command,
+            run
           ),
         stop: (ptyIds, addressed) => this.host.stop(ptyIds, addressed),
         whileClosing: this.host.whileClosing,
+        isPinned: (id) => surfaces.ownedTabOf(worktreeId, id)?.isPinned === true,
         remoteSessionIdOf: (id) => this.host.getSession(worktreeId)?.remoteSessionIdsByTabId?.[id]
       },
       {
@@ -66,6 +73,11 @@ export class MainLayoutRowClose {
         leafId: row.leafId,
         wholeTab: row.id !== tabId,
         force: options.force,
+        refusePinned: options.refusePinned,
+        exactPane:
+          options.expectedTerminalHandle !== undefined &&
+          (options.reason === undefined || options.reason === 'user') &&
+          row.id === tabId,
         // A terminal-gone lifecycle echo does not authorize termination.
         stopEnded:
           options.localPtyTeardownOwnedExternally !== true &&

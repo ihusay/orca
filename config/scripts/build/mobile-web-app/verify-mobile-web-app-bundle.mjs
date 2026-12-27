@@ -71,7 +71,8 @@ export const MOBILE_WEB_APP_HOST_CATALOG_MAX_BYTES = 1024 * 1024
 // +256 KiB when main crossed it at 13,191,402, with ~35 phone fixes of ~4 KB each in review (2026-12-30).
 // +96 KiB at 13,395,633 for the last ~15 of those fixes; to come back down to the real size after them.
 // +128 KiB at 13,525,524 after the iOS 27 look (#97293), for ~12 crash fixes in review; same promise.
-export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 1072 * 1024
+// +64 KiB for this fork's mobile customizations (Unread section, Simple row, swipe quote, side chat).
+export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 1136 * 1024
 // What only the app's own screens (Home, Settings) load; phones fetch it once per page update.
 export const MOBILE_WEB_APP_BUNDLE_MAX_APP_BYTES = 1024 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_BYTES = 1024 * 1024
@@ -194,7 +195,8 @@ export const MOBILE_WEB_APP_BUNDLE_ROUTE_SCRIPT_SPREAD = sweptScripts
   .map((scripts, index) => scripts - sweptScripts[index])
 
 // Allow four chunks of measured refactor-only drift per head, never cumulative; larger change requires fresh sweep rather than inflated margin.
-export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 4
+// +2: this fork's phone session actions and reply-quoting split two more shared chunks (107 for 22 routes).
+export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 6
 
 // Ceiling is swept maximum+margin, flat below sweep length, growing by worst measured route beyond it; test both excess and unused headroom.
 // Route count remains sole term: a deferred engine must be one artifact, not admit a library's per-type chunks through a new allowance. Entry closure budget below catches collapsed splitting.

@@ -1,4 +1,5 @@
 import type { Tab, TabGroup } from '#shared/workspace-layout/tab-groups/tab-types'
+import { withFlippedPinsMoved } from '../pins/flipped-pin-order'
 import type { prepareWebSessionTabsSnapshotUnified } from './apply-preparation-unified'
 import { toWebTerminalSurfaceTabId } from '#shared/workspace-layout/terminal-surface-id'
 import { hostSnapshotAffirmsWorktreeContents } from '#shared/remote-runtime/session-graph/host-session-snapshot-authority'
@@ -273,7 +274,7 @@ export function prepareWebSessionTabsSnapshotGroups(
     )
   })()
 
-  const nextGroups = (() => {
+  const placedGroups = (() => {
     if (clientOwnedPlacement) {
       return clientOwnedPlacement.groups
     }
@@ -287,6 +288,7 @@ export function prepareWebSessionTabsSnapshotGroups(
       !isWebSessionTabsWorktreeRemovalFrame(snapshot)
     return withTabsInFirstGroup(keepsRoot ? currentGroups : adoptedGroups, unplacedTabIds, base)
   })()
+  const nextGroups = withFlippedPinsMoved(placedGroups, base.currentUnifiedTabs, nextUnifiedTabs)
 
   const nextTabBarOrder = (() => {
     const current = state.tabBarOrderByWorktree[worktreeId] ?? []

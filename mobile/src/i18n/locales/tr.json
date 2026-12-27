@@ -3707,10 +3707,20 @@
       "noTab": "Bu oturumun açık sekmesi yok.",
       "title": "Bu sekme kapatılsın mı?",
       "waiting": "{{title}} sizi bekliyor. Sekmeyi kapatmak işlemi durdurabilir.",
-      "working": "{{title}} hâlâ çalışıyor. Sekmeyi kapatmak işlemi durdurabilir."
+      "working": "{{title}} hâlâ çalışıyor. Sekmeyi kapatmak işlemi durdurabilir.",
+      "closePane": "Bölmeyi kapat",
+      "paneTitle": "Bu bölme kapatılsın mı?",
+      "pinned": "{{title}} sabitlenmiş.",
+      "pinnedWaiting": "{{title}} sabitlenmiş ve sizi bekliyor. Kapatmak onu durdurabilir.",
+      "pinnedWorking": "{{title}} sabitlenmiş ve hâlâ çalışıyor. Kapatmak onu durdurabilir.",
+      "unpinFirst": "Önce bu oturumun sabitlemesini kaldırın, sonra kapatın."
     },
     "sessionMenu": {
-      "unavailable": "Bu oturum buradan yeniden adlandırılamaz."
+      "unavailable": "Bu oturum buradan değiştirilemez."
+    },
+    "sessionPin": {
+      "pinFailed": "Oturum sabitlenemedi. Tekrar deneyin.",
+      "unpinFailed": "Oturumun sabitlemesi kaldırılamadı. Tekrar deneyin."
     }
   },
   "navigation": {

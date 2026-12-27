@@ -54,6 +54,8 @@ export class HeldTabLists {
       !headlessMobileSnapshotContentUnchanged(placed, ordered)
     ) {
       this.watchers.stored(worktreeId, existing)
+      // Main may have started or stopped holding a tab with the rows unchanged.
+      this.byWorkspace.onRowsChanged?.(worktreeId)
       return existing
     }
     const stamped = stampMobileSnapshotVersion(

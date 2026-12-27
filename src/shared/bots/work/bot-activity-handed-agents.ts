@@ -4,10 +4,7 @@
 // the bot takes it over by asking it (the take-over skill), never by rewriting the Dispatch.
 import type { AgentStatusEntry } from '../../agent-status/contracts/agent-status-types'
 import { agentRowDotState } from '../../agent-row-dot-state'
-import {
-  AGENT_SESSION_RESTART_CONTINUATION_MESSAGE,
-  AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE
-} from '../../agent-session/lifecycle/stopping/agent-session-restart-continuation'
+import { isOrcaNotePrompt } from '../../agent-status/presentation/orca-written-prompt'
 import { parseAskFromStatus } from '../../native-chat/input/native-chat-ask'
 import { getWorktreePathBasenameFromId } from '../../worktree/id'
 import { botWorkerTool, clipActivityTitle } from './bot-activity-recorded-workers'
@@ -55,15 +52,6 @@ export function handedAgentRows(agents: readonly BotHandedAgentObservation[]): B
   })
 }
 
-/** Orca writes these prompts itself (mail, restart notes), so they never name the agent's work. */
-function isOrcaWrittenPrompt(prompt: string): boolean {
-  return (
-    prompt.startsWith('──── From: ') ||
-    prompt.startsWith(AGENT_SESSION_RESTART_CONTINUATION_MESSAGE) ||
-    prompt.startsWith(AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE)
-  )
-}
-
 function handedAgentTitle(agent: BotHandedAgentObservation): string {
   const question = parseAskFromStatus(agent.entry.interactivePrompt, agent.entry.toolName)
     ?.questions[0]?.question
@@ -72,7 +60,7 @@ function handedAgentTitle(agent: BotHandedAgentObservation): string {
     agent.taskTitle ||
     agent.title ||
     question ||
-    (prompt && !isOrcaWrittenPrompt(prompt) ? prompt : '') ||
+    (prompt && !isOrcaNotePrompt(prompt) ? prompt : '') ||
     worktreeFolderName(agent.worktreeId)
   )
 }

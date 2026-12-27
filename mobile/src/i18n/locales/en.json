@@ -1369,10 +1369,20 @@
       "noTab": "This session has no open tab.",
       "title": "Close this tab?",
       "waiting": "{{title}} is waiting for you. Closing the tab may stop it.",
-      "working": "{{title}} is still working. Closing the tab may stop it."
+      "working": "{{title}} is still working. Closing the tab may stop it.",
+      "closePane": "Close pane",
+      "paneTitle": "Close this pane?",
+      "pinned": "{{title}} is pinned.",
+      "pinnedWaiting": "{{title}} is pinned and waiting for you. Closing it may stop it.",
+      "pinnedWorking": "{{title}} is pinned and still working. Closing it may stop it.",
+      "unpinFirst": "Unpin this session first, then close it."
     },
     "sessionMenu": {
-      "unavailable": "This session can't be renamed from here."
+      "unavailable": "This session can't be changed from here."
+    },
+    "sessionPin": {
+      "pinFailed": "Couldn't pin the session. Try again.",
+      "unpinFailed": "Couldn't unpin the session. Try again."
     }
   },
   "webShell": {

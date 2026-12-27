@@ -22,6 +22,8 @@ export type MainLayoutCloseHost = {
   stop: (ptyIds: string[], addressedPtyId: string) => Promise<ExplicitCloseStop>
   /** Keeps the terminals out of placement until the close, their stop included, settles. */
   whileClosing: <T>(ptyIds: string[], close: () => Promise<T>) => Promise<T>
+  /** Whether the tab is pinned now; for a close that says `refusePinned`. */
+  isPinned?: (tabId: string) => boolean
   /** The tab's saved remote session id, which a relay may still run with no pane bound to it. */
   remoteSessionIdOf: (tabId: string) => string | undefined
   /** Set by a close whose handle may name an ended process, which must not end any other. */
@@ -43,6 +45,11 @@ type MainLayoutCloseTarget = {
   wholeTab: boolean
   /** A confirmed close (a phone's force): a pinned tab closes too. */
   force?: boolean
+  /** The caller agreed to end exactly this pane's terminal: refuse if, by the commit, it runs another,
+   *  or whether the close takes the tab changed. */
+  exactPane?: boolean
+  /** The caller has not agreed to close a pinned tab, nor one pane of it. */
+  refusePinned?: boolean
   /** The terminal the close addresses; absent, the pane's bound terminal. */
   addressedPtyId?: string | null
   /** False when the caller stops the terminals itself, or a lifecycle echo must not stop them. */
@@ -101,7 +108,8 @@ async function closeAndStop(
   const guard = liveness && (!addressedPtyId || liveness.exited(addressedPtyId)) ? liveness : null
   // A start already under way when the close was asked for is the close's to cancel.
   const cancelsStart = guard?.activePanes(target.tabId).get(target.leafId) === 'starting'
-  let refused: 'terminal_handle_stale' | 'terminal_tab_live' | null = null
+  let refused: 'terminal_handle_stale' | 'terminal_tab_live' | 'terminal_tab_pinned' | null = null
+  let gone = false
   const unprovenPtyIds =
     guard && closesTab
       ? panes.flatMap(({ leafId, ptyId }) =>
@@ -136,6 +144,26 @@ async function closeAndStop(
     }
     return refused === null
   }
+  const admitExactPane = (): boolean => {
+    const now = host.panesOfTab(target.tabId)
+    const current = now.find((entry) => entry.leafId === target.leafId)
+    if (now.length === 0 || (!current && !closesTab)) {
+      gone = true
+      return false
+    }
+    if (current?.ptyId !== pane.ptyId || (target.wholeTab || now.length <= 1) !== closesTab) {
+      refused = 'terminal_handle_stale'
+    }
+    return refused === null
+  }
+  // A tab's own close refuses a pin itself; one pane's does not.
+  const refusesPin = target.refusePinned === true && !target.force && !closesTab
+  const admitUnpinned = (): boolean => {
+    if (host.isPinned?.(target.tabId)) {
+      refused = 'terminal_tab_pinned'
+    }
+    return refused === null
+  }
   const reply = await host.applyLayoutCommand(
     closesTab
       ? {
@@ -152,8 +180,18 @@ async function closeAndStop(
           tabId: target.tabId,
           leafId: target.leafId
         },
-    guard ? { admit: () => admit(guard) } : undefined
+    guard || target.exactPane || refusesPin
+      ? {
+          admit: () =>
+            (!target.exactPane || admitExactPane()) &&
+            (!refusesPin || admitUnpinned()) &&
+            (!guard || admit(guard))
+        }
+      : undefined
   )
+  if (gone) {
+    return { outcome: 'gone', closesTab, addressedStop: NO_STOP }
+  }
   if (refused) {
     throw new Error(refused)
   }

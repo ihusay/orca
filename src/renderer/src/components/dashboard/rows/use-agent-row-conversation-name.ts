@@ -9,6 +9,7 @@ import { structuredChatDisplayName } from '../../../../../shared/agent-session/v
 import { resolveAgentRowPaneLiveTitle } from './agent-row-pane-live-title'
 import { workspaceTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
 import { useStructuredChatTabNaming } from '@/runtime/native-chat/naming/structured-conversation-name'
+import { useStructuredChatTabRetitling } from '@/runtime/native-chat/naming/structured-chat-tab-retitling'
 import type { AppState } from '@/store/types'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
@@ -37,10 +38,13 @@ export function useAgentRowConversationName(agent: DashboardAgentRow): string | 
   return useAgentRowConversationNaming(agent).name
 }
 
-/** The row's name, and whether it names a forked native chat (drawn with the fork mark). */
+/** The row's name, whether it names a forked native chat (drawn with the fork mark), whether its tab
+ *  is pinned, and whether its host is writing it a new name. */
 export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   name: string | null
   forked: boolean
+  pinned: boolean
+  retitling: boolean
 } {
   const parentPaneKey = agent.entry.orchestration?.parentPaneKey
   const usesParentTab =
@@ -59,10 +63,12 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   const liveTab = useAppStoreEntry('tabsByWorktree', worktreeId, (tabs) =>
     getIndexedTab(tabs, agent.tab.id)
   )
-  const structuredTab = useAppStoreEntry('unifiedTabsByWorktree', worktreeId, (tabs) => {
-    const tab = workspaceTabById(tabs, agent.tab.id)
-    return tab?.contentType === 'agent-session' ? tab : undefined
-  })
+  const unifiedTab = useAppStoreEntry('unifiedTabsByWorktree', worktreeId, (tabs) =>
+    workspaceTabById(tabs, agent.tab.id)
+  )
+  const structuredTab = unifiedTab?.contentType === 'agent-session' ? unifiedTab : undefined
+  const pinned = unifiedTab?.isPinned === true
+  const retitling = useStructuredChatTabRetitling(structuredTab)
   const chatNaming = useStructuredChatTabNaming(structuredTab)
   const homeBot = useBotForChatTab(
     structuredTab ? agent.tab.worktreeId : null,
@@ -83,7 +89,7 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   )
   // Why: synthetic and same-tab child rows do not own the parent tab's name.
   if (cannotOwnTabName) {
-    return { name: null, forked: false }
+    return { name: null, forked: false, pinned: false, retitling: false }
   }
   const structuredName =
     structuredTab &&
@@ -94,7 +100,7 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
       chatNaming.userNamed ? 'user' : undefined
     )
   if (structuredName) {
-    return { name: structuredName, forked: chatNaming.forkSourceId !== null }
+    return { name: structuredName, forked: chatNaming.forkSourceId !== null, pinned, retitling }
   }
   // Why: attributed rows can arrive before their tab metadata.
   const effectiveTab =
@@ -106,5 +112,5 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
     paneLiveTitle,
     agent.entry.providerSession?.id
   )
-  return { name, forked: false }
+  return { name, forked: false, pinned, retitling }
 }

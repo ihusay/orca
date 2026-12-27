@@ -30,7 +30,7 @@ export type RuntimeEvents = {
   readonly agentList: AgentListVerdictMirror
   readonly workspaceChanges: WorkspaceChangeNotices
   readonly workspaceNavigation: RuntimeWorkspaceNavigation
-  readonly worktreeRowsChanges: WorktreeRowsChanges | null
+  readonly worktreeRowsChanges: WorktreeRowsChanges
   readonly subscriptions: RuntimeSubscriptionRegistry
 
   countTerminalSideEffectConsumingClientEventListeners(): number

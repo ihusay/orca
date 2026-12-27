@@ -71,6 +71,10 @@ export const SESSION_TABS_PERSON_LIST_RUNTIME_CAPABILITY = 'session-tabs.person-
 export const SESSION_TABS_ACTIVATE_RESUME_HINT_RUNTIME_CAPABILITY =
   'session-tabs.activate-resume-hint.v1' as const
 
+// A phone may pin (session.tabs.setTabProps, `isPinned` alone), and closes honor `refusePinned` and `force`
+// for chats too, and judge a pane close by its own terminal; older hosts refuse or strip these.
+export const SESSION_TABS_PHONE_PIN_RUNTIME_CAPABILITY = 'session-tabs.pin.phone.v1' as const
+
 export const SESSION_TABS_RUNTIME_CAPABILITIES = [
   QODER_OWNED_TERMINAL_CREATE_CAPABILITY,
   SESSION_TAB_CLOSE_INTENT_RUNTIME_CAPABILITY,
@@ -88,5 +92,6 @@ export const SESSION_TABS_RUNTIME_CAPABILITIES = [
   SESSION_TABS_MOVE_PANE_TO_NEW_TAB_RUNTIME_CAPABILITY,
   TERMINAL_AGENT_ID_RUNTIME_CAPABILITY,
   SESSION_TABS_PERSON_LIST_RUNTIME_CAPABILITY,
-  SESSION_TABS_ACTIVATE_RESUME_HINT_RUNTIME_CAPABILITY
+  SESSION_TABS_ACTIVATE_RESUME_HINT_RUNTIME_CAPABILITY,
+  SESSION_TABS_PHONE_PIN_RUNTIME_CAPABILITY
 ] as const

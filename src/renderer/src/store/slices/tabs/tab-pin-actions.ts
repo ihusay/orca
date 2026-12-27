@@ -56,18 +56,28 @@ export function createTabPinActions(
     })
   }
 
+  function mirrorPin(tabId: string, isPinned: boolean, was: boolean): void {
+    mirrorTabPinnedToHost(get(), tabId, isPinned, was, (hostPinned) => {
+      const drawn = findTabAndWorktree(get().unifiedTabsByWorktree, tabId)?.tab
+      if (drawn && (drawn.isPinned === true) !== hostPinned) {
+        drawTabPinnedInStore(tabId, hostPinned)
+      }
+    })
+  }
+
   function pinTabHere(tabId: string): void {
     const before = findTabAndWorktree(get().unifiedTabsByWorktree, tabId)?.tab
     drawTabPinnedInStore(tabId, true)
-    mirrorTabPinnedToHost(get(), tabId, true)
+    mirrorPin(tabId, true, before?.isPinned === true)
     if (before?.isPreview) {
       promotePreviewTabsThroughLayoutOwner(get(), set, [before])
     }
   }
 
   function unpinTabHere(tabId: string): void {
+    const was = findTabAndWorktree(get().unifiedTabsByWorktree, tabId)?.tab.isPinned === true
     drawTabPinnedInStore(tabId, false)
-    mirrorTabPinnedToHost(get(), tabId, false)
+    mirrorPin(tabId, false, was)
   }
 
   /** Asks main to pin or unpin; a tab main does not own gets this window's change instead. */

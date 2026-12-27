@@ -15,6 +15,19 @@ export const spinLoop: CSSAnimationProperties = {
   animationTimingFunction: 'linear'
 }
 
+/** A three-times-wide cover sliding right by two of its own thirds, over and over. */
+export function createSweepLoop(duration: number): CSSAnimationProperties {
+  return {
+    animationName: css.keyframes({
+      from: { transform: [{ translateX: '-66.6667%' }] },
+      to: { transform: [{ translateX: '0%' }] }
+    }),
+    animationDuration: duration,
+    animationIterationCount: 'infinite',
+    animationTimingFunction: 'linear'
+  }
+}
+
 /** Opacity 1 → `minOpacity` → 1 over `duration`. Build at module scope; callers drop it under Reduce Motion. */
 export function createPulseLoop({
   duration = loop.pulse,

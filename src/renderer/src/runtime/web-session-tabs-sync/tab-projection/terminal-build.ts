@@ -15,6 +15,7 @@ import { isHostTerminalCurrentlySlept } from '@/components/terminal-pane/pty-tra
 import { toWebTerminalSurfaceTabId } from '../../../../../shared/workspace-layout/terminal-surface-id'
 import type { MirroredTerminalTab, ReadyTerminalSurface } from '../state'
 import type { RuntimeMobileSessionTerminalClientTab } from '../../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
+import { mirroredTabPin } from '../pins/host-tab-pins'
 import { chooseRemoteTerminalLayout, isTerminalSurfaceTab } from './terminal-surfaces'
 
 function pendingBindingBelongsToEnvironment(
@@ -150,7 +151,9 @@ function resolveTabTitle(
 /** Color, pin and view mode echo back through host snapshots, so the client's own record wins and the host's applies only without a prior tab. */
 function resolveEchoedPresentation(
   surfaces: readonly RuntimeMobileSessionTerminalClientTab[],
-  existing: TerminalTab | undefined
+  existing: TerminalTab | undefined,
+  tab: Parameters<typeof mirroredTabPin>[0],
+  terminalPtyMode: 'local' | 'remote'
 ): Pick<TerminalTab, 'color' | 'isPinned' | 'viewMode'> {
   const viewMode = existing
     ? existing.viewMode
@@ -159,7 +162,15 @@ function resolveEchoedPresentation(
     color:
       (existing ? existing.color : surfaces.find((surface) => surface.color != null)?.color) ??
       null,
-    isPinned: existing ? existing.isPinned === true : surfaces.some((surface) => surface.isPinned),
+    isPinned: mirroredTabPin(
+      tab,
+      // A local mirror's pins are drawn by main's frames.
+      terminalPtyMode === 'local'
+        ? undefined
+        : surfaces.find((surface) => surface.hostPinned !== undefined)?.hostPinned,
+      existing ? existing.isPinned === true : undefined,
+      existing ? existing.isPinned === true : surfaces.some((surface) => surface.isPinned)
+    ),
     ...(viewMode ? { viewMode } : {})
   }
 }
@@ -278,7 +289,12 @@ export function buildMirroredTerminalTabs(
           activeSurface.customTitle !== undefined
             ? activeSurface.customTitle
             : (existing?.customTitle ?? null),
-        ...resolveEchoedPresentation(surfaces, existing),
+        ...resolveEchoedPresentation(
+          surfaces,
+          existing,
+          { environmentId, worktreeId: snapshot.worktree, hostTabId: parentTabId },
+          terminalPtyMode
+        ),
         sortOrder: sortOffset + index,
         createdAt: existing?.createdAt ?? now + index,
         // Why: launchAgent is host-owned lifecycle metadata; once the host omits it, don't resurrect stale startup intent.

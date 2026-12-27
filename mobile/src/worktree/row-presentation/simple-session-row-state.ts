@@ -7,7 +7,7 @@ import { resolveProgramStatusPresentation } from '#shared/program-status/present
 import { agentDotState, type AgentDotState } from '../agent-lineage/agent-row-display'
 import { getWorktreeRowIdentity } from './worktree-host-row-identity'
 import type { Worktree } from '../workspace-list/workspace-list-types'
-import { simpleWorkspaceChatLines } from './simple-row-chat-lines'
+import { simpleWorkspaceChatLines, untitledSessionLine } from './simple-row-chat-lines'
 
 const SESSIONS_OPEN_PREFIX = 'sessions-open:'
 
@@ -62,6 +62,12 @@ export function sessionUnread(item: Worktree, { activity }: RuntimeWorktreeAgent
   return activity ? activity.unread === true : item.unread
 }
 
+/** Only a session its host lists a mark for, once it is not running. */
+export const canSetSessionRead = (
+  { activity }: RuntimeWorktreeAgentRow,
+  dotState: AgentDotState
+): boolean => activity?.listed === true && dotState !== 'working' && dotState !== 'monitoring'
+
 export function sessionRowLines(agent: RuntimeWorktreeAgentRow): {
   title: string
   detail: string | null
@@ -69,5 +75,5 @@ export function sessionRowLines(agent: RuntimeWorktreeAgentRow): {
   const { sessionTitle, latestPrompt } = simpleWorkspaceChatLines(agent, true)
   return sessionTitle
     ? { title: sessionTitle, detail: latestPrompt }
-    : { title: latestPrompt ?? formatAgentTypeLabel(agent.agentType), detail: null }
+    : { title: untitledSessionLine(agent) ?? formatAgentTypeLabel(agent.agentType), detail: null }
 }

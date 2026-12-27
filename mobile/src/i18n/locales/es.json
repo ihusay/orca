@@ -3867,10 +3867,20 @@
       "noTab": "Esta sesión no tiene ninguna pestaña abierta.",
       "title": "¿Cerrar esta pestaña?",
       "waiting": "{{title}} te está esperando. Al cerrar la pestaña, puede detenerse.",
-      "working": "{{title}} sigue trabajando. Al cerrar la pestaña, puede detenerse."
+      "working": "{{title}} sigue trabajando. Al cerrar la pestaña, puede detenerse.",
+      "closePane": "Cerrar panel",
+      "paneTitle": "¿Cerrar este panel?",
+      "pinned": "{{title}} está fijada.",
+      "pinnedWaiting": "{{title}} está fijada y te está esperando. Si la cierras, puede detenerse.",
+      "pinnedWorking": "{{title}} está fijada y sigue trabajando. Si la cierras, puede detenerse.",
+      "unpinFirst": "Primero desfija esta sesión y luego ciérrala."
     },
     "sessionMenu": {
-      "unavailable": "No se puede cambiar el nombre de esta sesión desde aquí."
+      "unavailable": "Esta sesión no se puede cambiar desde aquí."
+    },
+    "sessionPin": {
+      "pinFailed": "No se pudo fijar la sesión. Inténtalo de nuevo.",
+      "unpinFailed": "No se pudo desfijar la sesión. Inténtalo de nuevo."
     }
   },
   "navigation": {

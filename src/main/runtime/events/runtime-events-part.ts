@@ -1,6 +1,5 @@
 import type { ActivityMarks } from '#shared/agent-status/activity-marks/activity-mark-patch'
 import type { AutomationsChangedPayload } from '#shared/remote-runtime/session-graph/runtime-client-events'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '#shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { WorkspaceCleanupRunFinishedEvent } from '#shared/workspace-cleanup/workspace-cleanup-run'
 import type { WorkspaceMetadataSet } from '#shared/worktree/metadata/workspace-metadata-set'
 import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
@@ -45,10 +44,8 @@ export class RuntimeEventsPart implements RuntimeEvents {
     emitClientEvent: (event) => this.emitClientEvent(event)
   })
   readonly workspaceChanges: WorkspaceChangeNotices
-  // The sidebar feed's activity facts already announce row changes when it is on.
-  readonly worktreeRowsChanges = ORCA_SIDEBAR_INPUTS_IS_MAIN
-    ? null
-    : new WorktreeRowsChanges((event) => this.emitClientEvent(event))
+  /** Something `worktree.ps` agent rows show moved: status, title, tab, pin or read mark. */
+  readonly worktreeRowsChanges = new WorktreeRowsChanges((event) => this.emitClientEvent(event))
 
   constructor(private readonly deps: RuntimeEventsDeps) {
     this.workspaceChanges = new WorkspaceChangeNotices({
@@ -71,6 +68,7 @@ export class RuntimeEventsPart implements RuntimeEvents {
       this.emitClientEvent(event)
       if (!event.accountId) {
         this.agentList.noteMarksChanged(paneKeys ?? null)
+        this.worktreeRowsChanges.changed()
       }
     })
   }

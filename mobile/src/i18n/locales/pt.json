@@ -3867,10 +3867,20 @@
       "noTab": "Esta sessão não tem nenhuma aba aberta.",
       "title": "Fechar esta aba?",
       "waiting": "{{title}} está aguardando você. Fechar a aba pode interromper a execução.",
-      "working": "{{title}} ainda está trabalhando. Fechar a aba pode interromper a execução."
+      "working": "{{title}} ainda está trabalhando. Fechar a aba pode interromper a execução.",
+      "closePane": "Fechar painel",
+      "paneTitle": "Fechar este painel?",
+      "pinned": "{{title}} está fixada.",
+      "pinnedWaiting": "{{title}} está fixada e aguarda você. Fechar pode interrompê-la.",
+      "pinnedWorking": "{{title}} está fixada e ainda está trabalhando. Fechar pode interrompê-la.",
+      "unpinFirst": "Desafixe esta sessão primeiro e depois feche-a."
     },
     "sessionMenu": {
-      "unavailable": "Não é possível renomear esta sessão aqui."
+      "unavailable": "Esta sessão não pode ser alterada aqui."
+    },
+    "sessionPin": {
+      "pinFailed": "Não foi possível fixar a sessão. Tente novamente.",
+      "unpinFailed": "Não foi possível desafixar a sessão. Tente novamente."
     }
   },
   "navigation": {

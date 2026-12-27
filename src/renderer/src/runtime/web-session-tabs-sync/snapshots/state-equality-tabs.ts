@@ -26,6 +26,7 @@ function terminalTabEqual(a: TerminalTab, b: TerminalTab): boolean {
     a.sessionTitleFromHost === b.sessionTitleFromHost &&
     a.customTitle === b.customTitle &&
     a.color === b.color &&
+    (a.isPinned === true) === (b.isPinned === true) &&
     a.sortOrder === b.sortOrder &&
     a.createdAt === b.createdAt &&
     a.generation === b.generation &&

@@ -16,12 +16,14 @@ export type JournalStatusItemSelection =
       first?: true
       direction?: 'asc' | 'desc'
     }
-  /** Newest first, or oldest first from `after` unless `direction` says otherwise; fromPerson leaves out another agent's messages. */
+  /** Newest first, or oldest first from `after` unless `direction` says otherwise; fromPerson leaves
+   *  out another agent's messages, noAutomation an automation's too. */
   | {
       kind: 'users'
       floor?: number
       unknown?: true
       fromPerson?: true
+      noAutomation?: true
       after?: JournalStatusPosition
       before?: JournalStatusPosition
       maxRows?: number

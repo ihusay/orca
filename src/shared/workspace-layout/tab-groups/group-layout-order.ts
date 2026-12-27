@@ -1,10 +1,12 @@
-import type { WorkspaceLayout } from '../workspace-layout-model'
-import type { TabGroupLayoutNode } from '../tab-groups/tab-types'
+import type { TabGroupLayoutNode } from './tab-types'
 
 /** A workspace's groups in its group layout's order; groups the layout misses go last. */
-export function groupsInLayoutOrder(workspace: WorkspaceLayout): WorkspaceLayout['groups'] {
+export function groupsInLayoutOrder<Group extends { id: string }>(workspace: {
+  groups: readonly Group[]
+  groupLayout?: TabGroupLayoutNode | null
+}): Group[] {
   const ids: string[] = []
-  const visit = (node: TabGroupLayoutNode | undefined): void => {
+  const visit = (node: TabGroupLayoutNode | null | undefined): void => {
     if (node?.type === 'leaf') {
       ids.push(node.groupId)
     } else if (node) {

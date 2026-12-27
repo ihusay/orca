@@ -1,5 +1,4 @@
 import { WORKSPACE_ATTACHMENT_RUNTIME_CAPABILITIES } from '../../workspace-attachments/workspace-attachment-capabilities'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../sidebar-list/feed/sidebar-inputs-switch'
 
 export const WORKTREE_RENAME_ERROR_DISMISS_RUNTIME_CAPABILITY =
   'worktree.rename-error-dismiss.v1' as const
@@ -139,7 +138,7 @@ export const WORKTREE_CREATE_MEMBER_SELECTION_RUNTIME_CAPABILITY =
 // Hosts that honor branchIntent 'create-exact': the unsuffixed new branch, or a coded refusal.
 export const WORKTREE_CREATE_EXACT_NAME_RUNTIME_CAPABILITY =
   'worktree.create.exact-name.v1' as const
-// Hosts that publish worktreeRowsChanged (only while the sidebar feed is off), so a phone's workspace list polls worktree.ps only as a backstop.
+// Hosts that publish worktreeRowsChanged for a change to its agent rows, tabs, pins or read marks, so a phone's workspace list polls worktree.ps only as a backstop.
 export const WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY =
   'worktree.rows-changed-event.v1' as const
 
@@ -180,5 +179,5 @@ export const WORKTREE_RUNTIME_CAPABILITIES = [
   PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY,
   WORKTREE_CREATE_EXACT_NAME_RUNTIME_CAPABILITY,
   WORKTREE_CREATE_MEMBER_SELECTION_RUNTIME_CAPABILITY,
-  ...(ORCA_SIDEBAR_INPUTS_IS_MAIN ? [] : [WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY])
+  WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY
 ] as const

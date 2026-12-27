@@ -5,6 +5,10 @@ import {
   type AgentMarkBadge
 } from '#shared/agent-status/presentation/agent-mark-badge'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
+import {
+  compareSessionPlaces,
+  type SessionPlace
+} from '#shared/workspace-layout/tab-groups/workspace-tab-order'
 import { sessionDotState } from '../row-presentation/simple-session-row-state'
 import { flattenAgentRowLineage, type AgentRowNode } from './agent-row-lineage'
 import { worktreeAgentChildRows } from './worktree-agent-child-rows'
@@ -39,6 +43,16 @@ export function workspaceMainSessions(
   return flattenAgentRowLineage(agents)
     .filter((node) => node.depth === 0)
     .map((node) => ({ row: node.row, subagents: subagentsOf(node) }))
+}
+
+/** Sessions as the workspace's tab bar shows them, then those with no open tab, oldest first. */
+export function mainSessionsInTabOrder(sessions: readonly MainSession[]): MainSession[] {
+  const placeOf = ({ row }: MainSession): SessionPlace => ({
+    paneKey: row.paneKey,
+    order: row.tab?.order,
+    createdAt: row.sessionCreatedAt
+  })
+  return [...sessions].sort((a, b) => compareSessionPlaces(placeOf(a), placeOf(b)))
 }
 
 type IsUnread = (row: RuntimeWorktreeAgentRow) => boolean

@@ -10,6 +10,16 @@ export const JOURNAL_ASYNC_QUESTION_ROWS = `root=1 AND message_role='assistant' 
  *  a write or a read. */
 export const JOURNAL_PERSON_PROMPT_ROWS = `prompt=1 AND (CASE WHEN json_valid(payload_json) THEN json_extract(payload_json,'$.body.from') END) IS NULL`
 
+const NOT_AUTOMATION_ROWS = `(CASE WHEN json_valid(payload_json) THEN json_extract(payload_json,'$.body.origin') END) IS NOT 'automation-run'`
+
+/** The user rows a status read asks for. */
+export function journalUserRows(asked: { fromPerson?: true; noAutomation?: true }): string {
+  return [
+    asked.fromPerson ? JOURNAL_PERSON_PROMPT_ROWS : 'prompt=1',
+    ...(asked.noAutomation ? [NOT_AUTOMATION_ROWS] : [])
+  ].join(' AND ')
+}
+
 /** Added without a user_version change, so an older build still opens the journal and SQLite keeps
  *  them current for its writes too. The first build scans the table once, in the journal worker. */
 export const JOURNAL_ASYNC_QUESTION_INDEXES = `CREATE INDEX IF NOT EXISTS journal_items_async_question

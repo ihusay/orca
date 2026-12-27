@@ -105,7 +105,7 @@ async function startServer(options: {
     getWorktreePs: async (_limit, _includeAgents, _includeArchived, _worktreeId, psOptions) => {
       // Headless orcad only populates row.activity when hostReadMarks is requested.
       expect(psOptions?.hostReadMarks).toBe(true)
-      expect(psOptions?.includeSidebarHidden).toBe(true)
+      expect(psOptions?.agentInventory).toBe(true)
       return typeof options.ps === 'function' ? options.ps() : options.ps
     },
     onWorktreeRowsChanged: options.onWorktreeRowsChanged ?? (() => () => {})
@@ -460,6 +460,15 @@ describe('agent-status-api-handler security and filtering', () => {
             paneKey,
             tabId: paneKey,
             worktreeId: 'repo::/work',
+            status: {
+              agentType: 'claude',
+              state: 'working',
+              connectionId: null,
+              receivedAt: 1_005_000,
+              stateStartedAt: 1_000_000,
+              prompt: '',
+              paneKey
+            },
             connectionId: null,
             state: 'working' as const,
             agentType: 'claude' as const,

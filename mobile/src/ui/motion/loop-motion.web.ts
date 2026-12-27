@@ -21,6 +21,18 @@ export const spinLoop = registered({
   animationTimingFunction: 'linear'
 })
 
+/** The native file's sweep; registered through StyleSheet.create, so build it at module scope. */
+export function createSweepLoop(duration: number): CSSAnimationProperties {
+  return registered({
+    animationKeyframes: [
+      { from: { transform: 'translateX(-66.6667%)' }, to: { transform: 'translateX(0%)' } }
+    ],
+    animationDuration: `${duration}ms`,
+    animationIterationCount: 'infinite',
+    animationTimingFunction: 'linear'
+  })
+}
+
 /** The native file's pulse; registered through StyleSheet.create, so build it at module scope. */
 export function createPulseLoop({
   duration = loop.pulse,

@@ -25,7 +25,11 @@ import type {
   MirroredAgentTab
 } from '../state'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
-import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import {
+  parseRoutableExecutionHostId,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
+import { mirroredTabPin } from '../pins/host-tab-pins'
 import { structuredAgentSessionTabId } from '#shared/agent-session/view/structured-agent-session-projection'
 import { hasStructuredAgentSessionLaunchCancellationTombstone } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { withPendingPaneTitleRenames } from '../naming/pending-pane-title-renames'
@@ -80,6 +84,8 @@ export function buildMirroredAgentTabs(
   } = {}
 ): MirroredAgentTab[] {
   const { mayAdopt = () => true, mayProject } = options
+  const host = parseRoutableExecutionHostId(executionHostId)
+  const environmentId = host?.kind === 'runtime' ? host.environmentId : ''
   const agentTabs = snapshot.tabs
     .filter(isAgentSessionTab)
     .filter(
@@ -164,7 +170,13 @@ export function buildMirroredAgentTabs(
         createdAt: existing?.createdAt ?? now + sortOffset + index,
         // Focus visits are client-owned; host snapshots carry none, so rebuilding must not drop them.
         ...(existing?.lastFocusedAt !== undefined ? { lastFocusedAt: existing.lastFocusedAt } : {}),
-        isPinned: tab.isPinned !== undefined ? tab.isPinned : existing?.isPinned === true
+        isPinned: mirroredTabPin(
+          { environmentId, worktreeId: snapshot.worktree, hostTabId: tab.id },
+          // A local mirror's pins are drawn by main's frames.
+          host?.kind === 'runtime' ? tab.hostPinned : undefined,
+          existing ? existing.isPinned === true : undefined,
+          tab.isPinned !== undefined ? tab.isPinned : existing?.isPinned === true
+        )
       }
     }
   })

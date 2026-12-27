@@ -27,7 +27,7 @@ export type AgentStatusApiRuntime = {
     includeAgents: boolean,
     includeArchived: boolean,
     worktreeId?: string,
-    options?: { includeSidebarHidden?: boolean; hostReadMarks?: boolean }
+    options?: { agentInventory?: boolean; hostReadMarks?: boolean }
   ): Promise<RuntimeWorktreePsResult>
   requireStore?: () => Partial<MarkStore> | null | undefined
   /** Required, so a host that stops passing it fails to compile instead of streaming late. */
@@ -139,7 +139,7 @@ export function withAgentStatusApi(
     if (!inFlightPs) {
       inFlightPs = options.runtime
         .getWorktreePs(AGENT_STATUS_WORKTREE_LIMIT, true, false, undefined, {
-          includeSidebarHidden: true,
+          agentInventory: true,
           hostReadMarks: true
         })
         .then((result) => {

@@ -1,6 +1,9 @@
 import {
+  newestFirst,
   structuredAgentSessionBotRequestOf,
-  type StructuredAgentSessionBotRequest
+  structuredAgentSessionLatestUserPrompt,
+  type StructuredAgentSessionBotRequest,
+  type StructuredAgentSessionLatestSenders
 } from '../requests/structured-agent-session-bot-request'
 import {
   CHAT_PANE_ADDRESS_PREFIX,
@@ -180,30 +183,31 @@ export function projectStructuredAgentSessionStatus(
 }
 
 /** Name sidebar activity fields like agent-status entries for direct row consumption. */
-export type StructuredAgentSessionStatusProjection = Pick<
-  AgentSessionStatusSummary,
-  'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions' | 'commandOnly'
-> & {
-  status: StructuredAgentSessionProjectedStatus | null
-  latestPrompt: string
-  /** Present only while a turn is running — see showsAgentToolPreview, which reads
-   *  these on any state that carries them. */
-  toolName?: string
-  toolInput?: string
-  lastAssistantMessage?: string
-  /** A bot's chat only: who sent its newest request, skipping Orca's own messages; null if none did. */
-  botLatestRequest?: StructuredAgentSessionBotRequest | null
-  /** Idle-only latest-request verdict: turn outcome, host-observed end if absent, or refused-send failure. */
-  turnOutcome?: AgentTurnOutcome
-  statusStartedAt?: number
-  /** Set only by the host's journal reads. */
-  attentionTurnAt?: number
-  /** Set only by the host's journal reads. */
-  personSentAt?: number
-  /** The newest async question still waiting for the person's next message; set by the host's
-   *  journal reads and folded with the person's Skip into the published `awaitsAnswer`. */
-  openAsyncQuestion?: AgentSessionAwaitedQuestion
-}
+export type StructuredAgentSessionStatusProjection = StructuredAgentSessionLatestSenders &
+  Pick<
+    AgentSessionStatusSummary,
+    'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions' | 'commandOnly'
+  > & {
+    status: StructuredAgentSessionProjectedStatus | null
+    latestPrompt: string
+    /** Present only while a turn is running — see showsAgentToolPreview, which reads
+     *  these on any state that carries them. */
+    toolName?: string
+    toolInput?: string
+    lastAssistantMessage?: string
+    /** A bot's chat only: who sent its newest request, skipping Orca's own messages; null if none did. */
+    botLatestRequest?: StructuredAgentSessionBotRequest | null
+    /** Idle-only latest-request verdict: turn outcome, host-observed end if absent, or refused-send failure. */
+    turnOutcome?: AgentTurnOutcome
+    statusStartedAt?: number
+    /** Set only by the host's journal reads. */
+    attentionTurnAt?: number
+    /** Set only by the host's journal reads. */
+    personSentAt?: number
+    /** The newest async question still waiting for the person's next message; set by the host's
+     *  journal reads and folded with the person's Skip into the published `awaitsAnswer`. */
+    openAsyncQuestion?: AgentSessionAwaitedQuestion
+  }
 
 /** Share host/client previews; null status means no turn yet. Bound text because sends admit 256 KB and status frames include all sessions;
  * bound assistant prose below the hook’s 8 KB body because every streaming checkpoint republishes a one-line preview. */
@@ -233,7 +237,8 @@ export function projectStructuredAgentSessionStatusState(
   /** Item ids of the approvals and questions waiting on the user: what makes the status `attention`. */
   pendingPromptIds: string[]
 } {
-  const latestPrompt = latestStructuredAgentSessionPrompt(items)
+  const latestPrompt = normalizeStatusPromptField(latestStructuredAgentSessionPrompt(items))
+  const latestUser = structuredAgentSessionLatestUserPrompt(newestFirst(items), latestPrompt)
   const botLatestRequest = botSession ? structuredAgentSessionBotRequestOf(items) : undefined
   if (!hasStructuredAgentSessionRequest(items, submissions, currentFence)) {
     return {
@@ -303,7 +308,8 @@ export function projectStructuredAgentSessionStatusState(
     summary: {
       status,
       ...(commandOnly ? { commandOnly: true as const } : {}),
-      latestPrompt: normalizeStatusPromptField(latestPrompt),
+      latestPrompt,
+      ...latestUser,
       ...(botLatestRequest !== undefined ? { botLatestRequest } : {}),
       ...(toolName ? { toolName } : {}),
       ...(toolInput ? { toolInput } : {}),

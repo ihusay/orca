@@ -1,18 +1,14 @@
 import {
   hostSessionGroupIdByLocalKey,
-  hostSessionTabIdByLocalKey,
   hostSessionTabMappingKeysByEnvironmentAndWorktree,
   markHostSessionTabMappingsChanged
 } from '../state'
+import {
+  hostSessionTabIdByLocalKey,
+  hostSessionTabMappingKey,
+  mappedHostSessionTabId
+} from './host-tab-id-map'
 import { resolveWebAgentSessionHandoff } from '../../hosted-terminals/creation/agent-launch/web-agent-session-handoff'
-
-function hostSessionTabMappingKey(args: {
-  environmentId: string
-  worktreeId: string
-  tabId: string
-}): string {
-  return `${args.environmentId}:${args.worktreeId}:${args.tabId}`
-}
 
 export function clearHostSessionTabIdMappings(environmentId: string, worktreeId: string): void {
   if (deleteHostSessionTabIdMappings(environmentId, worktreeId)) {
@@ -92,7 +88,7 @@ export function resolveHostSessionTabIdForWebSessionTab(args: {
   tabId: string
 }): string | null {
   return (
-    hostSessionTabIdByLocalKey.get(hostSessionTabMappingKey(args)) ??
+    mappedHostSessionTabId(args) ??
     // Why: structured create returns canonical identity before its confirming snapshot; an immediate user close must already target that host tab.
     resolveWebAgentSessionHandoff({
       environmentId: args.environmentId,

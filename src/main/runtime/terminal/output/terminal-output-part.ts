@@ -174,7 +174,7 @@ export class TerminalOutputPart implements TerminalOutput {
   }
 
   onTitleAgentStatusChanged(): void {
-    this.deps.events.worktreeRowsChanges?.changed()
+    this.deps.events.worktreeRowsChanges.changed()
   }
 
   observeClaudeTerminalEvidence(ptyId: string, evidence: ClaudeTerminalEvidence): void {

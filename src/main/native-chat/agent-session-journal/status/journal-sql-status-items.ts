@@ -1,7 +1,7 @@
 import type { SqliteRow } from '../../../sqlite/sqlite-statement'
 import {
   JOURNAL_ASYNC_QUESTION_ROWS,
-  JOURNAL_PERSON_PROMPT_ROWS
+  journalUserRows
 } from '../database/journal-async-question-index'
 import { hasJournalLookupIndex } from '../database/journal-sql-index-presence'
 import { AGENT_SESSION_REPLY_BOUNDARY_FRAME } from '#shared/agent-session/journal/agent-session-reply-boundary'
@@ -85,9 +85,7 @@ export function* sqlJournalStatusItems(
       break
     case 'prompt':
     case 'users':
-      predicates.push(
-        selection.kind === 'users' && selection.fromPerson ? JOURNAL_PERSON_PROMPT_ROWS : 'prompt=1'
-      )
+      predicates.push(selection.kind === 'users' ? journalUserRows(selection) : 'prompt=1')
       if (selection.kind === 'users') {
         if (selection.unknown) {
           predicates.push("turn_scope_kind='unknown'")

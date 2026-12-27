@@ -9,6 +9,7 @@ import {
   assertProjectedSessionTabVisible,
   translateProjectedSessionTabMove
 } from './session-tab-browser-placement-projection'
+import { assertPhonePinnableTab, assertPhonePinOnly } from './phone-tab-pin'
 import { projectSessionTabsForClient } from './session-tabs-inventory'
 import { resolveSessionTabTarget, type SessionTabTarget } from './session-tab-target'
 import { stripAgentSenderAssociations } from './session-tabs-mobile-sender-budget'
@@ -218,12 +219,16 @@ export const SESSION_TAB_MUTATION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     callers: {
-      phone: 'refused',
+      // Pin or unpin alone; the handler refuses a phone anything else.
+      phone: 'execution-host',
       teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'ownWorkspace', member: true }
     },
     params: SetTabProps,
     handler: async (params, context) => {
       const { runtime, clientCapabilities, clientKind } = context
+      if (clientKind === 'mobile') {
+        assertPhonePinOnly(params, context)
+      }
       const tabTarget = await resolveSessionTabTarget(params, context)
       await assertVisibleMutationTab(
         runtime,
@@ -232,8 +237,12 @@ export const SESSION_TAB_MUTATION_METHODS = [
         clientKind,
         clientCapabilities
       )
+      if (clientKind === 'mobile') {
+        await assertPhonePinnableTab(tabTarget, params.tabId)
+      }
       return runtime.parts.tabEdits.setMobileSessionTabProps(tabTarget.selector, {
         tabId: params.tabId,
+        ...(clientKind === 'mobile' ? { onlyThroughMainLayout: true } : {}),
         ...(params.color !== undefined ? { color: params.color } : {}),
         ...(params.isPinned !== undefined ? { isPinned: params.isPinned } : {}),
         ...(params.viewMode !== undefined ? { viewMode: params.viewMode } : {}),

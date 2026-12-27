@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as z from 'zod'
-import { sessionTabPaneKey } from '#shared/remote-runtime/session-graph/session-tab-pane-key'
-import { isPlainRecord } from '#shared/validation/plain-record'
-import { isEquivalentPaneKey } from '#shared/workspace-layout/stable-pane-id'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { translate } from '../../i18n/mobile-i18n'
-import { mobileSessionTabStatus } from '../../session/tabs/mobile-session-tab-rows'
 import { mobileSessionTabStopKind } from '../../session/tabs/mobile-session-tab-stop'
-import type { MobileSessionTab } from '../../session/tabs/mobile-session-tabs'
-import { sessionTabsListRead } from '../../session/tabs/mobile-session-tab-read-operations'
-import { sessionTabClose } from '../../session/tabs/mobile-session-tab-write-operations'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import {
   sessionDotState,
   sessionRowLines
@@ -19,52 +10,40 @@ import {
 import { rpcClientForExecutionHost } from '../../worktree/execution-hosts/execution-host-scoped-rpc-client'
 import { getWorktreeRowIdentity } from '../../worktree/row-presentation/worktree-host-row-identity'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
+import {
+  closeListedSession,
+  closesPinned,
+  closingAsks,
+  exceedsAgreed,
+  findListedSession,
+  sameSession,
+  type ListedSession
+} from './host-session-close-target'
 
 // A list read already in flight can still name a closed session; a reopened one shows again after this.
 const CLOSED_SESSION_HOLD_MS = 5_000
 
-const tabsSchema = z.looseObject({ tabs: z.array(z.custom<MobileSessionTab>(isPlainRecord)) })
+type CloseTarget = {
+  hostId: string | undefined
+  row: Worktree
+  agent: RuntimeWorktreeAgentRow
+  title: string
+}
+type CloseQuestion = CloseTarget & { session: ListedSession }
 
-type StopKind = NonNullable<ReturnType<typeof mobileSessionTabStopKind>>
-type CloseTarget = { hostId: string | undefined; row: Worktree; paneKey: string; title: string }
-/** The tab as it was when Close was tapped; the host refuses if another terminal took its pane since. */
-type ListedTab = { tabId: string; terminal?: string }
-type CloseQuestion = CloseTarget & { tab: ListedTab; kind: StopKind }
-
-const closingKey = ({ hostId, row, paneKey }: Omit<CloseTarget, 'title'>) =>
+const closingKey = (hostId: string | undefined, row: Worktree, paneKey: string) =>
   [hostId, getWorktreeRowIdentity(row), paneKey].join('\u0000')
 
-async function findSessionTab(client: RpcClient, { row, paneKey }: CloseTarget) {
-  const listed = sessionTabsListRead.interpret(
-    await sessionTabsListRead.request(client, { worktree: `id:${row.worktreeId}` })
-  )
-  return tabsSchema.parse(listed).tabs.find((candidate) => {
-    const key = sessionTabPaneKey(candidate)
-    return key !== undefined && isEquivalentPaneKey(key, paneKey)
-  })
-}
-
-async function closeListedTab(client: RpcClient, row: Worktree, tab: ListedTab): Promise<boolean> {
-  const reply = sessionTabClose.interpret(
-    await sessionTabClose.request(client, {
-      worktree: `id:${row.worktreeId}`,
-      reason: 'user',
-      ...tab
-    })
-  )
-  return reply.accepted && !reply.value.refused
-}
-
-/** Closes one session's tab at the workspace's owner; an agent mid-turn or mid-question asks first. */
+/** Closes one session's tab at the workspace's owner. A pinned one, or an agent mid-turn or mid-question, asks first. */
 export function useHostSessionClose(args: {
   client: RpcClient | null
   hostId: string | undefined
   hidden: boolean
   hostCapabilities: readonly string[]
-  fetchWorktrees: () => Promise<void>
-  setActionError: (message: string) => void
+  fetchWorktrees: (options?: { servers?: boolean }) => Promise<void>
+  showToast: (message: string) => void
 }) {
-  const { client: hostClient, hostId, hostCapabilities, fetchWorktrees, setActionError } = args
+  const { client: hostClient, hostId, hostCapabilities, fetchWorktrees, showToast } = args
   const [confirm, setConfirm] = useState<CloseQuestion | null>(null)
   const [closingSessions, setClosingSessions] = useState<ReadonlySet<string>>(() => new Set())
   // Every session being closed, with its hold's timer once closed.
@@ -82,10 +61,11 @@ export function useHostSessionClose(args: {
     return () => timers.forEach((timer) => timer && clearTimeout(timer))
   }, [])
 
-  /** `rowKind`: what the row says closing would stop. `agreed`: the question the user said yes to. */
+  /** `agreed`: the question the user said yes to. */
   const close = useCallback(
-    async (target: CloseTarget, rowKind: StopKind | null, agreed?: CloseQuestion) => {
-      const key = closingKey(target)
+    async (target: CloseTarget, agreed?: CloseQuestion) => {
+      const { row, agent } = target
+      const key = closingKey(target.hostId, row, agent.paneKey)
       if (held.current.has(key)) {
         return
       }
@@ -104,76 +84,89 @@ export function useHostSessionClose(args: {
         held.current.delete(key)
         showHidden(false)
       }
-      // No list read after a failure: a fresh one clears the message at once.
+      const servers = row.hostId?.startsWith('runtime:') === true
       const fail = (message: string) => {
         release()
         if (shownHostId.current === target.hostId) {
-          setActionError(message)
+          showToast(message)
         }
+        void fetchWorktrees({ servers })
+      }
+      const failGone = () =>
+        fail(translate('hostScreen.closeSession.noTab', 'This session has no open tab.'))
+      const ask = (session: ListedSession) => {
+        release()
+        // A question already up keeps its button; this session just stays open.
+        setConfirm((current) => current ?? { ...target, session })
       }
       try {
-        const client =
-          hostClient && rpcClientForExecutionHost(hostClient, hostCapabilities, target.row.hostId)
-        if (!client) {
+        const owner =
+          hostClient && rpcClientForExecutionHost(hostClient, hostCapabilities, row.hostId)
+        if (!owner) {
           throw new Error('host_unavailable')
         }
-        let listed = agreed?.tab
-        if (!listed) {
-          const tab = await findSessionTab(client, target)
-          if (!tab) {
-            fail(translate('hostScreen.closeSession.noTab', 'This session has no open tab.'))
-            return
-          }
-          const terminal = tab.type === 'terminal' ? tab.terminal : null
-          listed = { tabId: tab.id, ...(terminal ? { terminal } : {}) }
-          // The tab knows of a turn the row may not have heard of yet.
-          const status = mobileSessionTabStatus(tab)
-          const kind = status
-            ? mobileSessionTabStopKind(agentDotState(status, Date.now()))
-            : rowKind
-          if (kind) {
-            release()
-            const question = { ...target, tab: listed, kind }
-            // A question already up keeps its button; this session just stays open.
-            setConfirm((current) => current ?? question)
-            return
-          }
+        const rowStops = agreed
+          ? null
+          : mobileSessionTabStopKind(sessionDotState(agent, Date.now()))
+        const session = await findListedSession(owner, row, agent, rowStops)
+        if (session === 'gone' || (agreed && !sameSession(session, agreed.session))) {
+          failGone()
+          return
         }
-        // Asked about while it had no terminal handle to refuse by: one that has since started stays.
-        if (agreed && !listed.terminal) {
-          const now = await findSessionTab(client, target)
-          if (now?.type === 'terminal' && now.terminal) {
-            throw new Error('terminal_started')
-          }
+        if (agreed ? exceedsAgreed(session, agreed.session) : closingAsks(session)) {
+          ask(session)
+          return
+        }
+        const force = session.pinned && !session.onePane
+        if (force && !(await closesPinned(owner, session, servers ? null : hostCapabilities))) {
+          fail(
+            translate(
+              'hostScreen.closeSession.unpinFirst',
+              'Unpin this session first, then close it.'
+            )
+          )
+          return
         }
         showHidden(true)
-        if (!(await closeListedTab(client, target.row, listed))) {
+        const outcome = await closeListedSession(
+          owner,
+          row,
+          session,
+          agreed?.session.pinned === true,
+          force
+        )
+        if (outcome === 'pinned') {
+          // Pinned since it was listed; a split may also be down to this pane by now.
+          const now = await findListedSession(owner, row, agent, rowStops).catch(() => session)
+          if (now === 'gone' || !sameSession(now, session)) {
+            failGone()
+            return
+          }
+          ask({ ...now, pinned: true })
+          return
+        }
+        if (outcome === 'refused') {
           throw new Error('close_refused')
         }
-        void fetchWorktrees()
+        void fetchWorktrees({ servers })
         held.current.set(key, setTimeout(release, CLOSED_SESSION_HOLD_MS))
       } catch {
         fail(translate('session.useCloseActions.closeFailed', "Couldn't close the tab. Try again."))
       }
     },
-    [hostClient, hostCapabilities, fetchWorktrees, setActionError]
+    [hostClient, hostCapabilities, fetchWorktrees, showToast]
   )
 
   const requestSessionClose = useCallback(
-    (row: Worktree, agent: RuntimeWorktreeAgentRow) => {
-      const { title } = sessionRowLines(agent)
-      void close(
-        { hostId, row, paneKey: agent.paneKey, title },
-        mobileSessionTabStopKind(sessionDotState(agent, Date.now()))
-      )
-    },
+    (row: Worktree, agent: RuntimeWorktreeAgentRow) =>
+      void close({ hostId, row, agent, title: sessionRowLines(agent).title }),
     [close, hostId]
   )
 
   const confirmSessionClose = useCallback(() => {
     setConfirm(null)
     if (confirm) {
-      void close(confirm, null, confirm)
+      void close(confirm, confirm)
     }
   }, [close, confirm])
   const cancelSessionClose = useCallback(() => setConfirm(null), [])
@@ -182,7 +175,7 @@ export function useHostSessionClose(args: {
   const withoutClosingSessions = useCallback(
     (row: Worktree): Worktree => {
       const isClosing = ({ paneKey }: RuntimeWorktreeAgentRow) =>
-        closingSessions.has(closingKey({ hostId, row, paneKey }))
+        closingSessions.has(closingKey(hostId, row, paneKey))
       return closingSessions.size > 0 && row.agents?.some(isClosing)
         ? { ...row, agents: row.agents.filter((agent) => !isClosing(agent)) }
         : row

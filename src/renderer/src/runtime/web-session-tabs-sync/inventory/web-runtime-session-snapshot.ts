@@ -81,7 +81,8 @@ export async function applyWebRuntimeSessionTabsAnswer(
   return reconcileWebRuntimeSessionTabs(environmentId, worktreeId, { ...options, answer })
 }
 
-async function reconcileWebRuntimeSessionTabs(
+/** True when the answer was drawn; `beforeApply` runs just before that. */
+export async function reconcileWebRuntimeSessionTabs(
   environmentId: string,
   worktreeId: string,
   options: SnapshotRefreshOptions & {

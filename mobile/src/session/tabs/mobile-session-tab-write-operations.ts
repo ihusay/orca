@@ -25,6 +25,17 @@ export const sessionTabClose = bindDeferredRpcOperation(
   })
 )
 
+/** What a phone may change of a tab: whether it is pinned. */
+export const sessionTabPin = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'session.tabs-pin',
+    method: 'session.tabs.setTabProps',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('session-tab-pinned', sessionWriteUnreadReplySchema)
+  })
+)
+
 export const sessionTabActivate = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'session.tabs-activate',

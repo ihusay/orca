@@ -1,10 +1,12 @@
-import { X } from 'lucide-react-native'
+import { Pin, X } from 'lucide-react-native'
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
+import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
+import { readSwipeAction } from '../../agents/agent-row-swipe-actions'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
 import { unreadToneColor } from '../../agents/presentation/UnreadDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
@@ -20,12 +22,14 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import {
+  canSetSessionRead,
   sessionProgress,
   sessionRowLines,
   sessionUnread,
   useSessionDotState
 } from '../../worktree/row-presentation/simple-session-row-state'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
+import { SessionTitle } from './SessionTitle'
 import { LINEAGE_STEP, LineageRail } from './LineageRail'
 import { RowMoreButton } from './RowMoreButton'
 import { SessionSubagentToggle, type SubagentToggleBadge } from './SessionSubagentToggle'
@@ -65,9 +69,13 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
   isReadOnly?: boolean
   onPress: (item: Worktree, paneKey?: string) => void
   onLongPress?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
+  /** The page's stand-in for the long press and the swipes; the long press when absent. */
+  onMore?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
   onClose?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
+  onSetRead?: (item: Worktree, agent: RuntimeWorktreeAgentRow, read: boolean) => void
 }) {
-  const { item, agent, depth, onClose, onLongPress, onToggleSubagents } = props
+  const { item, agent, depth, onClose, onLongPress, onSetRead, onToggleSubagents } = props
+  const onMore = props.onMore ?? onLongPress
   const subagentCount = props.subagentCount ?? 0
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -80,22 +88,27 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
   // A running session isn't unread, whatever an older host's workspace mark says.
   const unread = !running && sessionUnread(item, agent)
   const tone = unread ? unreadTone(dotState) : null
+  // Sub-agents share their session's tab, or none; the pin is the session's.
+  const pinned = props.last === undefined && agent.tab?.pinned === true
+  const read =
+    onSetRead && canSetSessionRead(agent, dotState)
+      ? readSwipeAction(unread, () => onSetRead(item, agent, unread), colors, t)
+      : undefined
+  const close = onClose
+    ? closeSessionSwipeAction(title, () => onClose(item, agent), colors, t)
+    : undefined
   const spoken = [
     title,
     detail,
     agentStateLabel(dotState, t),
     progress === undefined ? null : `${Math.round(progress)}%`,
-    unread ? t('agents.list.unread', 'Unread') : null
+    unread ? t('agents.list.unread', 'Unread') : null,
+    pinned ? t('worktree.workspaceListSections.pinned', 'Pinned') : null
   ]
     .filter(Boolean)
     .join(', ')
   return (
-    <SwipeRowActions
-      enabled={!props.isReadOnly}
-      trailing={
-        onClose ? closeSessionSwipeAction(title, () => onClose(item, agent), colors, t) : undefined
-      }
-    >
+    <SwipeRowActions enabled={!props.isReadOnly} leading={read} trailing={close}>
       {(guardPress) => (
         <View style={[styles.cell, item.isActive && styles.cellActive]}>
           {props.passing.map((line) => (
@@ -121,13 +134,28 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             }
             delayLongPress={400}
             accessibilityActions={
-              onLongPress
-                ? [{ name: 'longpress', label: t('chat.message.moreActions', 'More actions') }]
-                : undefined
+              props.isReadOnly
+                ? undefined
+                : [
+                    ...(onLongPress
+                      ? [
+                          {
+                            name: 'longpress',
+                            label: t('chat.message.moreActions', 'More actions')
+                          }
+                        ]
+                      : []),
+                    ...(read ? [{ name: 'read', label: read.accessibilityLabel }] : []),
+                    ...(close ? [{ name: 'close', label: close.accessibilityLabel }] : [])
+                  ]
             }
-            onAccessibilityAction={(event) => {
-              if (event.nativeEvent.actionName === 'longpress') {
+            onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+              if (actionName === 'longpress') {
                 onLongPress?.(item, agent)
+              } else if (actionName === 'read') {
+                read?.onPress()
+              } else if (actionName === 'close') {
+                close?.onPress()
               }
             }}
             style={({ pressed }) => [
@@ -147,15 +175,16 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             </View>
             <View style={styles.text}>
               <View style={styles.line}>
-                <Text
+                <SessionTitle
+                  title={title}
+                  sessionId={chatPaneKeySessionId(agent.paneKey)}
+                  ground={item.isActive ? colors.bgPanel : colors.bgBase}
                   style={[
                     styles.title,
                     tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
                   ]}
-                  numberOfLines={1}
-                >
-                  {title}
-                </Text>
+                />
+                {pinned ? <Pin size={12} color={colors.textMuted} /> : null}
                 {agent.agentType ? (
                   <View style={running ? undefined : styles.toned}>
                     <MobileAgentIcon agentId={agent.agentType} size={14} />
@@ -170,8 +199,8 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
               </View>
             </View>
           </AgentAgedPressable>
-          {onLongPress && !props.isReadOnly ? (
-            <RowMoreButton subject={title} onPress={guardPress(() => onLongPress(item, agent))} />
+          {onMore && !props.isReadOnly ? (
+            <RowMoreButton subject={title} onPress={guardPress(() => onMore(item, agent))} />
           ) : null}
           {subagentCount > 0 && onToggleSubagents ? (
             <SessionSubagentToggle
@@ -214,8 +243,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: {
     ...type.rowTitle,
-    flex: 1,
-    minWidth: 0,
     fontWeight: '400',
     color: colors.textPrimary
   },
