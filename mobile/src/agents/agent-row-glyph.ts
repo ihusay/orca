@@ -32,3 +32,7 @@ export function agentRowGlyph(
     ? 'inactive'
     : GLYPH_STATUS[row.dotState]
 }
+
+export function agentStatusGlyph(dotState: AgentDotState): AgentSpinnerStatus {
+  return GLYPH_STATUS[dotState]
+}

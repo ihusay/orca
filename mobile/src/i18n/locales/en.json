@@ -1364,6 +1364,15 @@
       "trustArchiveScriptFailed": "Failed to trust archive script.",
       "keptUnconfirmed": "Couldn't check with Git, so Orca kept the workspace.",
       "keptListed": "Git lists a checkout at this path, so Orca kept the workspace."
+    },
+    "closeSession": {
+      "noTab": "This session has no open tab.",
+      "title": "Close this tab?",
+      "waiting": "{{title}} is waiting for you. Closing the tab may stop it.",
+      "working": "{{title}} is still working. Closing the tab may stop it."
+    },
+    "sessionMenu": {
+      "unavailable": "This session can't be renamed from here."
     }
   },
   "webShell": {
@@ -1584,7 +1593,6 @@
     },
     "agentSpinner": {
       "monitoring": "Monitoring background tasks",
-      "unconfirmed": "Couldn’t confirm",
       "sleeping": "Sleeping"
     },
     "agentStateDot": {
@@ -10747,7 +10755,9 @@
       "children_other": "{{count}} child workspaces",
       "more": "{{count}} more",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Show fewer"
+      "showFewer": "Show fewer",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions"
     }
   },
   "crashReport": {
