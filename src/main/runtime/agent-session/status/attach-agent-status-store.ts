@@ -40,7 +40,7 @@ export function attachAgentStatusStore(
   // The owner's paired devices hear of the owner's rows alone.
   const detachRows = store.subscribeStatusRowMutations(({ before, after }) => {
     if ([before, after].some((row) => row && isOwnerFiled(row.worktreeId))) {
-      events.worktreeRowsChanges?.changed()
+      events.worktreeRowsChanges.changed()
     }
   })
   const subscribe = store.subscribeEnrichedStatus?.bind(store)

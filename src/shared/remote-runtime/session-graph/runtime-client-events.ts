@@ -44,7 +44,7 @@ export type RuntimeClientEvent =
       // Why: lets a client patch an order save in place instead of refetching the repo (#27268).
       sortOrders?: WorktreeSortOrderUpdate[]
     }
-  /** An agent row changed (coalesced, no ids); phones re-read worktree.ps. Sent only while the sidebar feed is off. */
+  /** An agent row, or its tab, pin or read mark, changed (coalesced, no ids); phones re-read worktree.ps. */
   | { type: 'worktreeRowsChanged' }
   // Why: addressed workspace metadata; old clients drop the unknown type and see it on their next listing.
   | ({ type: 'workspaceMetadataSet' } & WorkspaceMetadataSet)

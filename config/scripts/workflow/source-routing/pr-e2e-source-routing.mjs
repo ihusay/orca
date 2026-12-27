@@ -109,7 +109,7 @@ export const PR_E2E_SOURCE_ROUTES = [
     // Covers released desktop/CLI and older phone compatibility against current serve and orcad.
     matches: (file) =>
       isProductSource(file) &&
-      /^(?:src\/shared\/workspace-layout\/(?:old-client|published-layout)\/|src\/shared\/rpc-contract\/workspace-layout\/|src\/main\/runtime\/rpc\/methods\/(?:workspace-layout|session-tabs)\/|src\/main\/runtime\/session-lifecycle\/close\/|src\/main\/runtime\/session-tabs\/(?:layout|publication)\/|src\/main\/runtime\/terminal\/(?:recovery\/start-pane-behind-launch\.ts$|surface\/mobile-session-)|tests\/layout-owner-e2e\/(?:layout-compat-baselines\.json$|layout-checks\/layout-compat-baseline\.ts$|server-hosts\/headless-layout-oracle-hosts\.ts$))/.test(
+      /^(?:src\/shared\/workspace-layout\/(?:(?:old-client|published-layout)\/|tab-groups\/group-layout-order\.ts$)|src\/shared\/rpc-contract\/workspace-layout\/|src\/main\/runtime\/rpc\/methods\/(?:workspace-layout|session-tabs)\/|src\/main\/runtime\/session-lifecycle\/close\/|src\/main\/runtime\/session-tabs\/(?:layout|publication)\/|src\/main\/runtime\/terminal\/(?:recovery\/start-pane-behind-launch\.ts$|surface\/mobile-session-)|tests\/layout-owner-e2e\/(?:layout-compat-baselines\.json$|layout-checks\/layout-compat-baseline\.ts$|server-hosts\/headless-layout-oracle-hosts\.ts$))/.test(
         file
       )
   },

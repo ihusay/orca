@@ -18,6 +18,8 @@ export class StructuredSessionStartup {
   private startupRestore: Promise<void> | null = null
   private tabRestore: Promise<void> | null = null
   private unverifiable = false
+  /** Hears after each restore whether it could tell which chats exist. */
+  onInventorySettled: ((known: boolean) => void) | null = null
 
   constructor(private readonly host: StructuredSessionStartupHost) {}
 
@@ -31,6 +33,7 @@ export class StructuredSessionStartup {
     const wasUnverifiable = this.unverifiable
     // No host means no one can say which chats exist; with none on disk, empty is the answer.
     this.unverifiable = !hasSessionHost && this.hasSavedRecords()
+    this.onInventorySettled?.(!this.unverifiable)
     return wasUnverifiable && !this.unverifiable
   }
 
