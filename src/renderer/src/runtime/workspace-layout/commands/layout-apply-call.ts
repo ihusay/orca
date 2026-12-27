@@ -1,5 +1,6 @@
 // The `layout.apply` call itself: one intent to a main, answered once the frame holding it is in.
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import {
@@ -12,6 +13,8 @@ import {
 } from '#shared/remote-runtime/recipe-vm-wake'
 import { RUNTIME_IDLE_STOPPED_ERROR_CODE } from '#shared/remote-runtime/orcad-lifecycle/orcad-idle-stop-signal'
 import { hasRuntimeRpcErrorCode } from '#shared/remote-runtime/rpc/runtime-rpc-error-code'
+import { isLayoutPlacementCommand } from '#shared/workspace-layout/layout-placement-commands'
+import { webLayoutLosses } from '@/web/runtime/client/web-control-connection-ref'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type { LayoutApplyReply } from '#shared/workspace-layout/workspace-layout-command-types'
 import type { LayoutApplyHandlers, WindowLayoutCommand } from './layout-apply-send'
@@ -52,8 +55,18 @@ export function callLayoutApply(
       target,
       'layout.apply',
       { command: { ...layoutCommandForWire(command), workspace: worktreeId } },
-      ...(target.kind === 'environment'
-        ? [{ answeredBy: (answering: string) => void (runtimeId = answering) }]
+      ...(target.kind === 'environment' ||
+      (isWebClientLocation() && isLayoutPlacementCommand(command.type))
+        ? [
+            {
+              ...(target.kind === 'environment'
+                ? { answeredBy: (answering: string) => void (runtimeId = answering) }
+                : {}),
+              ...(isWebClientLocation() && isLayoutPlacementCommand(command.type)
+                ? { beforeSend: refuseAfterLayoutLoss() }
+                : {})
+            }
+          ]
         : [])
     )
   )
@@ -97,6 +110,16 @@ export function callLayoutApply(
     .catch((error: unknown) => {
       console.warn(`[layout-owner] ${command.type} handler threw:`, errorMessage(error))
     })
+}
+
+/** A web page's connection can drop while the call still asks what the server supports. */
+function refuseAfterLayoutLoss(): () => void {
+  const losses = webLayoutLosses()
+  return () => {
+    if (webLayoutLosses() !== losses) {
+      throw new Error('The layout connection dropped before the move was sent.')
+    }
+  }
 }
 
 function errorMessage(error: unknown): unknown {

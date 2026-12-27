@@ -22,7 +22,12 @@ import { restoredEditorReowns } from './server-layout-restored-editors'
 import { migrateRestoredEditorFileOwner } from '@/lib/editor/file-operations/migrate-restored-editor-file-owner'
 
 type EditorOpen = Extract<WindowLayoutCommand, { type: 'openEditorTab' }>
-type HandedOver = Pick<DesktopTabHandover, 'tabId' | 'entityId' | 'closesByLayout'>
+type HandedOver = Pick<DesktopTabHandover, 'tabId' | 'entityId' | 'closesByLayout'> & {
+  /** Its open got no answer: the server may hold the tab or not. */
+  uncertain?: true
+}
+/** `unanswered`: the close may not have arrived. */
+type ServerClose = 'closed' | 'refused' | 'unanswered'
 
 /** Sends each command once the one before was applied; answers with the first refusal, else the last reply. */
 function sendInOrder(
@@ -40,19 +45,28 @@ function sendInOrder(
   )
 }
 
-/** Closes a handed-over tab on the server; true when it is gone there. */
-function closeServerTab(environmentId: string, key: string, tab: HandedOver): Promise<boolean> {
+/** Closes a handed-over tab on the server. */
+function closeServerTab(
+  environmentId: string,
+  key: string,
+  tab: HandedOver,
+  retriesItself: boolean
+): Promise<ServerClose> {
   if (!tab.closesByLayout) {
     return closeWebRuntimeSessionTab({
       worktreeId: key,
       tabId: tab.tabId,
       environmentId,
-      reason: 'user'
-    }).then((outcome) => outcome !== 'failed')
+      reason: 'user',
+      // A replay beside our own retries could close the tab id's next file.
+      ...(retriesItself ? { replaysUndelivered: false } : {})
+    }).then((outcome) => (outcome === 'failed' ? 'unanswered' : 'closed'))
   }
   return new Promise((resolve) =>
     sendToServerMain(environmentId, key, { type: 'closeTabs', tabIds: [tab.tabId] }, (reply) =>
-      resolve(reply?.ok === true || reply?.code === 'tab_not_found')
+      resolve(
+        !reply ? 'unanswered' : reply.ok || reply.code === 'tab_not_found' ? 'closed' : 'refused'
+      )
     )
   )
 }
@@ -85,6 +99,8 @@ export type ServerEditorHandover = {
   waitsOnFiles: () => boolean
   /** True while any workspace still has pending desktop-only tab handovers, reowns, or refusals. */
   hasPending: () => boolean
+  /** A new connection of either kind: workspaces kept back only for want of an answer may ask again. True if any did. */
+  retryUnanswered: () => boolean
   /** The stream is gone: answers still to come change nothing. */
   close: () => void
 }
@@ -139,7 +155,55 @@ function showsDesktopTab(
   )
 }
 
+type HandedOverTabs = Map<string, Map<string, HandedOver>>
+
+function remember(handedOver: HandedOverTabs, key: string, tab: HandedOver): void {
+  const tabs = handedOver.get(key) ?? new Map<string, HandedOver>()
+  handedOver.set(key, tabs.set(tab.tabId, tab))
+}
+
 const MAX_CONCURRENT_HANDOVERS = 4
+const MAX_UNANSWERED_RETRIES = 3
+const UNANSWERED_RETRY_MS = 1_000
+
+const GONE_CHECK_MS = 100
+const GONE_CHECKS = 30
+
+/** A close can be answered as done and still leave the tab: only the server's layout tells. */
+async function isGoneFromLayout(
+  layout: () => PublishedWorkspaceLayout | undefined,
+  tabId: string,
+  isOver: () => boolean
+): Promise<boolean> {
+  for (let check = 0; check < GONE_CHECKS && !isOver(); check++) {
+    if (!layout()?.tabs.some((tab) => tab.id === tabId)) {
+      return true
+    }
+    await new Promise((resolve) => setTimeout(resolve, GONE_CHECK_MS))
+  }
+  return false
+}
+
+type CloseContext = {
+  environmentId: string
+  serverLayout: (key: string) => PublishedWorkspaceLayout | undefined
+  retriesUnanswered?: boolean
+}
+
+/** A caller that asks again also wants to know the tab is really gone. */
+async function closeAndConfirm(
+  { environmentId, serverLayout, retriesUnanswered }: CloseContext,
+  key: string,
+  tab: HandedOver,
+  isOver: () => boolean
+): Promise<ServerClose> {
+  const outcome = await closeServerTab(environmentId, key, tab, retriesUnanswered === true)
+  return outcome === 'closed' &&
+    retriesUnanswered &&
+    !(await isGoneFromLayout(() => serverLayout(key), tab.tabId, isOver))
+    ? 'unanswered'
+    : outcome
+}
 
 /** Hand over desktop-only editors before gating. Idempotent reopen succeeds; any refusal (including tab_exists) or failed call retains mirror drawing for this stream. Tabs closed meanwhile must close on server before gating or frames resurrect them. */
 export function createServerEditorHandover(options: {
@@ -149,13 +213,20 @@ export function createServerEditorHandover(options: {
   serverLayout: (key: string) => PublishedWorkspaceLayout | undefined
   /** A workspace's hand-overs all answered: it may gate now. */
   onAnswered: () => void
+  /** A call without an answer is asked again a few times per connection, not given up for good. */
+  retriesUnanswered?: boolean
 }): ServerEditorHandover {
   /** Per workspace: each handed-over tab, by its id. */
-  const handedOver = new Map<string, Map<string, HandedOver>>()
+  const handedOver: HandedOverTabs = new Map()
   const waiting = new Map<string, number>()
   const notGateable = new Set<string>()
   /** Workspaces held by a restored file whose route is not known yet. */
   const awaitingRoute = new Set<string>()
+  /** Of `notGateable`: kept back by a call that got no answer, not by a refusal. */
+  const unanswered = new Set<string>()
+  const retries = new Map<string, number>()
+  /** Workspaces already counted for the round of answers still coming in. */
+  const countedRound = new Set<string>()
   const slots = new PrioritySemaphore(MAX_CONCURRENT_HANDOVERS)
   const abort = new AbortController()
   let closed = false
@@ -167,19 +238,48 @@ export function createServerEditorHandover(options: {
       return
     }
     waiting.delete(key)
+    countedRound.delete(key)
     options.onAnswered()
+  }
+
+  /** Keeps the workspace waiting, then asks again: the lost call may have been applied, which the frames show by then. */
+  const answeredWithout = (key: string): void => {
+    if (!countedRound.has(key)) {
+      countedRound.add(key)
+      retries.set(key, (retries.get(key) ?? 0) + 1)
+    }
+    const round = retries.get(key) ?? 1
+    if (options.retriesUnanswered && round <= MAX_UNANSWERED_RETRIES) {
+      setTimeout(() => !closed && answered(key), UNANSWERED_RETRY_MS * 2 ** (round - 1))
+      return
+    }
+    if (options.retriesUnanswered && !notGateable.has(key)) {
+      unanswered.add(key)
+    }
+    notGateable.add(key)
+    answered(key)
+  }
+
+  /** The server said no: a new connection does not change that. */
+  const refusedBy = (key: string): void => {
+    unanswered.delete(key)
+    notGateable.add(key)
+    answered(key)
   }
 
   /** The server holds a tab the user closed meanwhile: its close goes there too. */
   const closeOnServer = (key: string, tab: HandedOver): void => {
-    void closeServerTab(options.environmentId, key, tab).then((ok) => {
+    void closeAndConfirm(options, key, tab, () => closed).then((outcome) => {
       if (closed) {
         return
       }
-      if (!ok) {
+      if (outcome !== 'closed') {
         // A gate now would draw the server's copy back; an undelivered close replays meanwhile.
         console.warn('[layout-owner] a closed tab could not be closed on the server')
-        notGateable.add(key)
+        // Remembered, so the next ask closes it again.
+        remember(handedOver, key, tab)
+        ;(outcome === 'refused' ? refusedBy : answeredWithout)(key)
+        return
       }
       answered(key)
     })
@@ -196,11 +296,19 @@ export function createServerEditorHandover(options: {
         return
       }
       if (reply?.ok) {
-        const tabs = handedOver.get(key) ?? new Map<string, HandedOver>()
-        handedOver.set(key, tabs.set(open.tabId, open))
+        remember(handedOver, key, open)
       } else {
         console.warn('[layout-owner] a tab stays on this desktop:', reply?.code ?? 'call_failed')
-        notGateable.add(key)
+        if (reply) {
+          refusedBy(key)
+          return
+        }
+        if (options.retriesUnanswered) {
+          // Closed here before the next ask, it must close there too.
+          remember(handedOver, key, { ...open, uncertain: true })
+        }
+        answeredWithout(key)
+        return
       }
       answered(key)
     }
@@ -278,20 +386,21 @@ export function createServerEditorHandover(options: {
         key,
         options.serverLayout(key),
         options.pairedDeviceId?.() ?? null
-      ).filter((open) => !tabs?.has(open.tabId))
+      ).filter(({ tabId }) => !tabs?.has(tabId) || tabs.get(tabId)?.uncertain)
+      // Handed over, then closed here before the gate: the server's frames would draw it back.
+      const closedSince = [...(tabs?.values() ?? [])].filter(
+        (tab) => !showsDesktopTab(state, key, tab)
+      )
+      const closingIds = new Set(closedSince.map(({ tabId }) => tabId))
       const opens: DesktopTabHandover[] = []
-      for (const open of handovers) {
+      // A tab that shows another file by now goes over once the server let go of the first.
+      for (const open of handovers.filter(({ tabId }) => !closingIds.has(tabId))) {
         if (open.commands.length === 0) {
-          const entry = handedOver.get(key) ?? new Map<string, HandedOver>()
-          handedOver.set(key, entry.set(open.tabId, open))
+          remember(handedOver, key, open)
         } else {
           opens.push(open)
         }
       }
-      // Handed over, then closed here before the gate: the server's frames would draw it back.
-      const closedSince = [...(handedOver.get(key)?.values() ?? [])].filter(
-        (tab) => !showsDesktopTab(state, key, tab)
-      )
       if (opens.length === 0 && closedSince.length === 0) {
         return true
       }
@@ -308,6 +417,15 @@ export function createServerEditorHandover(options: {
     keepsOnMirror: (key) => notGateable.has(key) || awaitingRoute.has(key),
     waitsOnFiles: () => awaitingRoute.size > 0,
     hasPending: () => waiting.size > 0 || notGateable.size > 0 || awaitingRoute.size > 0,
+    retryUnanswered: () => {
+      const freed = [...unanswered]
+      for (const key of freed) {
+        notGateable.delete(key)
+      }
+      unanswered.clear()
+      retries.clear()
+      return freed.length > 0
+    },
     close: () => {
       closed = true
       abort.abort()
