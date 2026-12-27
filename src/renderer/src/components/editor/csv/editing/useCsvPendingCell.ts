@@ -204,6 +204,8 @@ export function useCsvPendingCell({
     fail,
     clearError
   })
+  // The document the open cell was typed in: another pane or a reload can replace it meanwhile.
+  const cellDocument = useRef<CsvTextDocument | null>(null)
   useLayoutEffect(() => {
     latest.current = {
       commit,
@@ -216,6 +218,9 @@ export function useCsvPendingCell({
       onSessionChange,
       fail,
       clearError
+    }
+    if (document && editingRef.current?.source === document.source) {
+      cellDocument.current = document
     }
     // Once React commits the staged document, drop the pre-stage bridge so later external reloads are not masked.
     const draft = editingRef.current
@@ -232,6 +237,7 @@ export function useCsvPendingCell({
       notifyPendingEditorAutosaveChange()
     }
   })
+  const pendingText = useRef<PendingCellText | null>(null)
   useEffect(() => {
     if (!fileId) {
       return
@@ -277,6 +283,20 @@ export function useCsvPendingCell({
         hasChange: () =>
           appSwitchedRef.current &&
           pendingCsvCellEdit(latest.current.document, editingRef.current) !== null
+      },
+      () => {
+        const draft = editingRef.current
+        const current = latest.current.document
+        const isBehind = draft !== null && draft.source !== current?.source
+        const document = isBehind ? cellDocument.current : current
+        if (!draft || !document || !isPendingCellChanged(draft, document)) {
+          pendingText.current = null
+          return undefined
+        }
+        if (pendingText.current?.draft !== draft || pendingText.current.document !== document) {
+          pendingText.current = { draft, document, text: textWithPendingCell(draft, document) }
+        }
+        return { text: pendingText.current.text, isBehind }
       }
     )
     const saved = (event: Event): void => {
@@ -313,6 +333,19 @@ export function useCsvPendingCell({
   )
   return { setRootRef, onAppSwitch, clearAppSwitch }
 }
+
+type PendingCellText = { draft: CsvCellEditSession; document: CsvTextDocument; text: string }
+
+const isPendingCellChanged = (draft: CsvCellEditSession, document: CsvTextDocument): boolean =>
+  draft.source === document.source &&
+  draft.value !== (document.rows[draft.sourceRow]?.[draft.position.column] ?? '')
+
+const textWithPendingCell = (draft: CsvCellEditSession, document: CsvTextDocument): string =>
+  editCsvTextCells(
+    document,
+    [{ row: draft.sourceRow, column: draft.position.column, value: draft.value }],
+    true
+  )
 
 /** Preserve active cell text as a draft even when normal commit refuses preview limits. */
 function preservePendingCell(
