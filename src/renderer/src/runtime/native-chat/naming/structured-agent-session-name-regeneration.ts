@@ -28,7 +28,7 @@ export async function regenerateStructuredAgentSessionTitleFromLatest(
   sessionId: string
 ): Promise<RegenerateTitleOutcome> {
   try {
-    const result = await callRuntimeRpc<{ accepted: boolean; name?: string; error?: string }>(
+    const result = await callRuntimeRpc(
       target,
       'agentSession.regenerateName',
       { sessionId, fromLatest: true },
