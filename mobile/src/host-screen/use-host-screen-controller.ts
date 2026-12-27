@@ -1,3 +1,4 @@
+import { useHostSessionActions } from './workspace-actions/use-host-session-actions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalSearchParams, useNavigation, usePathname } from 'expo-router'
@@ -28,8 +29,6 @@ import { peekStoredHost, useHostScreenIdentity } from './identity/use-host-scree
 import { useHostScreenState } from './use-host-screen-state'
 import { useHostViewSettings } from './view-settings/use-host-view-settings'
 import { summarizeActiveWorkspaceFilters } from '#shared/workspace-view/workspace-row-filters'
-import { useHostSessionMenu } from './workspace-actions/use-host-session-menu'
-import { useHostSessionClose } from './workspace-actions/use-host-session-close'
 import { useHostWorktreeActions } from './workspace-actions/use-host-worktree-actions'
 import type { OnRowPatched } from './workspace-actions/use-host-worktree-row-writes'
 import { useHostWorktreeCatalog } from './catalog/use-host-worktree-catalog'
@@ -208,20 +207,13 @@ export function useHostScreenController({
     router,
     state
   })
-  const sessionClose = useHostSessionClose({
+  const { sessionClose, sessionMarks, sessionMenu, sessionToast } = useHostSessionActions({
     client,
     hostId,
     hidden,
     hostCapabilities,
-    fetchWorktrees: catalog.fetchWorktrees,
-    setActionError: state.setActionError
-  })
-  const sessionMenu = useHostSessionMenu({
-    client,
-    hostCapabilities,
-    hostId,
-    hidden,
-    fetchWorktrees: catalog.fetchWorktrees
+    hostName: state.hostName,
+    catalog
   })
   // An iPhone's edge swipe mustn't leave the page: its rows swipe, and the top-left button leaves.
   const holdsBack = useRouteShown() && !embedded && !hidden && hostOs() === 'ios'
@@ -333,7 +325,9 @@ export function useHostScreenController({
     sectionsResult,
     dismissRouteNotice,
     sessionClose,
+    sessionMarks,
     sessionMenu,
+    sessionToast,
     statusPending,
     settings,
     state,

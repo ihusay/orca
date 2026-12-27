@@ -69,11 +69,17 @@ export const CloseTab = lazyZodSchema(() =>
     force: z.literal(true).optional(),
     // Consents to the pin, never to losing unsaved text. Sent ungated: old hosts strip it and refuse.
     pinConfirmed: z.literal(true).optional(),
+    // The user has not agreed to close a pinned tab: refuse with terminal_tab_pinned if it is one now,
+    // for chats too. Gate on SESSION_TABS_PHONE_PIN_RUNTIME_CAPABILITY because old hosts strip it.
+    refusePinned: z.literal(true).optional(),
     // Closes the tab in the list a viewer watches (another person's); absent, the caller's own.
     person: SessionTabListPerson.optional(),
     // The terminal handle the client saw; a pane now running another terminal refuses. Gate on
     // SESSION_TABS_CONTINUE_TERMINAL_IN_CHAT_RUNTIME_CAPABILITY because old hosts strip it.
-    terminal: z.string().min(1).max(256).optional()
+    terminal: z.string().min(1).max(256).optional(),
+    // The client saw a pane with no terminal (it sleeps); one running a terminal by now refuses. Old
+    // hosts strip it and close as before.
+    noTerminal: z.literal(true).optional()
   })
 )
 

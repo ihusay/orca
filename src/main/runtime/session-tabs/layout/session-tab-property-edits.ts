@@ -35,12 +35,15 @@ export class SessionTabPropertyEdits {
     const snapshot = tabs.mobileSessionTabsByWorktree.get(worktreeId)
     const hostTabId =
       (snapshot && resolveMobileSessionHostTabId(snapshot, requested.tabId)) ?? requested.tabId
-    this.refuseBotHomePin(worktreeId, snapshot, hostTabId, requested.isPinned)
+    this.refuseBotHomePin(worktreeId, snapshot, hostTabId, requested)
 
     const { color, isPinned, viewMode, customTitle } = requested
     const edit = { color, isPinned, viewMode, customTitle }
     if (await tabs.mainLayoutRenames.setTabProps(worktreeId, hostTabId, edit)) {
       return { updated: true }
+    }
+    if (requested.onlyThroughMainLayout) {
+      throw unsupportedEdit('This tab cannot be pinned from here')
     }
     // Attached renderers own and republish props; headless writes would be overwritten.
     const windowHoldsLayout = windowOwns(worktreeId) && window.hasAuthoritativeWindow()
@@ -86,12 +89,19 @@ export class SessionTabPropertyEdits {
     worktreeId: string,
     snapshot: RuntimeMobileSessionTabsSnapshot | undefined,
     hostTabId: string,
-    isPinned: boolean | undefined
+    { isPinned, onlyThroughMainLayout }: SessionTabProps
   ): void {
     const homeSessionId = tabListHomeSessionId(this.deps.host.store, worktreeId)
-    const refusal = botHomePinRefusal(snapshot, homeSessionId, hostTabId, isPinned)
+    // A phone is told no chat of a bot's page can be pinned, so it may not unpin one either.
+    const phoneOnBotChat =
+      onlyThroughMainLayout === true &&
+      homeSessionId !== null &&
+      snapshot?.tabs.some((tab) => tab.id === hostTabId && tab.type === 'agent-session') === true
+    const refusal = phoneOnBotChat
+      ? "A bot's chats can't be pinned from a phone"
+      : botHomePinRefusal(snapshot, homeSessionId, hostTabId, isPinned)
     if (refusal) {
-      throw Object.assign(new Error(refusal), { code: 'capability_unsupported' })
+      throw unsupportedEdit(refusal)
     }
   }
 
@@ -122,10 +132,11 @@ function refusePropsOfWindow({ color, isPinned, viewMode }: SessionTabProps): vo
   if (color === undefined && isPinned === undefined && viewMode === undefined) {
     return
   }
-  throw Object.assign(
-    new Error(
-      'Tab color, pin, and view mode edits are unavailable while a desktop window owns the layout'
-    ),
-    { code: 'capability_unsupported' }
+  throw unsupportedEdit(
+    'Tab color, pin, and view mode edits are unavailable while a desktop window owns the layout'
   )
+}
+
+function unsupportedEdit(message: string): Error {
+  return Object.assign(new Error(message), { code: 'capability_unsupported' })
 }

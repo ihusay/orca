@@ -161,7 +161,7 @@ export const sessionTabsInventoryOmissionsByWorktree = new Map<
   string,
   SessionTabsInventoryOmissionObservation
 >()
-export const hostSessionTabIdByLocalKey = new Map<string, string>()
+export { hostSessionTabIdByLocalKey } from './identity/host-tab-id-map'
 // Why: desktop and host mint their own ids for a group a split creates; moves name the host's.
 export const hostSessionGroupIdByLocalKey = new Map<string, string>()
 export const hostSessionTabMappingKeysByEnvironmentAndWorktree = new Map<

@@ -1,23 +1,23 @@
 import { translate } from '../../i18n/mobile-i18n'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { beginChatTitleRegeneration, endChatTitleRegeneration } from './chat-title-regeneration'
 import { callAgentSession } from '../native-chat/agent-session/mobile-structured-agent-session-rpc'
 
 // Naming runs an agent, so the host answers only once it finishes; the desktop waits as long.
 const REPLY_TIMEOUT_MS = 180_000
-
-const regenerating = new Set<string>()
 
 /** "Regenerate title": the chat's host names it again from its latest turns, over any name it has.
  *  `say` hears that it started and why it failed; the new name arrives with the host's titles. */
 export async function regenerateChatTitle(
   client: RpcClient,
   sessionId: string,
-  say: (message: string) => void
+  say: (message: string) => void,
+  /** Reads the new title; the old one keeps its sweep until this ends. */
+  onAnswered?: () => Promise<void>
 ): Promise<void> {
-  if (regenerating.has(sessionId)) {
+  if (!beginChatTitleRegeneration(sessionId)) {
     return
   }
-  regenerating.add(sessionId)
   say(translate('session.regenerateTitle.running', 'Regenerating title…'))
   const fail = (reason: string | undefined) =>
     say(
@@ -39,6 +39,8 @@ export async function regenerateChatTitle(
   } catch (error) {
     fail(error instanceof Error ? error.message : undefined)
   } finally {
-    regenerating.delete(sessionId)
+    // The new title is on its way in a read of its own; the caller asks for that.
+    await onAnswered?.()
+    endChatTitleRegeneration(sessionId)
   }
 }

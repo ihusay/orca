@@ -170,6 +170,9 @@ export function readJournalSqlStatusState(
       status,
       ...(commandOnly ? { commandOnly: true as const } : {}),
       latestPrompt: requests.latestPrompt,
+      ...(requests.latestUserPrompt !== undefined
+        ? { latestUserPrompt: requests.latestUserPrompt }
+        : {}),
       ...(requests.botLatestRequest !== undefined
         ? { botLatestRequest: requests.botLatestRequest }
         : {}),

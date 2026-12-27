@@ -174,9 +174,9 @@ export function HostWorkspaceList({
   const simplePhase = useCombinedFoldPhase(lineagePhaseOf, inactive.phaseOf)
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
-  const { withoutClosingSessions } = controller.sessionClose
-  const { open: openSessionMenu } = controller.sessionMenu
-  const { openSessions, toggleSessions, closeSession, justTappedClose } =
+  const { open: openSessionMenu, openWithSwipes: openSessionMore } = controller.sessionMenu
+  const { setSessionRead } = controller.sessionMarks
+  const { openSessions, toggleSessions, closeSession, drawnRow, rowsMoved, justMoved } =
     useHostWorkspaceSessions(controller)
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
@@ -194,7 +194,7 @@ export function HostWorkspaceList({
   // Opening a workspace reads its flag, as arriving at it on the desktop does.
   const openRow = useCallback(
     (row: Worktree, paneKey?: string) => {
-      if (justTappedClose()) {
+      if (justMoved()) {
         return
       }
       openWorktreeSession(
@@ -205,10 +205,14 @@ export function HostWorkspaceList({
           : undefined
       )
     },
-    [isReadOnly, justTappedClose, openWorktreeSession]
+    [isReadOnly, justMoved, openWorktreeSession]
   )
   const readRowAhead = useSessionReadAhead(controller, lineage.sections)
   const statusLive = connState === 'connected'
+  const sessionsReachable = useCallback(
+    (view: WorkspaceListItem['view']) => statusLive && !isReadOnly && !view.hostContextHealthLabel,
+    [isReadOnly, statusLive]
+  )
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
@@ -255,23 +259,18 @@ export function HostWorkspaceList({
               <FoldRow phase={simplePhase(section, index)} reduced={reduced}>
                 <HostWorkspaceRow
                   item={item}
-                  withoutClosingSessions={withoutClosingSessions}
+                  drawnRow={drawnRow}
+                  onRowsMoved={rowsMoved}
+                  justMoved={justMoved}
                   reduced={reduced}
                   sessionsOpen={openSessions.has(workspaceSessionsOpenKey(item))}
                   onToggleSessions={toggleSessions}
                   onCloseSession={
-                    statusLive &&
-                    !isReadOnly &&
-                    item.botHome !== true &&
-                    !view.hostContextHealthLabel
-                      ? closeSession
-                      : undefined
+                    item.botHome !== true && sessionsReachable(view) ? closeSession : undefined
                   }
-                  onSessionLongPress={
-                    statusLive && !isReadOnly && !view.hostContextHealthLabel
-                      ? openSessionMenu
-                      : undefined
-                  }
+                  onSessionLongPress={sessionsReachable(view) ? openSessionMenu : undefined}
+                  onSessionMore={sessionsReachable(view) ? openSessionMore : undefined}
+                  onSetSessionRead={sessionsReachable(view) ? setSessionRead : undefined}
                   view={view}
                   status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
                   statusLive={statusLive && !view.hostContextHealthLabel}
@@ -356,8 +355,13 @@ export function HostWorkspaceList({
       toggleSessions,
       openSessions,
       closeSession,
-      withoutClosingSessions,
-      openSessionMenu
+      sessionsReachable,
+      drawnRow,
+      rowsMoved,
+      justMoved,
+      openSessionMenu,
+      openSessionMore,
+      setSessionRead
     ]
   )
 

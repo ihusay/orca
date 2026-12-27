@@ -3703,10 +3703,20 @@
       "noTab": "此工作階段沒有開啟的分頁。",
       "title": "要關閉此分頁嗎？",
       "waiting": "{{title}} 正在等你。關閉分頁可能會將其停止。",
-      "working": "{{title}} 仍在工作中。關閉分頁可能會將其停止。"
+      "working": "{{title}} 仍在工作中。關閉分頁可能會將其停止。",
+      "closePane": "關閉窗格",
+      "paneTitle": "關閉這個窗格？",
+      "pinned": "「{{title}}」已釘選。",
+      "pinnedWaiting": "「{{title}}」已釘選，並且正在等你處理。關閉可能會讓它停止。",
+      "pinnedWorking": "「{{title}}」已釘選，並且仍在執行。關閉可能會讓它停止。",
+      "unpinFirst": "請先取消釘選，再關閉此工作階段。"
     },
     "sessionMenu": {
-      "unavailable": "無法在此處重新命名此工作階段"
+      "unavailable": "無法在這裡變更此工作階段。"
+    },
+    "sessionPin": {
+      "pinFailed": "無法釘選此工作階段，請再試一次。",
+      "unpinFailed": "無法取消釘選此工作階段，請再試一次。"
     }
   },
   "navigation": {

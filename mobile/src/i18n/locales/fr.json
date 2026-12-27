@@ -3867,10 +3867,20 @@
       "noTab": "Cette session n’a aucun onglet ouvert.",
       "title": "Fermer cet onglet ?",
       "waiting": "{{title}} vous attend. Fermer l’onglet peut l’arrêter.",
-      "working": "{{title}} travaille encore. Fermer l’onglet peut l’arrêter."
+      "working": "{{title}} travaille encore. Fermer l’onglet peut l’arrêter.",
+      "closePane": "Fermer le volet",
+      "paneTitle": "Fermer ce volet ?",
+      "pinned": "{{title}} est épinglée.",
+      "pinnedWaiting": "{{title}} est épinglée et vous attend. La fermer peut l'arrêter.",
+      "pinnedWorking": "{{title}} est épinglée et travaille encore. La fermer peut l'arrêter.",
+      "unpinFirst": "Désépinglez d'abord cette session, puis fermez-la."
     },
     "sessionMenu": {
-      "unavailable": "Impossible de renommer cette session ici."
+      "unavailable": "Cette session ne peut pas être modifiée ici."
+    },
+    "sessionPin": {
+      "pinFailed": "Impossible d'épingler la session. Réessayez.",
+      "unpinFailed": "Impossible de désépingler la session. Réessayez."
     }
   },
   "navigation": {

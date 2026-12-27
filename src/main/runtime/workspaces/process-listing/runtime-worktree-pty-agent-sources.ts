@@ -113,6 +113,9 @@ export function collectRuntimeWorktreePtyAgentSources(args: {
       ...(entry.providerSession?.id ? { providerSessionId: entry.providerSession.id } : {}),
       ...(orcaSessionId ? { orcaSessionId } : {}),
       prompt: entry.prompt,
+      ...(published?.latestUserPrompt !== undefined
+        ? { latestUserPrompt: published.latestUserPrompt }
+        : {}),
       lastAssistantMessage: entry.lastAssistantMessage ?? null,
       toolName: entry.toolName ?? null,
       toolInput: entry.toolInput ?? null,
