@@ -144,17 +144,15 @@ export function MobileHomeWorkspaces(props: {
     },
     [openMobileSession, botRows, data.allClients, onRowPatched, queryClient, router]
   )
-  const press = useCallback(
-    (row: Worktree, hostId: string | undefined, swiped: boolean) => {
+  const openMenu = useCallback(
+    (row: Worktree, hostId?: string) => {
       if (hostId) {
         const computer = mixesComputers ? computerTitles.get(hostId) : undefined
-        pressRow({ row, hostId, swiped, computer })
+        pressRow({ row, hostId, computer, onOpen: () => open(row, hostId) })
       }
     },
-    [mixesComputers, computerTitles, pressRow]
+    [mixesComputers, computerTitles, open, pressRow]
   )
-  const openMenu = useCallback((row: Worktree, id?: string) => press(row, id, false), [press])
-  const askDelete = useCallback((row: Worktree, id?: string) => press(row, id, true), [press])
 
   const { visibleComputerIds } = listed
   const optionHosts = useMemo(
@@ -264,6 +262,7 @@ export function MobileHomeWorkspaces(props: {
         repoById={listed.repoById}
         view={value.view}
         collapsedGroups={listed.collapsedGroups}
+        openSessions={listed.openSessions}
         searching={search.trim().length > 0}
         byComputer={value.groupByComputer}
         computerOf={computerOfRow}
@@ -271,7 +270,6 @@ export function MobileHomeWorkspaces(props: {
         holdProps={orderHold.scrollProps}
         onOpen={open}
         onOpenMenu={openMenu}
-        onDelete={askDelete}
         onToggleCollapsed={settings.toggleCollapsed}
         onToggleLineage={settings.toggleWorktreeLineage}
         empty={data.hostCatalogLoaded ? <View style={styles.content}>{emptyState()}</View> : null}

@@ -189,6 +189,9 @@ export function attachRuntimeWorktreeAgentRows(args: {
       ...(source.workingMode ? { workingMode: source.workingMode } : {}),
       agentType: source.agentType,
       prompt: source.prompt,
+      ...(source.latestUserPrompt !== undefined
+        ? { latestUserPrompt: source.latestUserPrompt }
+        : {}),
       taskTitle,
       displayName,
       ...(conversationName ? { conversationName } : {}),

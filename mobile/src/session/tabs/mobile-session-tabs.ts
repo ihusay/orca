@@ -62,6 +62,7 @@ export type MobileSessionTab =
           | 'unread'
           | 'unreadAt'
           | 'isPinned'
+          | 'hostPinned'
         >
       > & {
         parentLayout?: Pick<TerminalLayoutSnapshot, 'activeLeafId'>
@@ -80,6 +81,7 @@ export type MobileSessionTab =
       | 'unread'
       | 'unreadAt'
       | 'isPinned'
+      | 'hostPinned'
     > & {
       chatStatus?: RuntimeMobileSessionAgentTabStatus & MirroredEvidenceReceipt
     })

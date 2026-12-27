@@ -29,6 +29,8 @@ import { buildSectionRepoMap } from '../../worktree/workspace-list/section-repo-
 import { buildMobileWorkspacePlan } from '../../worktree/workspace-list/workspace-list-sections'
 import type { Section, Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import { rowFiltersForView } from '../../worktree/workspace-list/workspace-view-settings'
+import { usePlannedView } from '../../host-screen/workspace-list/use-planned-view'
+import { isSessionsOpenKey } from '../../worktree/row-presentation/simple-session-row-state'
 import type { HomeWorkspaceView } from './home-workspace-view'
 
 const NO_PINS = new Set<string>()
@@ -82,7 +84,12 @@ export function useHomeWorkspaceSections(args: {
 }) {
   const t = useMobileTranslation()
   const { hosts, worktreeInfo, answering, value, search } = args
-  const { view, groupByComputer } = value
+  const { groupByComputer } = value
+  const view = usePlannedView(value.view)
+  const openSessions = useMemo(
+    () => new Set(value.view.collapsedGroups.filter(isSessionsOpenKey)),
+    [value.view.collapsedGroups]
+  )
   const shown = useMemo(
     () => shownComputers(hosts, value.visibleComputerIds),
     [hosts, value.visibleComputerIds]
@@ -316,6 +323,7 @@ export function useHomeWorkspaceSections(args: {
     computerOf,
     lineageScopeOf,
     collapsedGroups,
+    openSessions,
     uniqueRepos,
     repoById,
     projectOrderBy: projectCatalog.projectOrderBy,

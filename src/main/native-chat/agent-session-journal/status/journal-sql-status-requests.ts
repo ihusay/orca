@@ -24,7 +24,9 @@ import { codexBrowserCompletionTitle } from '#shared/agent-session/journal/codex
 import { antigravityUserDisplayText } from '#shared/agent-session/view/messages/antigravity-orca-context-prefix'
 import {
   structuredAgentSessionBotRequest,
-  type StructuredAgentSessionBotRequest
+  structuredAgentSessionLatestUserPrompt,
+  type StructuredAgentSessionBotRequest,
+  type StructuredAgentSessionLatestSenders
 } from '#shared/agent-session/requests/structured-agent-session-bot-request'
 import { readConnectorMessageAsker } from '#shared/connector-message-asker'
 import { withTeamsNames } from '#shared/connectors/teams-tags'
@@ -36,7 +38,7 @@ import {
 } from './journal-status-items'
 import { resolveQuietSqlAssistant, type JournalQuietFallback } from './journal-sql-quiet-answer'
 
-type JournalRequestStatus = {
+type JournalRequestStatus = StructuredAgentSessionLatestSenders & {
   hasRequest: boolean
   latestPrompt: string
   latestRequest: StructuredAgentSessionLatestRequest | null
@@ -233,15 +235,21 @@ export function readJournalSqlRequestStatus(
     (assistantScope?.kind === 'turn'
       ? assistantScope.turnItemId !== latestTurnOrdinal.itemId
       : !assistantRow || assistantRow.position.ordinal < latestTurnOrdinal.ordinal)
-  // Bot requests skip agent mail; use the person-prompt partial index instead of walking mail.
-  function* newestBotUsers(newest: typeof firstPrompt) {
+  // The prompt row, then the user rows before it, newest first. The person-prompt partial index skips
+  // what each reader would refuse: a worker's chat can hold hundreds of mails.
+  function* newestPersonUsers(newest: typeof firstPrompt, skipped?: { noAutomation: true }) {
     if (!newest) {
       return
     }
     if (newest.item.body.kind === 'message' && newest.item.body.from === undefined) {
       yield newest.item
     }
-    for (const row of selects({ kind: 'users', fromPerson: true, before: newest.position })) {
+    for (const row of selects({
+      kind: 'users',
+      fromPerson: true,
+      ...skipped,
+      before: newest.position
+    })) {
       yield row.item
     }
   }
@@ -259,13 +267,18 @@ export function readJournalSqlRequestStatus(
     ),
     AGENT_STATUS_MAX_FIELD_LENGTH
   )
+  const latestPrompt = normalizeStatusPromptField(
+    prompt ? latestStructuredAgentSessionPrompt([prompt]) : ''
+  )
   return {
     hasRequest: true,
-    latestPrompt: normalizeStatusPromptField(
-      prompt ? latestStructuredAgentSessionPrompt([prompt]) : ''
+    latestPrompt,
+    ...structuredAgentSessionLatestUserPrompt(
+      newestPersonUsers(firstPrompt, { noAutomation: true }),
+      latestPrompt
     ),
     ...(botSession
-      ? { botLatestRequest: structuredAgentSessionBotRequest(newestBotUsers(firstPrompt)) }
+      ? { botLatestRequest: structuredAgentSessionBotRequest(newestPersonUsers(firstPrompt)) }
       : {}),
     latestRequest,
     ...(lastAssistantMessage ? { lastAssistantMessage } : {}),

@@ -28,19 +28,26 @@ beforeEach(() => {
 })
 afterEach(() => db.close())
 
-/** SQLite's plan for the one query containing `part` that `read` really prepares. */
-async function planOf(
+/** SQLite's plan for each query containing `part` that `read` really prepares. */
+async function plansOf(
   part: string,
   read: () => unknown,
   ...params: (string | number)[]
-): Promise<string> {
+): Promise<string[]> {
   const prepare = vi.spyOn(db, 'prepare')
   await read()
   const queries = prepare.mock.calls.map(([sql]) => sql).filter((sql) => sql.includes(part))
   prepare.mockRestore()
-  expect(queries).toHaveLength(1)
-  const plan = db.prepare(`EXPLAIN QUERY PLAN ${queries[0]}`).all(...PREVIEW_PREFIX, ...params)
-  return plan.map((row) => String(row.detail)).join('\n')
+  return queries.map((query) => {
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${query}`).all(...PREVIEW_PREFIX, ...params)
+    return plan.map((row) => String(row.detail)).join('\n')
+  })
+}
+
+async function planOf(...args: Parameters<typeof plansOf>): Promise<string> {
+  const plans = await plansOf(...args)
+  expect(plans).toHaveLength(1)
+  return plans[0]
 }
 
 it('finds background tasks by item key instead of opening every message', async () => {
@@ -460,10 +467,15 @@ it('reads bot latest request from journal_items_person_prompt without agent mail
     const status = readJournalSqlRequestStatus(new JournalSqlStatusContext(scope), 1, true)
     return { status, rows: scope.work.rows }
   }
-  const plan = await planOf("json_extract(payload_json,'$.body.from')", botStatusRead, 41, 0, 41, 1)
-  expect(plan).toContain(
-    'journal_items_person_prompt (session_id=? AND epoch=? AND (sequence,sequence_index,ordinal)<(?,?,?))'
-  )
+  const part = "json_extract(payload_json,'$.body.from')"
+  // The latest user prompt, then the bot's latest request.
+  const plans = await plansOf(part, botStatusRead, 41, 0, 41, 1)
+  expect(plans).toHaveLength(2)
+  for (const plan of plans) {
+    expect(plan).toContain(
+      'journal_items_person_prompt (session_id=? AND epoch=? AND (sequence,sequence_index,ordinal)<(?,?,?))'
+    )
+  }
   const withPerson = botStatusRead()
   expect(withPerson.status.botLatestRequest).toEqual({ from: 'person', text: 'deploy status' })
   expect(withPerson.rows).toBeLessThanOrEqual(12)

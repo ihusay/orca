@@ -2037,7 +2037,6 @@
     },
     "agentSpinner": {
       "monitoring": "백그라운드 작업 모니터링 중",
-      "unconfirmed": "확인하지 못함",
       "sleeping": "절전 중"
     },
     "agentStateDot": {
@@ -3838,6 +3837,25 @@
       "keptUnconfirmed": "Git에서 확인할 수 없어 Orca가 워크스페이스를 유지했습니다.",
       "keptListed": "Git에 이 경로의 체크아웃이 등록되어 있어 Orca가 워크스페이스를 유지했습니다.",
       "archiveScriptChanged": "아카이브 스크립트가 실행되지 않았습니다. 승인한 후 orca.yaml이 변경되었습니다. 워크스페이스는 유지되었습니다. 새 스크립트를 검토하려면 다시 삭제하세요."
+    },
+    "closeSession": {
+      "noTab": "이 세션에는 열린 탭이 없습니다.",
+      "title": "이 탭을 닫을까요?",
+      "waiting": "{{title}}이(가) 내 응답을 기다리고 있습니다. 탭을 닫으면 중지될 수 있습니다.",
+      "working": "{{title}}이(가) 아직 작업 중입니다. 탭을 닫으면 중지될 수 있습니다.",
+      "closePane": "창 닫기",
+      "paneTitle": "이 창을 닫을까요?",
+      "pinned": "{{title}} 세션이 고정되어 있습니다.",
+      "pinnedWaiting": "{{title}} 세션이 고정되어 있고 응답을 기다리고 있습니다. 닫으면 중지될 수 있습니다.",
+      "pinnedWorking": "{{title}} 세션이 고정되어 있고 아직 작업 중입니다. 닫으면 중지될 수 있습니다.",
+      "unpinFirst": "먼저 이 세션의 고정을 해제한 다음 닫으세요."
+    },
+    "sessionMenu": {
+      "unavailable": "여기에서는 이 세션을 변경할 수 없습니다."
+    },
+    "sessionPin": {
+      "pinFailed": "세션을 고정하지 못했습니다. 다시 시도하세요.",
+      "unpinFailed": "세션 고정을 해제하지 못했습니다. 다시 시도하세요."
     }
   },
   "navigation": {
@@ -11031,7 +11049,9 @@
       "children_other": "하위 워크스페이스 {{count}}개",
       "more": "{{count}}개 더",
       "pullRequest": "PR {{state}}",
-      "showFewer": "간단히 보기"
+      "showFewer": "간단히 보기",
+      "sessions_one": "세션 {{count}}개",
+      "sessions_other": "세션 {{count}}개"
     }
   },
   "crashReport": {

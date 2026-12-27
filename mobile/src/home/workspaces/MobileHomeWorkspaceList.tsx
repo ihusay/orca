@@ -34,6 +34,8 @@ export function MobileHomeWorkspaceList(props: {
   repoById: ReadonlyMap<string, SectionRepo>
   view: MobileViewState
   collapsedGroups: ReadonlySet<string>
+  /** Workspaces showing their sessions. */
+  openSessions: ReadonlySet<string>
   searching: boolean
   /** Group by › Computer: headers name computers, not repos. */
   byComputer: boolean
@@ -43,7 +45,6 @@ export function MobileHomeWorkspaceList(props: {
   holdProps: OrderHoldProps
   onOpen: (row: Worktree, computerId?: string, paneKey?: string) => void
   onOpenMenu: (row: Worktree, computerId?: string) => void
-  onDelete: (row: Worktree, computerId?: string) => void
   onToggleCollapsed: (key: string) => void
   onToggleLineage: (item: WorkspaceListItem) => void
   empty: ReactElement | null
@@ -54,7 +55,7 @@ export function MobileHomeWorkspaceList(props: {
   lineageScopeOf: (row: Worktree) => MobileLineageScope | undefined
   /** The computer a Simple row names; null when the list spans only one. */
   computerTitle: (row: Worktree) => string | null
-  /** Its computer isn't answering: the row is as last read, and only opens. */
+  /** Its computer isn't answering: the row is as last read, claims no state, and only expands and opens. */
   isAway: (row: Worktree) => boolean
 }) {
   const styles = useThemedStyles(hostScreenStylesSheet)
@@ -110,11 +111,18 @@ export function MobileHomeWorkspaceList(props: {
       onToggleLineage
     ]
   )
+  const repoColorOf = useCallback(
+    (row: Worktree) =>
+      repoLookById.get(homeRepoKey(computerOf(row) ?? '', row.repoId))?.color ??
+      DEFAULT_REPO_BADGE_COLOR,
+    [repoLookById, computerOf]
+  )
   const simpleList = useSimpleWorkspaceList({
     sections: props.sections,
     allRows: props.allRows,
     lineageScopeOf: props.lineageScopeOf,
     collapsedGroups,
+    openSessions: props.openSessions,
     searching,
     computerOf,
     computerTitle: props.computerTitle,
@@ -122,9 +130,9 @@ export function MobileHomeWorkspaceList(props: {
     groupByRepo,
     onOpen,
     onOpenMenu: props.onOpenMenu,
-    onDelete: props.onDelete,
     onToggleCollapsed,
     onToggleLineage,
+    repoColorOf,
     renderBotItem
   })
   return (

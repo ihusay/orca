@@ -140,6 +140,7 @@ type AgentListRowProps = {
   feedLead?: FeedRowLead
   /** On Threads, what the heading above already names. */
   headed?: Readonly<{ project: boolean; computer: boolean }>
+  repoColor?: string
 }
 
 // Each refresh rebuilds every row; compare by value so only changed rows redraw. No clock: only the ages tick.
@@ -170,8 +171,7 @@ function AgentListRowContent(props: AgentListRowProps) {
     group === 'failed' ? agentStateLabel(row.dotState, t) : needsYou && !preview ? needsYouWord : ''
   const slot = props.simple && props.feedLead === undefined ? agentRowSlot(row) : undefined
   const slotWord = slot ? agentRowSlotWord(slot, t, colors) : null
-  // A Threads row with nothing to say, one already read, draws no mark.
-  const glyph = agentRowGlyph(row, props.simple, slot)
+  const glyph = slot === 'limited' ? 'unconfirmed' : agentRowGlyph(row, undefined, slot)
   const mark = threadMark(row, slot)
   const spokenState =
     row.dotState === 'monitoring' || slot === 'working'
@@ -236,10 +236,9 @@ function AgentListRowContent(props: AgentListRowProps) {
   const computer = props.nameDesktop ? desktop : null
   // A Simple row with nothing under its name centres it; the state dot follows.
   const lines = props.simple
-    ? simpleSessionLines(row, props.footer, computer, props.feedLead)
+    ? simpleSessionLines(row, props.footer, computer, props.feedLead, origin)
     : null
-  const lone =
-    !!lines && props.workersOpen === undefined && !origin && !lines.detail && !lines.place
+  const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
   return (
     <RowSwipe row={row} handlers={props.handlers} threads={slot !== undefined}>
       {(guardPress, dragged) => {
@@ -261,11 +260,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                 <ThreadPlaceGlyph mark={mark} />
               ) : (
                 <AgentSpinner
-                  status={
-                    (row.stale && props.staleStateEmpty) || (slot && glyph === 'inactive')
-                      ? null
-                      : glyph
-                  }
+                  status={row.stale && props.staleStateEmpty ? null : glyph}
                   visibilityKey={props.visibilityKey}
                   largeQuestion
                 />
@@ -281,6 +276,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                 feedLead={props.feedLead}
                 slot={slot}
                 origin={origin}
+                repoColor={props.repoColor}
               />
             ) : (
               <View
@@ -368,22 +364,35 @@ function AgentListRowContent(props: AgentListRowProps) {
               slot === 'working' || slot === 'until' ? 0 : slot ? agentRowShownAt(row) : row.timeAt
             }
             snoozedUntil={mark === 'snoozed' ? row.thread?.until : undefined}
-            spokenLabel={(age, until) =>
-              [
-                row.forked ? mobileForkAccessibleName(spokenTitle, t) : spokenTitle,
+            spokenLabel={(age, until) => {
+              const simple = props.feedLead ? null : lines
+              const spokenPlace = simple?.worktreePill
+                ? (origins ?? [executionHost?.label, props.nameDesktop ? desktop : null])
+                    .filter(Boolean)
+                    .join(' · ')
+                : place
+              const spokenDetail = simple?.detail ?? null
+              const spokenPreview = preview && preview !== spokenDetail ? preview : null
+              const name = simple ? simple.title : spokenTitle
+              return [
+                simple?.worktreePill ?? null,
+                name && row.forked && (!simple || simple.chatTitle)
+                  ? mobileForkAccessibleName(name, t)
+                  : name,
                 unread ? t('agents.list.unread', 'Unread') : null,
                 slot && row.depth === 0 && row.entry.pullRequest
                   ? spokenPullRequest(row.entry.pullRequest, t)
                   : null,
                 (mark ? spokenThreadMark(mark, until, t) : spokenState) || null,
-                preview || null,
-                place,
+                spokenDetail,
+                spokenPreview,
+                spokenPlace || null,
                 age,
                 workersAction ? workersLabel : null
               ]
                 .filter(Boolean)
                 .join(', ')
-            }
+            }}
             accessibilityState={
               props.workersOpen === undefined ? undefined : { expanded: props.workersOpen }
             }

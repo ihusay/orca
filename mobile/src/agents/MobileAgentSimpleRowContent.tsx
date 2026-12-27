@@ -5,6 +5,7 @@ import { isRestartContinuationMessage } from '#shared/agent-session/lifecycle/st
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { BOT_HOME_NAME } from '#shared/bots/chats/bot-home-of'
+import { formatMobileAgentTypeLabel } from './mobile-tui-agents'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { hostBotsKey } from '../bots/core/host-bots-read'
@@ -19,10 +20,14 @@ import { RowPullRequest } from '../worktree/row-presentation/RowPullRequest'
 import type { AgentListSection } from './agent-list-model'
 import { agentRowShownAt, rowNeedsYou, type AgentListRow } from './agent-list-rows'
 import { useSnoozeTime } from './threads/use-snooze-time'
-import { agentRowGlyph } from './agent-row-glyph'
 import { agentRowSlotWord, type AgentRowSlot } from './agent-row-slot'
 import { useAgentAge } from './presentation/AgentRelativeTime'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
+import {
+  flattenSingleLine,
+  resolveSimpleChatLines
+} from '../worktree/row-presentation/simple-row-chat-lines'
+import { WorktreePill } from '../worktree/row-presentation/WorktreePill'
 
 /** A Simple session row's text: the name with the agent's mark, then where and when, then its workers. */
 export function MobileAgentSimpleRowContent(props: {
@@ -36,8 +41,9 @@ export function MobileAgentSimpleRowContent(props: {
   feedLead?: FeedRowLead
   /** A Threads row's right-hand slot; without one the row shows its age and no pull request, as Feed's do. */
   slot?: AgentRowSlot
-  /** A Threads row goes by its own title, over this: its project and host. */
+  /** A Threads row with no prompt to show names its project and host under the title. */
   origin?: string
+  repoColor?: string
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -61,8 +67,9 @@ export function MobileAgentSimpleRowContent(props: {
     props.slot === 'working' || row.timeAt <= 0 ? null : (
       <SimpleRowSlot row={row} slot={props.slot} />
     )
-  const lines = rowLines(props)
+  const lines = simpleSessionLines(row, props.footer, props.computer, props.feedLead, props.origin)
   const where = lines.detail || lines.place
+  const isRunning = row.dotState === 'working' || row.dotState === 'monitoring'
   const mark = row.entry.bot ? (
     <MobileBotAvatar
       avatar={mobileBotAvatarSource(
@@ -72,7 +79,7 @@ export function MobileAgentSimpleRowContent(props: {
       size={16}
     />
   ) : agent.agentType ? (
-    <View style={styles.toned}>
+    <View style={isRunning ? undefined : styles.toned}>
       <MobileAgentIcon
         agentId={agent.agentType}
         hostId={mobileAgentHostKey(row.hostId, row.entry.executionHost?.id)}
@@ -88,29 +95,42 @@ export function MobileAgentSimpleRowContent(props: {
         ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
         : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needYouCount })
   const pullRequest = props.slot && row.depth === 0 ? row.entry.pullRequest : undefined
-  const tone = titleTone(row, props.slot)
-  const name = (
+  const weight = titleTone(row, props.slot)
+  const name = lines.title ? (
     <Text
       style={[
         styles.title,
         pullRequest ? styles.titleBeforePr : styles.titleAlone,
-        tone && styles[tone]
+        weight && styles[weight]
       ]}
       numberOfLines={1}
     >
       {row.forked && lines.chatTitle ? <MobileForkMarkedName name={lines.title} /> : lines.title}
     </Text>
+  ) : pullRequest ? null : (
+    <View style={styles.titleAlone} />
   )
-  const title = pullRequest ? (
-    <View style={styles.named}>
-      {name}
-      <View style={row.place === 'done' && styles.donePr}>
-        <RowPullRequest {...pullRequest} />
+  const title =
+    lines.worktreePill || pullRequest ? (
+      <View style={styles.named}>
+        {lines.worktreePill ? (
+          <WorktreePill
+            label={lines.worktreePill}
+            repoColor={props.repoColor}
+            seed={row.entry.repo || lines.worktreePill}
+            capped={Boolean(lines.title)}
+          />
+        ) : null}
+        {name}
+        {pullRequest ? (
+          <View style={row.place === 'done' && styles.donePr}>
+            <RowPullRequest {...pullRequest} />
+          </View>
+        ) : null}
       </View>
-    </View>
-  ) : (
-    name
-  )
+    ) : (
+      name
+    )
   const { first, second } = rowEnds(props.slot, slot, mark, styles.end)
   // Keep the text parent mounted on Android when a reconnect clears stale opacity (RN #60018).
   // Nothing to say under the name: it sits in the middle, the mark and age stacked beside it.
@@ -137,7 +157,13 @@ export function MobileAgentSimpleRowContent(props: {
       {where || second ? (
         <View style={[styles.whereLine, props.slot && styles.whereLineMarked]}>
           {lines.detail ? (
-            <Text style={[styles.where, styles.whereCapped]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.where,
+                lines.fullDetailWidth && !lines.place ? styles.whereFill : styles.whereCapped
+              ]}
+              numberOfLines={1}
+            >
               {lines.detail}
             </Text>
           ) : null}
@@ -181,20 +207,7 @@ export function MobileAgentSimpleRowContent(props: {
   )
 }
 
-function rowLines(props: Parameters<typeof MobileAgentSimpleRowContent>[0]): SimpleSessionLines {
-  const { row, origin } = props
-  return origin === undefined
-    ? simpleSessionLines(row, props.footer, props.computer, props.feedLead)
-    : {
-        title: markdownPreviewLine(row.title) || row.title,
-        chatTitle: true,
-        detail: origin || null,
-        place: null
-      }
-}
-
-/** News and what waits on the user stand out; what still runs or failed is plain; on Threads one already read,
- *  or put aside, steps back. */
+/** What waits on the user or came back stands out; what was put aside steps back. */
 function titleTone(
   row: AgentListRow,
   slot: AgentRowSlot | undefined
@@ -202,10 +215,7 @@ function titleTone(
   if (row.place !== 'open') {
     return 'titleAside'
   }
-  if (row.unread === true || rowNeedsYou(row) || slot === 'woke') {
-    return 'titleUnread'
-  }
-  return slot && agentRowGlyph(row, true, slot) === 'inactive' ? 'titleAside' : null
+  return rowNeedsYou(row) || slot === 'woke' ? 'titleUnread' : null
 }
 
 /** What ends each line. On Threads the first says what is up, so its time or word stands there, over the
@@ -266,17 +276,10 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
-  titleUnread: { fontWeight: '500' },
+  titleUnread: { fontWeight: '600' },
   titleAside: { color: colors.textSecondary },
-  // The number follows the name, which gives way to it.
-  named: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingRight: spacing.md
-  },
+  // What follows the name keeps its size; the name gives way to it.
+  named: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   titleAlone: { flex: 1 },
   titleBeforePr: { flexShrink: 1 },
   lone: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -292,6 +295,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     gap: spacing.sm
   },
   where: { ...type.rowSubtitle, flexShrink: 1, minWidth: 0, color: colors.textMuted },
+  whereFill: { flex: 1, minWidth: 0 },
   // A chat or request stops well short of the age, so long ones don't run the width of the row.
   whereCapped: { maxWidth: '80%' },
   age: {
@@ -320,26 +324,42 @@ const stylesSheet = themedStyleSheet((colors) => ({
 export type FeedRowLead = 'workspace' | 'chat'
 
 type SimpleSessionLines = {
+  /** Worktree badge placed before the session title on first line. */
+  worktreePill: string | null
   title: string
   /** The title is the chat's own (a bot's, a worker's, or a row grouped under its workspace). */
   chatTitle: boolean
   /** The chat or request under the title, capped so where and when stay visible. */
   detail: string | null
+  /** Let the second line use full width up to the age when no trailing place shares it. */
+  fullDetailWidth: boolean
   /** Where it runs: its relay host, and its computer when the list names computers. */
   place: string | null
 }
 
-/** A Simple session row leads with the workspace, the name its owner gave the work, and puts the chat
- *  (its name, else the first message) under it; Feed (`feedLead`) puts its project there instead. A
- *  bot's Home leads with the bot's name, its other chats with their title, over the last request; a
- *  worker, and a row whose section already names its workspace, keep the chat's title. With neither
- *  detail nor place the row is one line, its name centred. */
+/** A Simple session row's lines; on Threads a row with no prompt names its `origin`, project and host, instead. */
 export function simpleSessionLines(
+  row: AgentListRow,
+  footer: AgentListSection['footer'],
+  computer: string | null,
+  feedLead?: FeedRowLead,
+  origin?: string
+): SimpleSessionLines {
+  const lines = sessionLines(row, footer, computer, feedLead)
+  return origin && !lines.detail ? { ...lines, place: origin } : lines
+}
+
+/** A Simple session row leads with a colored worktree pill + session title and puts the latest user
+ *  prompt under it; Feed (`feedLead`) keeps its project summary layout. A bot's Home leads with the
+ *  bot's name, its other chats with their title, over the last request; a worker, and a row whose
+ *  section already names its workspace, keep the chat's title. With neither detail nor place the row is one line, its name centred. */
+function sessionLines(
   row: AgentListRow,
   footer: AgentListSection['footer'],
   computer: string | null,
   feedLead?: FeedRowLead
 ): SimpleSessionLines {
+  const agentHost = mobileAgentHostKey(row.hostId, row.entry.executionHost?.id)
   const at = [row.entry.executionHost?.label, computer].filter(Boolean).join(' · ') || null
   // Beside a chat's name or message the computer only crowds it; the list's filter picks one.
   const placeBy = (detail: string | null) => (feedLead || !detail ? at : null)
@@ -354,9 +374,11 @@ export function simpleSessionLines(
       bot.chatSessionId !== null &&
       agent.paneKey === chatPaneKey(bot.chatSessionId)
     return {
+      worktreePill: null,
       title: namesBot ? bot.name : row.title,
       chatTitle: !namesBot,
       detail: detail && markdownPreviewLine(detail),
+      fullDetailWidth: false,
       place: placeBy(detail)
     }
   }
@@ -365,17 +387,71 @@ export function simpleSessionLines(
     const chat = row.title === workspace ? null : row.title
     if (feedLead === 'chat' && chat) {
       const detail = [workspace, row.entry.repo].filter(Boolean).join(' · ')
-      return { title: chat, chatTitle: true, detail, place: at }
+      return {
+        worktreePill: null,
+        title: chat,
+        chatTitle: true,
+        detail,
+        fullDetailWidth: false,
+        place: at
+      }
     }
-    const detail = (feedLead ? row.entry.repo : chat) || null
+    if (feedLead) {
+      const detail = row.entry.repo || null
+      return {
+        worktreePill: null,
+        title: workspace,
+        chatTitle: false,
+        detail: detail && markdownPreviewLine(detail),
+        fullDetailWidth: false,
+        place: placeBy(detail)
+      }
+    }
+    const { sessionTitle, latestPrompt } = resolveSimpleChatLines({
+      rawTitle: row.title,
+      agent: row.entry.agent,
+      agentHost
+    })
     return {
-      title: workspace,
-      chatTitle: feedLead === 'chat',
-      detail: detail && markdownPreviewLine(detail),
+      worktreePill: workspace,
+      title: sessionTitle ?? '',
+      chatTitle: Boolean(sessionTitle),
+      detail: latestPrompt,
+      fullDetailWidth: true,
+      place: placeBy(latestPrompt)
+    }
+  }
+  if (!feedLead && row.depth === 0 && footer === 'agent') {
+    const { sessionTitle, latestPrompt } = resolveSimpleChatLines({
+      rawTitle: row.title,
+      agent: row.entry.agent,
+      agentHost
+    })
+    const safeFallbackTitle = isRestartContinuationMessage(row.title.trim())
+      ? formatMobileAgentTypeLabel(row.entry.agent.agentType, agentHost)
+      : flattenSingleLine(row.title) ||
+        formatMobileAgentTypeLabel(row.entry.agent.agentType, agentHost)
+    const detail = sessionTitle ? latestPrompt : null
+    return {
+      worktreePill: null,
+      title: sessionTitle ?? safeFallbackTitle,
+      chatTitle: true,
+      detail,
+      fullDetailWidth: Boolean(detail),
       place: placeBy(detail)
     }
   }
-  return { title: row.title, chatTitle: true, detail: null, place: at }
+  const fallbackTitle = isRestartContinuationMessage(row.title.trim())
+    ? formatMobileAgentTypeLabel(row.entry.agent.agentType, agentHost)
+    : row.title
+  return {
+    worktreePill: null,
+    title: fallbackTitle,
+    chatTitle: true,
+    detail: null,
+    fullDetailWidth: false,
+    place: at
+  }
 }
 
 // A person's request names them when the host knows who ("Ana · …"); an automation's run names the

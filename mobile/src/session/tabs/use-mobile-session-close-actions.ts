@@ -3,7 +3,6 @@ import {
   SESSION_TABS_CONTINUE_TERMINAL_IN_CHAT_RUNTIME_CAPABILITY,
   SESSION_TAB_CLOSE_MATCHING_TERMINAL_RUNTIME_CAPABILITY
 } from '#shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
-import { SESSION_TAB_CLOSE_PINNED_ERROR } from '../../../../src/shared/workspace-layout/client-views/session-tab-close'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 import type { MobileSessionCloseActionsScope } from './mobile-session-close-actions-scope'
@@ -13,7 +12,7 @@ import {
   withoutPendingHandle,
   withoutPendingTabId
 } from './pending-session-selection'
-import { sessionTabClose } from './mobile-session-tab-write-operations'
+import { isPinnedCloseRefusal, sessionTabClose } from './mobile-session-tab-write-operations'
 import { createClosingTerminalTab } from './closing-terminal-tab-handles'
 import { sessionTerminalClose } from '../../terminal/session/mobile-session-terminal-operations'
 import type { MobileSessionTab } from './mobile-session-tabs'
@@ -39,12 +38,7 @@ import { normalizeAgentSessionConversationName } from '../../../../src/shared/ag
 import { failToast } from '../../components/feedback/fail-toast'
 
 function closeFailureMessage(error?: RpcFailure['error']): string {
-  const refusal = error?.code === 'runtime_error' ? error.message : error?.code
-  if (
-    refusal === SESSION_TAB_CLOSE_PINNED_ERROR ||
-    refusal === 'terminal_tab_pinned' ||
-    refusal === 'tab_pinned'
-  ) {
+  if (error && isPinnedCloseRefusal(error)) {
     return translate(
       'session.useCloseActions.closeFailedPinned',
       'Unpin this tab on your computer before closing it here.'

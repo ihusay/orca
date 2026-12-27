@@ -88,6 +88,33 @@ const HOME_SCENARIO = {
     await openTab(words('home.tabs.bots'), 'Scout')
     await openTab(words('home.tabs.sessions'), 'Annotate capabilities')
     await openTab(words('homeSessions.segments.workspaces'), 'forks')
+    const session = visible(page.getByRole('button', { name: /^Claude Chat, / }))
+    await text('forks').click()
+    await session.waitFor()
+    await settle()
+    await text('forks').click({ delay: 800 })
+    await text(words('tasks.itemActions.openWorkspace')).waitFor()
+    await settle()
+    // The app opens both over its own Home, so Back returns there.
+    const opens = async (tap) => {
+      const asked = once(calls, 'native.app.act')
+      await tap()
+      const [{ action, params }] = await asked
+      if (action !== 'open-computer-screen' || params?.standalone !== '1') {
+        throw new Error(`Home asked the app for ${action} ${JSON.stringify(params)}`)
+      }
+      return params
+    }
+    const openWorkspace = text(words('tasks.itemActions.openWorkspace'))
+    const workspace = await opens(() => openWorkspace.click())
+    await openWorkspace.waitFor({ state: 'detached' })
+    await settle()
+    const chat = await opens(() => session.click())
+    if (workspace.paneKey || !chat.paneKey || chat.worktreeId !== workspace.worktreeId) {
+      throw new Error(`Home opened ${JSON.stringify({ workspace, chat })}`)
+    }
+    await text('forks').click()
+    await session.waitFor({ state: 'detached' })
     await openTab(words('home.tabs.feed'), pair)
     await openFromMore(words('home.tabs.usage'), 'personal@example.com')
     await openFromMore(words('home.tabs.automations'), words('home.automationsTab.needsNewerOrca'))

@@ -51,6 +51,7 @@ export function savedStructuredAgentSessionStatus(
     providerSwitchedAtFence: record.providerSwitchedAtFence ?? 0,
     status: turn || markerAt !== undefined ? 'idle' : null,
     latestPrompt: turn?.prompt ?? '',
+    ...(turn?.userPrompt !== undefined ? { latestUserPrompt: turn.userPrompt } : {}),
     runtimePermission: null,
     ...(reply ? { lastAssistantMessage: reply } : {}),
     ...(outcome ? { turnOutcome: outcome } : {}),
@@ -76,6 +77,8 @@ export function savedStructuredAgentSessionStatus(
 }
 
 function savedTurnEdge(turn: AgentSessionLastTurn | undefined): string | null {
+  // Its prompts too: one steered in changes them within the turn. No userPrompt is not a null one.
+  const userPrompt = turn?.userPrompt === undefined ? false : turn.userPrompt
   return turn
     ? JSON.stringify([
         turn.state,
@@ -83,12 +86,14 @@ function savedTurnEdge(turn: AgentSessionLastTurn | undefined): string | null {
         turn.at,
         turn.interruptedTurnKey,
         turn.attentionTurnAt,
-        turn.personSentAt
+        turn.personSentAt,
+        turn.prompt ?? '',
+        userPrompt
       ])
     : null
 }
 
-/** Only turn edges and a person's messages write; streamed prose and synthetic startup rows never reach this observer.
+/** Only turn edges and a person's messages or prompts write; streamed prose and synthetic startup rows never reach this observer.
  *  The saved record is the dedupe baseline, so nothing outlives a write in flight. */
 export class StructuredAgentSessionSavedStatus {
   private readonly queued = new Map<string, { edge: string | null }>()
@@ -126,6 +131,13 @@ export class StructuredAgentSessionSavedStatus {
               ? { interruptedTurnKey: summary.interruptedTurnKey }
               : {}),
             prompt: sliceAtCodeUnitLimit(summary.latestPrompt, AGENT_SESSION_TURN_PREVIEW_CHARS),
+            ...(summary.latestUserPrompt !== undefined
+              ? {
+                  userPrompt:
+                    summary.latestUserPrompt &&
+                    sliceAtCodeUnitLimit(summary.latestUserPrompt, AGENT_SESSION_TURN_PREVIEW_CHARS)
+                }
+              : {}),
             ...(summary.lastAssistantMessage
               ? {
                   reply: sliceAtCodeUnitLimit(

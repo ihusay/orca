@@ -2099,7 +2099,6 @@
     },
     "agentSpinner": {
       "monitoring": "Supervisando tareas en segundo plano",
-      "unconfirmed": "No se pudo confirmar",
       "sleeping": "En suspensión"
     },
     "agentStateDot": {
@@ -3927,6 +3926,25 @@
       "keptUnconfirmed": "No se pudo verificar con Git, así que Orca conservó el espacio de trabajo.",
       "keptListed": "Git registra un checkout en esta ruta, así que Orca conservó el espacio de trabajo.",
       "archiveScriptChanged": "El script de archivado no se ejecutó: orca.yaml cambió después de que lo aprobaras. El espacio de trabajo se conservó. Elimínalo de nuevo para revisar el nuevo script."
+    },
+    "closeSession": {
+      "noTab": "Esta sesión no tiene ninguna pestaña abierta.",
+      "title": "¿Cerrar esta pestaña?",
+      "waiting": "{{title}} te está esperando. Al cerrar la pestaña, puede detenerse.",
+      "working": "{{title}} sigue trabajando. Al cerrar la pestaña, puede detenerse.",
+      "closePane": "Cerrar panel",
+      "paneTitle": "¿Cerrar este panel?",
+      "pinned": "{{title}} está fijada.",
+      "pinnedWaiting": "{{title}} está fijada y te está esperando. Si la cierras, puede detenerse.",
+      "pinnedWorking": "{{title}} está fijada y sigue trabajando. Si la cierras, puede detenerse.",
+      "unpinFirst": "Primero desfija esta sesión y luego ciérrala."
+    },
+    "sessionMenu": {
+      "unavailable": "Esta sesión no se puede cambiar desde aquí."
+    },
+    "sessionPin": {
+      "pinFailed": "No se pudo fijar la sesión. Inténtalo de nuevo.",
+      "unpinFailed": "No se pudo desfijar la sesión. Inténtalo de nuevo."
     }
   },
   "navigation": {
@@ -11257,7 +11275,10 @@
       "children_other": "{{count}} espacios de trabajo hijos",
       "more": "{{count}} más",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Mostrar menos"
+      "showFewer": "Mostrar menos",
+      "sessions_one": "{{count}} sesión",
+      "sessions_other": "{{count}} sesiones",
+      "sessions_many": "{{count}} sesiones"
     }
   },
   "crashReport": {

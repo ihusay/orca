@@ -37,6 +37,10 @@ vi.mock('../../components/hook-trust/OrcaHookTrustDrawer', () => ({
 }))
 vi.mock('../../components/sheets/ActionSheetModal', () => ({ ActionSheetContent: 'RowMenu' }))
 // The rest of the screen part has no share in these sheets.
+vi.mock('../workspace-list/host-session-menu', () => ({ HostSessionMenu: () => null }))
+vi.mock('../workspace-list/host-session-close-confirm', () => ({
+  HostSessionCloseConfirm: () => null
+}))
 vi.mock('../../platform/external-links/external-link', () => ({ openExternalLink: () => {} }))
 vi.mock('../../navigation/workspace-execution-host', () => ({}))
 vi.mock('../../worktree/execution-hosts/workspace-server', () => ({

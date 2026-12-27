@@ -6,6 +6,7 @@ import {
 import { APP_PAGE_SCENARIOS } from './mobile-web-app-page-scenarios.mjs'
 import { GROUP_ROOM_SCENARIOS } from './mobile-web-group-room-scenarios.mjs'
 import { outageReasonScenario } from './mobile-web-session-outage-scenario.mjs'
+import { openFromRowMenu, WORKSPACE_FOLD_SCENARIO } from './mobile-web-workspace-fold-scenario.mjs'
 
 const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/manta-1'
 const FORKED_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/forks'
@@ -147,6 +148,7 @@ export const MOBILE_WEB_DEFAULT_SESSION_ROUTE = {
 export const MOBILE_WEB_SESSION_SCENARIOS = [
   ...APP_PAGE_SCENARIOS,
   ...GROUP_ROOM_SCENARIOS,
+  WORKSPACE_FOLD_SCENARIO,
   {
     id: 'home-session-terminal',
     routes: ['/h/[hostId]', '/h/[hostId]/session/[worktreeId]'],
@@ -154,7 +156,7 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     async run(ctx) {
       const { page, post, calls, subscriptions, connection } = ctx
       const readyKey = page.getByRole('button', { name: 'Escape', disabled: false })
-      await page.getByText('manta-1', { exact: true }).click()
+      await openFromRowMenu(page, 'manta-1')
       await readyKey.waitFor()
 
       const tabs = subscriptions.get('session.tabs.subscribe')
@@ -312,7 +314,7 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
         await chat(left).waitFor({ state: 'detached' })
         await ctx.settle()
       }
-      await visible(page.getByText('forks', { exact: true })).click()
+      await openFromRowMenu(page, 'forks')
       await chat('chat-fork').waitFor()
 
       await visible(page.getByRole('link', { name: 'Annotate capabilities' })).click()

@@ -1397,6 +1397,25 @@
       "keptUnconfirmed": "Couldn't check with Git, so Orca kept the workspace.",
       "keptListed": "Git lists a checkout at this path, so Orca kept the workspace.",
       "archiveScriptChanged": "Archive script didn't run: orca.yaml changed after you approved it. The workspace was kept. Delete it again to review the new script."
+    },
+    "closeSession": {
+      "noTab": "This session has no open tab.",
+      "title": "Close this tab?",
+      "waiting": "{{title}} is waiting for you. Closing the tab may stop it.",
+      "working": "{{title}} is still working. Closing the tab may stop it.",
+      "closePane": "Close pane",
+      "paneTitle": "Close this pane?",
+      "pinned": "{{title}} is pinned.",
+      "pinnedWaiting": "{{title}} is pinned and waiting for you. Closing it may stop it.",
+      "pinnedWorking": "{{title}} is pinned and still working. Closing it may stop it.",
+      "unpinFirst": "Unpin this session first, then close it."
+    },
+    "sessionMenu": {
+      "unavailable": "This session can't be changed from here."
+    },
+    "sessionPin": {
+      "pinFailed": "Couldn't pin the session. Try again.",
+      "unpinFailed": "Couldn't unpin the session. Try again."
     }
   },
   "webShell": {
@@ -1617,7 +1636,6 @@
     },
     "agentSpinner": {
       "monitoring": "Monitoring background tasks",
-      "unconfirmed": "Couldn’t confirm",
       "sleeping": "Sleeping"
     },
     "agentStateDot": {
@@ -10970,7 +10988,9 @@
       "children_other": "{{count}} child workspaces",
       "more": "{{count}} more",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Show fewer"
+      "showFewer": "Show fewer",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions"
     }
   },
   "crashReport": {

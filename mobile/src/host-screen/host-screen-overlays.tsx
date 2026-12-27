@@ -24,6 +24,8 @@ import { useWorkspaceRowMenuActions } from './workspace-actions/use-workspace-ro
 import { useWorkspaceHandToBot } from './workspace-actions/use-workspace-hand-to-bot'
 import { useSheetTurn } from '../components/bottom-drawer/use-sheet-turn'
 import { useBottomDrawerFollowUp } from '../components/bottom-drawer/use-bottom-drawer-follow-up'
+import { HostSessionMenu } from './workspace-list/host-session-menu'
+import { HostSessionCloseConfirm } from './workspace-list/host-session-close-confirm'
 import type { HostScreenController } from './use-host-screen-controller'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
@@ -45,15 +47,15 @@ export function HostScreenOverlays({
   bottomBarHeight,
   computer,
   failureComputer,
-  confirmOnly = false
+  onOpenWorkspace
 }: {
   controller: HostScreenController
   bottomBarHeight: number
   /** Named by a list that mixes computers. */
   computer?: string
   failureComputer?: string
-  /** The confirm opened by itself, so Cancel has no menu to go back to. */
-  confirmOnly?: boolean
+  /** How a list drawn elsewhere opens a workspace; else as this page's own list does. */
+  onOpenWorkspace?: (row: Worktree) => void
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -117,6 +119,14 @@ export function HostScreenOverlays({
     controller,
     row: actionTarget,
     server: actionServer,
+    onOpen:
+      onOpenWorkspace ??
+      ((row) =>
+        actions.openWorktreeSession(
+          row,
+          undefined,
+          row.unread ? () => actions.setWorktreeUnread(row, false, 'arrival') : undefined
+        )),
     onRename: setRenameTarget,
     onMoveToStatus: setStatusTarget,
     onHandToBot: handToBot.open,
@@ -152,7 +162,7 @@ export function HostScreenOverlays({
               }
               routeHost={actionServer.routeHost ?? undefined}
               computer={computer}
-              onCancel={confirmOnly ? closeActionSheet : () => state.setConfirmDelete(null)}
+              onCancel={() => state.setConfirmDelete(null)}
               onDelete={(force) => {
                 if (state.confirmDelete) {
                   void actions.handleDeleteWorktree(state.confirmDelete, force)
@@ -243,6 +253,9 @@ export function HostScreenOverlays({
           onDismiss={actions.dismissDeleteFailure}
           onDeleteAnyway={actions.deleteDespiteArchiveHookFailure}
         />
+
+        <HostSessionCloseConfirm controller={controller} />
+        <HostSessionMenu controller={controller} />
       </BottomDrawerModalHost>
 
       <HostUpdateToast

@@ -6,6 +6,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FolderOpen,
   Moon,
   Pin,
   PinOff,
@@ -37,6 +38,7 @@ export function useWorkspaceRowMenuActions(args: {
   controller: HostScreenController
   row: Worktree | null
   server: ReturnType<typeof useWorkspaceServer>
+  onOpen: (row: Worktree) => void
   onRename: (row: Worktree) => void
   onMoveToStatus: (row: Worktree) => void
   /** Absent while this computer's Bots are off or unread. */
@@ -44,7 +46,16 @@ export function useWorkspaceRowMenuActions(args: {
   /** Both hand-offs are offered: the one Hand off row asks which. */
   onChooseHandOff: (choices: ActionSheetAction[]) => void
 }): ActionSheetAction[] {
-  const { controller, row, server, onRename, onMoveToStatus, onHandToBot, onChooseHandOff } = args
+  const {
+    controller,
+    row,
+    server,
+    onOpen,
+    onRename,
+    onMoveToStatus,
+    onHandToBot,
+    onChooseHandOff
+  } = args
   const { actions, client, connState, hostCapabilities, hostId, state } = controller
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -133,6 +144,18 @@ export function useWorkspaceRowMenuActions(args: {
     status = statusDefinition ? translateWorkspaceStatusLabel(statusDefinition, t) : ''
   }
   const menu: ActionSheetAction[] = [
+    // A tap on the row only shows its sessions.
+    {
+      id: 'openWorkspace',
+      group: 'open',
+      label: t('tasks.itemActions.openWorkspace', 'Open workspace'),
+      icon: FolderOpen,
+      navigates: true,
+      onPress: () => {
+        onOpen(row)
+        close()
+      }
+    },
     ...navigation
       .filter((action) => action.id !== 'handoffAgentSession')
       .map((action) => ({ ...action, group: 'open', navigates: true })),

@@ -29,12 +29,16 @@ function HostNoticeToast({
   controller: HostScreenController
   bottomBarHeight: number
 }) {
-  const { noticeParam, routeNotice, dismissRouteNotice, state } = controller
+  const { noticeParam, routeNotice, sessionMenu, sessionToast, dismissRouteNotice, state } =
+    controller
   // The update notice takes this spot while it shows.
   const hidden = controller.hidden || controller.actions.hostUpdateFailure !== null
   const { actionError, serverNotice, setActionError, setServerNotice } = state
   const sheetOpen =
-    state.showWorkspaceOptions || state.actionTarget !== null || state.showNewWorktree
+    state.showWorkspaceOptions ||
+    state.actionTarget !== null ||
+    sessionMenu.target !== null ||
+    state.showNewWorktree
   const notice = hidden || sheetOpen ? null : actionError || serverNotice || routeNotice || null
   // Keyed to the notice alone, so other updates to the page don't restart its three seconds.
   useEffect(() => {
@@ -61,7 +65,12 @@ function HostNoticeToast({
     noticeParam,
     dismissRouteNotice
   ])
-  return <TransientToast message={notice} bottomInset={bottomBarHeight} />
+  return (
+    <TransientToast
+      message={notice ?? (hidden ? null : sessionToast)}
+      bottomInset={bottomBarHeight}
+    />
+  )
 }
 
 // Skip workspace-list reconciliation while an embedded sidebar stays mounted off-screen.
@@ -127,8 +136,14 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
   )
 }
 
-/** One press on a row of a list drawn elsewhere: held for its menu, or swiped for its Delete confirm. */
-export type RowPress = { row: Worktree; hostId: string; computer?: string; swiped: boolean }
+/** One press on a row of a list drawn elsewhere: held for its menu. */
+export type RowPress = {
+  row: Worktree
+  hostId: string
+  computer?: string
+  /** Opens the row as its own list does, so Back returns there. */
+  onOpen?: () => void
+}
 
 /** This screen's controller and row sheets without its list, for Home. */
 export function HostRowSheets(props: {
@@ -157,7 +172,7 @@ export function HostRowSheets(props: {
   if (props.asked && !paused && opened !== press) {
     setOpened(press)
     state.setActionTarget(press.row)
-    state.setConfirmDelete(press.swiped ? press.row : null)
+    state.setConfirmDelete(null)
   }
   const open =
     [
@@ -175,7 +190,7 @@ export function HostRowSheets(props: {
         bottomBarHeight={props.bottomInset}
         computer={press.computer}
         failureComputer={props.failureComputer}
-        confirmOnly={press.swiped}
+        onOpenWorkspace={press.onOpen}
       />
       <HostNoticeToast controller={controller} bottomBarHeight={props.bottomInset} />
     </>

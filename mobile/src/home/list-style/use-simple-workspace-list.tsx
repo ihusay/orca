@@ -2,8 +2,10 @@ import { useCallback, type ReactElement } from 'react'
 import { RowBoundary } from '../../components/feedback/RowBoundary'
 import { FoldFooter, FoldRow } from '../../components/list/section-fold'
 import { useHostListFolds } from '../../host-screen/workspace-list/host-list-fold'
+import { HostWorkspaceRow } from '../../host-screen/workspace-list/host-workspace-row'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import type { MobileLineageScope } from '../../worktree/agent-lineage/mobile-workspace-lineage'
+import { rowWithoutLiveState } from '../../worktree/row-presentation/row-without-live-state'
 import { getWorktreeRowIdentity } from '../../worktree/row-presentation/worktree-host-row-identity'
 import {
   getWorktreeDotStatus,
@@ -15,8 +17,8 @@ import type {
   Worktree
 } from '../../worktree/workspace-list/workspace-list-types'
 import { SimpleSectionBlock } from './SimpleSectionHeading'
-import { SimpleWorkspaceRow } from './SimpleWorkspaceRow'
 import { isLastLineageChild } from './simple-workspace-fold'
+import { homeSessionsOpenKey, useHomeWorkspaceActs } from './use-home-workspace-acts'
 import { useLineageFolds } from './use-lineage-folds'
 import {
   useChildrenNeedingYou,
@@ -33,28 +35,32 @@ function unscoped(id: string, computer: string | undefined): string {
   return computer && id.endsWith(suffix) ? id.slice(0, -suffix.length) : id
 }
 
-/** Home's Workspaces in Simple rows: project headings, one-line rows, and older rows folded. */
+const asListed = (row: Worktree): Worktree => row
+
+/** Home's Workspaces in the computer page's rows: project headings, a row per workspace that opens to its
+ *  sessions, and older rows folded. */
 export function useSimpleWorkspaceList(props: {
   sections: readonly Section[]
   allRows: readonly Worktree[]
   lineageScopeOf: (row: Worktree) => MobileLineageScope | undefined
   collapsedGroups: ReadonlySet<string>
+  openSessions: ReadonlySet<string>
   searching: boolean
   computerOf: (row: Worktree) => string | undefined
   computerTitle: (row: Worktree) => string | null
-  /** Its computer isn't answering: dimmed, with no state, menu or swipe. */
+  /** Its computer isn't answering: dimmed, with no state or menu. */
   isAway: (row: Worktree) => boolean
   /** Project headings already name each row's project, except a child from another one. */
   groupByRepo: boolean
-  onOpen: (row: Worktree, computerId?: string) => void
+  onOpen: (row: Worktree, computerId?: string, paneKey?: string) => void
   onOpenMenu: (row: Worktree, computerId?: string) => void
-  onDelete: (row: Worktree, computerId?: string) => void
   onToggleCollapsed: (key: string) => void
   onToggleLineage: (item: WorkspaceListItem) => void
+  repoColorOf?: (row: Worktree) => string | undefined
   /** Bot rows keep their own drawing. */
   renderBotItem: (info: { item: WorkspaceListItem }) => ReactElement
 }) {
-  const { searching, collapsedGroups, computerOf } = props
+  const { searching, collapsedGroups, openSessions, computerOf } = props
   const reduced = useReduceMotion()
   const keyOf = useCallback(
     (item: WorkspaceListItem) =>
@@ -119,7 +125,8 @@ export function useSimpleWorkspaceList(props: {
     [renderFooter, sectionPhaseOf, reduced]
   )
 
-  const { computerTitle, isAway, onOpen, onOpenMenu, onDelete, renderBotItem, groupByRepo } = props
+  const { computerTitle, isAway, renderBotItem, groupByRepo, repoColorOf } = props
+  const { actsByComputer, rowsMoved, justMoved } = useHomeWorkspaceActs(props)
   const { toggle: toggleLineage } = lineage
   const rowPhaseOf = useCombinedFoldPhase(lineage.phaseOf, inactive.phaseOf)
   const phaseFor = useCombinedFoldPhase(sectionPhaseOf, rowPhaseOf)
@@ -134,21 +141,35 @@ export function useSimpleWorkspaceList(props: {
         )
       }
       const away = isAway(row)
+      const computer = computerOf(row)
+      const acts = actsByComputer.get(computer ?? '')
+      if (!acts) {
+        return null
+      }
+      const named = computerTitle(row) ? view : { ...view, hostContextLabel: undefined }
       return (
         <FoldRow phase={phaseFor(info.section, info.index)} reduced={reduced}>
           <RowBoundary of={[info.item]}>
-            <SimpleWorkspaceRow
+            <HostWorkspaceRow
               item={row}
-              view={away ? { ...view, dimmed: true } : view}
+              computerId={computer}
+              drawnRow={away ? rowWithoutLiveState : asListed}
+              view={away ? { ...named, dimmed: true } : named}
               status={!away && hasWorktreeAgentState(row) ? getWorktreeDotStatus(row) : null}
-              computer={computerTitle(row)}
+              statusLive={!away}
+              ground="groupedPage"
+              showsTime
+              reduced={reduced}
+              sessionsOpen={openSessions.has(homeSessionsOpenKey(row, computer))}
               hideProject={groupByRepo && !view.showProjectName}
+              repoColor={repoColorOf?.(row)}
               childrenNeedingYou={away ? 0 : (childrenNeedingYou.get(attentionKeyOf(row)) ?? 0)}
               lastChild={isLastLineageChild(info.section.data, info.index)}
-              computerId={computerOf(row)}
-              onPress={onOpen}
-              onLongPress={away ? undefined : onOpenMenu}
-              onDelete={away ? undefined : onDelete}
+              onPress={acts.open}
+              onLongPress={away ? undefined : acts.openMenu}
+              onToggleSessions={acts.toggleSessions}
+              onRowsMoved={rowsMoved}
+              justMoved={justMoved}
               onToggleLineage={searching ? undefined : toggleLineage}
             />
           </RowBoundary>
@@ -160,12 +181,14 @@ export function useSimpleWorkspaceList(props: {
       computerTitle,
       isAway,
       groupByRepo,
+      repoColorOf,
       childrenNeedingYou,
       attentionKeyOf,
       computerOf,
-      onOpen,
-      onOpenMenu,
-      onDelete,
+      openSessions,
+      actsByComputer,
+      rowsMoved,
+      justMoved,
       searching,
       toggleLineage,
       phaseFor,
