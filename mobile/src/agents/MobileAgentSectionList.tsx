@@ -35,6 +35,7 @@ import {
   type AgentListGroupBy,
   type AgentListSectionKind
 } from './agent-list-model'
+import type { AgentListRow } from './agent-list-rows'
 import {
   AGENT_LIST_PAGE,
   GROUPS_PER_PAGE,
@@ -82,6 +83,7 @@ export function MobileAgentSectionList(props: {
   hosts: readonly HostProfile[]
   /** Workspace and project headers name their computer. */
   nameDesktop: boolean
+  repoColorOf?: (row: AgentListRow) => string | undefined
   handlers: AgentListRowHandlers
   actions: AgentSectionListActions
   /** Done's "Clear": every clearable row in Done and Idle, not only the shown ones. */
@@ -98,7 +100,7 @@ export function MobileAgentSectionList(props: {
   const colorScheme = useMobileColorScheme()
   const styles = useThemedStyles(stylesSheet)
   const viewability = useAgentListViewability(Platform.OS !== 'web')
-  const { actions, handlers, window: listWindow } = props
+  const { actions, handlers, repoColorOf, window: listWindow } = props
   const hostById = useMemo(() => new Map(props.hosts.map((host) => [host.id, host])), [props.hosts])
   const reduced = useReduceMotion()
   const folds = useSectionFolds<AgentListWindowItem, AgentListWindowSection>({
@@ -142,6 +144,7 @@ export function MobileAgentSectionList(props: {
               onToggleWorkers={actions.onToggle}
               handlers={handlers}
               visibilityKey={item.key}
+              repoColor={repoColorOf?.(item.row)}
               simple
               headed={{
                 project: section.section.kind === 'project',
@@ -152,7 +155,7 @@ export function MobileAgentSectionList(props: {
         </FoldRow>
       )
     },
-    [actions, handlers, hostById, props.nameDesktop, styles, phaseOf, reduced]
+    [actions, handlers, hostById, props.nameDesktop, repoColorOf, styles, phaseOf, reduced]
   )
 
   const groupsShown = Math.min(GROUPS_PER_PAGE, listWindow.groupsRemaining)

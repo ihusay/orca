@@ -1932,7 +1932,6 @@
     },
     "agentSpinner": {
       "monitoring": "监控后台任务",
-      "unconfirmed": "无法确认",
       "sleeping": "休眠中"
     },
     "agentStateDot": {
@@ -3702,6 +3701,15 @@
       "trustArchiveScriptFailed": "信任归档脚本失败。",
       "keptUnconfirmed": "无法通过 Git 确认，因此 Orca 保留了此工作区",
       "keptListed": "Git 在此路径下列出了一个检出目录，因此 Orca 保留了此工作区"
+    },
+    "closeSession": {
+      "noTab": "此会话没有打开的标签页",
+      "title": "要关闭此标签页吗？",
+      "waiting": "{{title}} 正在等你处理，关闭标签页可能会将其停止",
+      "working": "{{title}} 仍在工作，关闭标签页可能会将其停止"
+    },
+    "sessionMenu": {
+      "unavailable": "无法在此处重命名此会话"
     }
   },
   "navigation": {
@@ -4817,6 +4825,11 @@
       "rename": "重命名",
       "useDesktopWidth": "使用桌面宽度",
       "fitToPhone": "适配手机宽度"
+    },
+    "regenerateTitle": {
+      "label": "重新生成标题",
+      "running": "正在重新生成标题…",
+      "failed": "无法重新生成标题。{{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "正在聆听",
@@ -10747,7 +10760,9 @@
       "children_other": "{{count}} 个子工作区",
       "more": "还有 {{count}} 个",
       "pullRequest": "PR {{state}}",
-      "showFewer": "收起"
+      "showFewer": "收起",
+      "sessions_one": "{{count}} 个会话",
+      "sessions_other": "{{count}} 个会话"
     }
   },
   "crashReport": {

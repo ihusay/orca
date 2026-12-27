@@ -2001,7 +2001,6 @@
     },
     "agentSpinner": {
       "monitoring": "백그라운드 작업 모니터링 중",
-      "unconfirmed": "확인하지 못함",
       "sleeping": "절전 중"
     },
     "agentStateDot": {
@@ -3774,6 +3773,15 @@
       "trustArchiveScriptFailed": "아카이브 스크립트를 신뢰하도록 설정하지 못했습니다.",
       "keptUnconfirmed": "Git에서 확인할 수 없어 Orca가 워크스페이스를 유지했습니다.",
       "keptListed": "Git에 이 경로의 체크아웃이 등록되어 있어 Orca가 워크스페이스를 유지했습니다."
+    },
+    "closeSession": {
+      "noTab": "이 세션에는 열린 탭이 없습니다.",
+      "title": "이 탭을 닫을까요?",
+      "waiting": "{{title}}이(가) 내 응답을 기다리고 있습니다. 탭을 닫으면 중지될 수 있습니다.",
+      "working": "{{title}}이(가) 아직 작업 중입니다. 탭을 닫으면 중지될 수 있습니다."
+    },
+    "sessionMenu": {
+      "unavailable": "여기서는 이 세션의 이름을 바꿀 수 없습니다."
     }
   },
   "navigation": {
@@ -4889,6 +4897,11 @@
       "rename": "이름 바꾸기",
       "useDesktopWidth": "데스크톱 너비 사용",
       "fitToPhone": "휴대폰에 맞추기"
+    },
+    "regenerateTitle": {
+      "label": "제목 다시 생성",
+      "running": "제목을 다시 생성하는 중…",
+      "failed": "제목을 다시 생성하지 못했습니다. {{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "듣는 중",
@@ -10810,7 +10823,9 @@
       "children_other": "하위 워크스페이스 {{count}}개",
       "more": "{{count}}개 더",
       "pullRequest": "PR {{state}}",
-      "showFewer": "간단히 보기"
+      "showFewer": "간단히 보기",
+      "sessions_one": "세션 {{count}}개",
+      "sessions_other": "세션 {{count}}개"
     }
   },
   "crashReport": {

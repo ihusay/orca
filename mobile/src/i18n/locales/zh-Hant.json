@@ -1931,7 +1931,6 @@
     },
     "agentSpinner": {
       "monitoring": "監控背景任務",
-      "unconfirmed": "無法確認",
       "sleeping": "休眠中"
     },
     "agentStateDot": {
@@ -3699,6 +3698,15 @@
       "trustArchiveScriptFailed": "無法將封存指令碼設為信任。",
       "keptUnconfirmed": "無法透過 Git 確認，因此 Orca 保留了此工作區。",
       "keptListed": "Git 顯示此路徑仍有簽出目錄，因此 Orca 保留了此工作區。"
+    },
+    "closeSession": {
+      "noTab": "此工作階段沒有開啟的分頁。",
+      "title": "要關閉此分頁嗎？",
+      "waiting": "{{title}} 正在等你。關閉分頁可能會將其停止。",
+      "working": "{{title}} 仍在工作中。關閉分頁可能會將其停止。"
+    },
+    "sessionMenu": {
+      "unavailable": "無法在此處重新命名此工作階段"
     }
   },
   "navigation": {
@@ -4814,6 +4822,11 @@
       "rename": "重新命名",
       "useDesktopWidth": "使用桌面寬度",
       "fitToPhone": "符合手機寬度"
+    },
+    "regenerateTitle": {
+      "label": "重新產生標題",
+      "running": "正在重新產生標題…",
+      "failed": "無法重新產生標題。{{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "正在聆聽",
@@ -10744,7 +10757,9 @@
       "children_other": "{{count}} 個子工作區",
       "more": "還有 {{count}} 個",
       "pullRequest": "PR {{state}}",
-      "showFewer": "收合"
+      "showFewer": "收合",
+      "sessions_one": "{{count}} 個工作階段",
+      "sessions_other": "{{count}} 個工作階段"
     }
   },
   "crashReport": {

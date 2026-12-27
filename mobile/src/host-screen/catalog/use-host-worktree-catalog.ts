@@ -243,19 +243,24 @@ export function useHostWorktreeCatalog(args: {
   }, [client, relayHostsSnapshot, relays, relaysRuledOut, servers.data, servers.dataUpdatedAt])
 
   const fetchWorktrees = useCallback(
-    async (options: { allowDuringModal?: boolean } = {}) => {
+    async (options: { allowDuringModal?: boolean; servers?: boolean } = {}) => {
       if (!hostId) {
         return
       }
-      const query = queryClient
-        .getQueryCache()
-        .find({ queryKey: hostWorktreeCatalogKey(hostId), exact: true })
-      if (!query) {
+      const cache = queryClient.getQueryCache()
+      // `servers` reads the rows of servers this computer reaches, which its own list lacks.
+      const queries = options.servers
+        ? cache.findAll({
+            queryKey: hostScopeKey(hostId),
+            predicate: ({ queryKey }) => queryKey[2] === hostServerWorkspacesQuery.family
+          })
+        : cache.findAll({ queryKey: hostWorktreeCatalogKey(hostId), exact: true })
+      if (queries.length === 0) {
         return
       }
       applyDuringModalRef.current ||= options.allowDuringModal === true
       // After any read in flight: it may predate the change this read is for.
-      refetchHostQueryAfterInFlight(queryClient, query)
+      queries.forEach((query) => refetchHostQueryAfterInFlight(queryClient, query))
     },
     [hostId, queryClient]
   )

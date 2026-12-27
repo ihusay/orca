@@ -1,4 +1,4 @@
-// An item's status glyph: Planned a dashed ring, In progress a still yellow ring with its right half
+// An item's status glyph: Planned a dashed ring, In progress a still green ring with its right half
 // filled (still, so a list of open items does not spin; the worker chip keeps the spinner), Waiting a
 // grey ring with its lower half filled, Needs you an orange dot (grey once stale), Done a check,
 // Canceled a slashed circle.
@@ -59,7 +59,7 @@ export function BotItemStatusIcon({
       )
     case 'working':
       return (
-        // Waiting's ring, yellow, with its right half filled.
+        // Waiting's ring, green, with its right half filled.
         <svg
           aria-hidden
           viewBox="0 0 24 24"

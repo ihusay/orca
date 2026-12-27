@@ -2063,7 +2063,6 @@
     },
     "agentSpinner": {
       "monitoring": "Surveillance des tâches en arrière-plan",
-      "unconfirmed": "Impossible de confirmer",
       "sleeping": "En veille"
     },
     "agentStateDot": {
@@ -3863,6 +3862,15 @@
       "trustArchiveScriptFailed": "Échec de l'approbation du script d'archivage.",
       "keptUnconfirmed": "Impossible de vérifier avec Git, donc Orca a conservé l’espace de travail.",
       "keptListed": "Git répertorie un checkout à cet emplacement, donc Orca a conservé l’espace de travail."
+    },
+    "closeSession": {
+      "noTab": "Cette session n’a aucun onglet ouvert.",
+      "title": "Fermer cet onglet ?",
+      "waiting": "{{title}} vous attend. Fermer l’onglet peut l’arrêter.",
+      "working": "{{title}} travaille encore. Fermer l’onglet peut l’arrêter."
+    },
+    "sessionMenu": {
+      "unavailable": "Impossible de renommer cette session ici."
     }
   },
   "navigation": {
@@ -5017,6 +5025,11 @@
       "rename": "Renommer",
       "useDesktopWidth": "Utiliser la largeur bureau",
       "fitToPhone": "Adapter au téléphone"
+    },
+    "regenerateTitle": {
+      "label": "Régénérer le titre",
+      "running": "Régénération du titre…",
+      "failed": "Impossible de régénérer le titre. {{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "Écoute en cours",
@@ -11035,7 +11048,10 @@
       "children_other": "{{count}} espaces de travail enfants",
       "more": "{{count}} de plus",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Afficher moins"
+      "showFewer": "Afficher moins",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "sessions_many": "{{count}} sessions"
     }
   },
   "crashReport": {

@@ -777,7 +777,9 @@
   "homeWorkspaces": {
     "simple": {
       "children_one": "{{count}} child workspace",
-      "children_other": "{{count}} child workspaces"
+      "children_other": "{{count}} child workspaces",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions"
     }
   },
   "host": {

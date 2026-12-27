@@ -26,6 +26,9 @@ export const CODEX_THREAD_NAMES_RUNTIME_CAPABILITY = 'agent-session.codex-thread
 // Why: hosts before this advertise rename.v1 but refuse agentSession.rename from a phone.
 export const AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY =
   'agent-session.rename.phone.v1' as const
+// Why: older hosts advertise regenerate-title-latest.v1 but refuse agentSession.regenerateName from a phone.
+export const AGENT_SESSION_PHONE_REGENERATE_TITLE_RUNTIME_CAPABILITY =
+  'agent-session.regenerate-title.phone.v1' as const
 // Gate expectedName/expectedNameSource because older strict rename params reject unknown keys.
 export const AGENT_SESSION_RENAME_EXPECTED_NAME_RUNTIME_CAPABILITY =
   'agent-session.rename.expected-name.v1' as const
@@ -109,5 +112,6 @@ export const STRUCTURED_AGENT_SESSION_SURFACE_RUNTIME_CAPABILITIES = [
   STRUCTURED_AGENT_SESSION_RENAME_RUNTIME_CAPABILITY,
   CODEX_THREAD_NAMES_RUNTIME_CAPABILITY,
   AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY,
+  AGENT_SESSION_PHONE_REGENERATE_TITLE_RUNTIME_CAPABILITY,
   AGENT_SESSION_RENAME_EXPECTED_NAME_RUNTIME_CAPABILITY
 ] as const
