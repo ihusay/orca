@@ -1932,7 +1932,6 @@
     },
     "agentSpinner": {
       "monitoring": "监控后台任务",
-      "unconfirmed": "无法确认",
       "sleeping": "休眠中"
     },
     "agentStateDot": {
@@ -3702,6 +3701,25 @@
       "trustArchiveScriptFailed": "信任归档脚本失败。",
       "keptUnconfirmed": "无法通过 Git 确认，因此 Orca 保留了此工作区",
       "keptListed": "Git 在此路径下列出了一个检出目录，因此 Orca 保留了此工作区"
+    },
+    "closeSession": {
+      "noTab": "此会话没有打开的标签页",
+      "title": "要关闭此标签页吗？",
+      "waiting": "{{title}} 正在等你处理，关闭标签页可能会将其停止",
+      "working": "{{title}} 仍在工作，关闭标签页可能会将其停止",
+      "closePane": "关闭窗格",
+      "paneTitle": "关闭这个窗格？",
+      "pinned": "“{{title}}”已置顶。",
+      "pinnedWaiting": "“{{title}}”已置顶，并且正在等你处理。关闭可能会让它停止。",
+      "pinnedWorking": "“{{title}}”已置顶，并且仍在运行。关闭可能会让它停止。",
+      "unpinFirst": "请先取消置顶，再关闭此会话。"
+    },
+    "sessionMenu": {
+      "unavailable": "无法在这里更改此会话。"
+    },
+    "sessionPin": {
+      "pinFailed": "无法置顶此会话，请重试。",
+      "unpinFailed": "无法取消置顶此会话，请重试。"
     }
   },
   "navigation": {
@@ -10747,7 +10765,9 @@
       "children_other": "{{count}} 个子工作区",
       "more": "还有 {{count}} 个",
       "pullRequest": "PR {{state}}",
-      "showFewer": "收起"
+      "showFewer": "收起",
+      "sessions_one": "{{count}} 个会话",
+      "sessions_other": "{{count}} 个会话"
     }
   },
   "crashReport": {

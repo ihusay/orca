@@ -2007,7 +2007,6 @@
     },
     "agentSpinner": {
       "monitoring": "Hintergrundaufgaben werden überwacht",
-      "unconfirmed": "Bestätigung nicht möglich",
       "sleeping": "Im Ruhezustand"
     },
     "agentStateDot": {
@@ -3775,6 +3774,25 @@
       "trustArchiveScriptFailed": "Archivierungsskript konnte nicht als vertrauenswürdig eingestuft werden.",
       "keptUnconfirmed": "Die Prüfung mit Git war nicht möglich, daher hat Orca den Arbeitsbereich behalten.",
       "keptListed": "Git listet an diesem Pfad einen Checkout auf, daher hat Orca den Arbeitsbereich behalten."
+    },
+    "closeSession": {
+      "noTab": "Diese Sitzung hat keinen offenen Tab.",
+      "title": "Diesen Tab schließen?",
+      "waiting": "{{title}} wartet auf dich. Beim Schließen des Tabs wird der Agent möglicherweise gestoppt.",
+      "working": "{{title}} arbeitet noch. Beim Schließen des Tabs wird der Agent möglicherweise gestoppt.",
+      "closePane": "Bereich schließen",
+      "paneTitle": "Diesen Bereich schließen?",
+      "pinned": "{{title}} ist angeheftet.",
+      "pinnedWaiting": "{{title}} ist angeheftet und wartet auf dich. Beim Schließen wird die Sitzung möglicherweise beendet.",
+      "pinnedWorking": "{{title}} ist angeheftet und arbeitet noch. Beim Schließen wird die Sitzung möglicherweise beendet.",
+      "unpinFirst": "Löse diese Sitzung zuerst und schließe sie dann."
+    },
+    "sessionMenu": {
+      "unavailable": "Diese Sitzung kann hier nicht geändert werden."
+    },
+    "sessionPin": {
+      "pinFailed": "Die Sitzung konnte nicht angeheftet werden. Versuche es erneut.",
+      "unpinFailed": "Die Sitzung konnte nicht gelöst werden. Versuche es erneut."
     }
   },
   "navigation": {
@@ -10820,7 +10838,9 @@
       "children_other": "{{count}} untergeordnete Arbeitsbereiche",
       "more": "{{count}} weitere",
       "pullRequest": "Pull Request {{state}}",
-      "showFewer": "Weniger anzeigen"
+      "showFewer": "Weniger anzeigen",
+      "sessions_one": "{{count}} Sitzung",
+      "sessions_other": "{{count}} Sitzungen"
     }
   },
   "crashReport": {

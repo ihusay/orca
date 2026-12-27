@@ -2001,7 +2001,6 @@
     },
     "agentSpinner": {
       "monitoring": "バックグラウンドタスクを監視中",
-      "unconfirmed": "確認できませんでした",
       "sleeping": "スリープ中"
     },
     "agentStateDot": {
@@ -3768,6 +3767,25 @@
       "trustArchiveScriptFailed": "アーカイブスクリプトの信頼設定に失敗しました。",
       "keptUnconfirmed": "Git で確認できなかったため、Orca はワークスペースを保持しました。",
       "keptListed": "Git にこのパスのチェックアウトが登録されているため、Orca はワークスペースを保持しました。"
+    },
+    "closeSession": {
+      "noTab": "このセッションには開いているタブがありません。",
+      "title": "このタブを閉じますか？",
+      "waiting": "{{title}} はあなたの対応を待っています。タブを閉じると停止する場合があります。",
+      "working": "{{title}} はまだ作業中です。タブを閉じると停止する場合があります。",
+      "closePane": "ペインを閉じる",
+      "paneTitle": "このペインを閉じますか？",
+      "pinned": "「{{title}}」はピン留めされています。",
+      "pinnedWaiting": "「{{title}}」はピン留めされていて、あなたの対応を待っています。閉じると停止する場合があります。",
+      "pinnedWorking": "「{{title}}」はピン留めされていて、まだ作業中です。閉じると停止する場合があります。",
+      "unpinFirst": "先にこのセッションのピン留めを外してから閉じてください。"
+    },
+    "sessionMenu": {
+      "unavailable": "このセッションはここから変更できません。"
+    },
+    "sessionPin": {
+      "pinFailed": "セッションをピン留めできませんでした。もう一度お試しください。",
+      "unpinFailed": "セッションのピン留めを外せませんでした。もう一度お試しください。"
     }
   },
   "navigation": {
@@ -10810,7 +10828,9 @@
       "children_other": "子ワークスペース {{count}} 件",
       "more": "ほか {{count}} 件",
       "pullRequest": "PR {{state}}",
-      "showFewer": "表示を減らす"
+      "showFewer": "表示を減らす",
+      "sessions_one": "セッション {{count}} 件",
+      "sessions_other": "セッション {{count}} 件"
     }
   },
   "crashReport": {

@@ -44,6 +44,8 @@ export type RuntimeWorktreeAgentRow = {
   workingMode?: AgentWorkingMode
   agentType: AgentType | null
   prompt: string
+  /** The newest message a person wrote, only when `prompt` is another sender's; null if nobody wrote one. Old hosts omit it. */
+  latestUserPrompt?: string | null
   taskTitle: string | null
   displayName: string | null
   /** The name desktop's compact row leads with (rename, chat or live title). Old hosts omit it. */

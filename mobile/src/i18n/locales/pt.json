@@ -2063,7 +2063,6 @@
     },
     "agentSpinner": {
       "monitoring": "Monitorando tarefas em segundo plano",
-      "unconfirmed": "Não foi possível confirmar",
       "sleeping": "Suspenso"
     },
     "agentStateDot": {
@@ -3863,6 +3862,25 @@
       "trustArchiveScriptFailed": "Falha ao confiar no script de arquivamento.",
       "keptUnconfirmed": "Não foi possível verificar com o Git, então o Orca manteve o espaço de trabalho.",
       "keptListed": "O Git lista um checkout neste caminho, então o Orca manteve o espaço de trabalho."
+    },
+    "closeSession": {
+      "noTab": "Esta sessão não tem nenhuma aba aberta.",
+      "title": "Fechar esta aba?",
+      "waiting": "{{title}} está aguardando você. Fechar a aba pode interromper a execução.",
+      "working": "{{title}} ainda está trabalhando. Fechar a aba pode interromper a execução.",
+      "closePane": "Fechar painel",
+      "paneTitle": "Fechar este painel?",
+      "pinned": "{{title}} está fixada.",
+      "pinnedWaiting": "{{title}} está fixada e aguarda você. Fechar pode interrompê-la.",
+      "pinnedWorking": "{{title}} está fixada e ainda está trabalhando. Fechar pode interrompê-la.",
+      "unpinFirst": "Desafixe esta sessão primeiro e depois feche-a."
+    },
+    "sessionMenu": {
+      "unavailable": "Esta sessão não pode ser alterada aqui."
+    },
+    "sessionPin": {
+      "pinFailed": "Não foi possível fixar a sessão. Tente novamente.",
+      "unpinFailed": "Não foi possível desafixar a sessão. Tente novamente."
     }
   },
   "navigation": {
@@ -11035,7 +11053,10 @@
       "children_other": "{{count}} workspaces filhos",
       "more": "mais {{count}}",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Mostrar menos"
+      "showFewer": "Mostrar menos",
+      "sessions_one": "{{count}} sessão",
+      "sessions_other": "{{count}} sessões",
+      "sessions_many": "{{count}} sessões"
     }
   },
   "crashReport": {
