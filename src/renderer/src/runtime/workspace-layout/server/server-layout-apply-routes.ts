@@ -55,6 +55,29 @@ export function serverLayoutApplyRoute(
   return providers.get(environmentId)?.(worktreeId) ?? null
 }
 
+type PlacementBlock = { redraw: () => void }
+const placementBlocks = new Map<string, (worktreeId: string) => PlacementBlock | null>()
+
+/** `provider` answers while the window shows a workspace's last layout but not its server's current one. */
+export function provideServerPlacementBlock(
+  environmentId: string,
+  provider: (worktreeId: string) => PlacementBlock | null
+): () => void {
+  placementBlocks.set(environmentId, provider)
+  return () => {
+    if (placementBlocks.get(environmentId) === provider) {
+      placementBlocks.delete(environmentId)
+    }
+  }
+}
+
+export function serverPlacementBlock(
+  environmentId: string,
+  worktreeId: string
+): PlacementBlock | null {
+  return placementBlocks.get(environmentId)?.(worktreeId) ?? null
+}
+
 /** True when `worktreeId` is currently drawn from a `layout.remoteClient.v1` paired server. */
 export function isRemoteClientLayoutWorkspace(environmentId: string, worktreeId: string): boolean {
   return serverLayoutApplyRoute(environmentId, worktreeId) !== null

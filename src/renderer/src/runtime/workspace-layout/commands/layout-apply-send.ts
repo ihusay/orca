@@ -20,8 +20,10 @@ import {
 import type { ServerMoveDrawnTabs } from '@/runtime/workspace-layout/server/server-layout-apply'
 import {
   LOCAL_LAYOUT_APPLY_ORIGIN,
+  serverPlacementBlock,
   type LayoutApplyOrigin
 } from '@/runtime/workspace-layout/server/server-layout-apply-routes'
+import { isLayoutPlacementCommand } from '#shared/workspace-layout/layout-placement-commands'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
@@ -215,6 +217,19 @@ export function sendLayoutApply(
 ): boolean {
   // Use mirror ownership, never server focus: hostless rows are local. Twins retain local-main handling rather than choosing either host, matching terminal creation.
   const environmentId = runtimeEnvironmentIdUnlessTwin(state, worktreeId)
+  const blocked =
+    environmentId && isLayoutPlacementCommand(command.type)
+      ? serverPlacementBlock(environmentId, worktreeId)
+      : null
+  if (blocked) {
+    console.warn(`[layout-owner] ${command.type} refused: not connected to the server`)
+    // After the caller drew its change, which the redraw takes back.
+    queueMicrotask(() => {
+      blocked.redraw()
+      handlers.refused?.('call_failed')
+    })
+    return true
+  }
   // A paired server's workspace: its main takes the intent when its frames draw the workspace.
   const server = environmentId
     ? serverLayoutApplyFor(environmentId, worktreeId, command, state)
