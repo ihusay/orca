@@ -1,49 +1,35 @@
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
-import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
-import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
+import {
+  moreUrgentAgentMarkBadge,
+  type AgentMarkBadge
+} from '#shared/agent-status/presentation/agent-mark-badge'
 import { radii, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
-import { agentDotState } from '../agent-row-display'
-import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
-import { UnreadDot } from '../../../agents/presentation/UnreadDot'
+import type { MainSession } from '../workspace-main-sessions'
+import { AgentBadgedIcon } from '../../../agents/presentation/AgentBadgedIcon'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 
 const MAX_VISIBLE_AGENTS = 8
 
 type Props = {
-  agents: RuntimeWorktreeAgentRow[]
+  sessions: readonly MainSession[]
+  /** Each session's most urgent badge, sub-agents included, in the same order. */
+  badges: readonly AgentMarkBadge[]
   expanded: boolean
-  /** Root pane keys whose agent, or a descendant under it, finished unread. */
-  unreadRootKeys: ReadonlySet<string>
-  now: number
   onToggle: () => void
 }
 
-export function WorktreeAgentSummary({ agents, expanded, unreadRootKeys, now, onToggle }: Props) {
+export function WorktreeAgentSummary({ sessions, badges, expanded, onToggle }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const visibleAgents = agents.slice(0, MAX_VISIBLE_AGENTS)
-  const hiddenCount = agents.length - visibleAgents.length
-  const subject = `${agents.length} agents`
-  // The state dot beside the icon already says needs-you, failed, and live working, which outrank unread.
-  const showsUnread = (agent: RuntimeWorktreeAgentRow): boolean => {
-    if (!unreadRootKeys.has(agent.paneKey)) {
-      return false
-    }
-    const dotState = agentDotState(agent, now)
-    const tone = unreadTone(dotState)
-    return (
-      tone !== 'needs' && tone !== 'failed' && dotState !== 'working' && dotState !== 'monitoring'
-    )
-  }
-  const unread = unreadRootKeys.size > 0
-  const hiddenUnread = agents
-    .slice(MAX_VISIBLE_AGENTS)
-    .some((agent) => unreadRootKeys.has(agent.paneKey))
+  const visible = sessions.slice(0, MAX_VISIBLE_AGENTS)
+  const hidden = badges.slice(MAX_VISIBLE_AGENTS)
+  const subject = `${sessions.length} agents`
+  const unread = badges.includes('unread')
 
   return (
     <Pressable
@@ -69,17 +55,23 @@ export function WorktreeAgentSummary({ agents, expanded, unreadRootKeys, now, on
         <Text style={styles.expandedLabel}>{subject}</Text>
       ) : (
         <View style={styles.agentIcons}>
-          {visibleAgents.map((agent) => (
-            <View key={agent.paneKey} style={styles.agentStatus}>
-              <AgentStateDot state={agentDotState(agent, now)} />
-              <View>
-                {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
-                {showsUnread(agent) ? <UnreadDot style={styles.unreadDot} /> : null}
-              </View>
-            </View>
+          {visible.map(({ row }, index) => (
+            <AgentBadgedIcon
+              key={row.paneKey}
+              badge={badges[index] ?? null}
+              ground={colors.bgRaised}
+            >
+              <MobileAgentIcon agentId={row.agentType ?? ''} size={13} />
+            </AgentBadgedIcon>
           ))}
-          {hiddenCount > 0 ? <Text style={styles.hiddenCount}>+{hiddenCount}</Text> : null}
-          {hiddenUnread ? <UnreadDot /> : null}
+          {hidden.length > 0 ? (
+            <AgentBadgedIcon
+              badge={hidden.reduce(moreUrgentAgentMarkBadge, null)}
+              ground={colors.bgRaised}
+            >
+              <Text style={styles.hiddenCount}>+{hidden.length}</Text>
+            </AgentBadgedIcon>
+          ) : null}
         </View>
       )}
       {expanded ? (
@@ -92,11 +84,6 @@ export function WorktreeAgentSummary({ agents, expanded, unreadRootKeys, now, on
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  unreadDot: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2
-  },
   summary: {
     minHeight: 24,
     flexDirection: 'row',
@@ -125,16 +112,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs
-  },
-  agentStatus: {
-    height: 19,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 3,
-    borderRadius: radii.pill,
-    backgroundColor: colors.bgPanel
+    gap: spacing.sm
   },
   hiddenCount: {
     fontSize: 10,

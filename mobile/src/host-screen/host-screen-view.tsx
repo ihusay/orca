@@ -29,12 +29,15 @@ function HostNoticeToast({
   controller: HostScreenController
   bottomBarHeight: number
 }) {
-  const { noticeParam, routeNotice, dismissRouteNotice, state } = controller
+  const { noticeParam, routeNotice, sessionMenu, dismissRouteNotice, state } = controller
   // The update notice takes this spot while it shows.
   const hidden = controller.hidden || controller.actions.deleteFailure?.hostUpdate === true
   const { actionError, serverNotice, setActionError, setServerNotice } = state
   const sheetOpen =
-    state.showWorkspaceOptions || state.actionTarget !== null || state.showNewWorktree
+    state.showWorkspaceOptions ||
+    state.actionTarget !== null ||
+    sessionMenu.target !== null ||
+    state.showNewWorktree
   const notice = hidden || sheetOpen ? null : actionError || serverNotice || routeNotice || null
   // Keyed to the notice alone, so other updates to the page don't restart its three seconds.
   useEffect(() => {
@@ -61,7 +64,12 @@ function HostNoticeToast({
     noticeParam,
     dismissRouteNotice
   ])
-  return <TransientToast message={notice} bottomInset={bottomBarHeight} />
+  return (
+    <TransientToast
+      message={notice ?? (hidden ? null : sessionMenu.message)}
+      bottomInset={bottomBarHeight}
+    />
+  )
 }
 
 // Skip workspace-list reconciliation while an embedded sidebar stays mounted off-screen.

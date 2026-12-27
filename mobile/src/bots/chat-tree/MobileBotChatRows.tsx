@@ -265,6 +265,7 @@ function WorkerLineComponent({
           <View style={styles.slot}>
             <AgentSpinner
               status={status ?? 'inactive'}
+              finish={item.unread ? 'unread' : undefined}
               workingMode={item.workingMode}
               sleeping={sleeping}
             />

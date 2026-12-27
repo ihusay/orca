@@ -2063,7 +2063,6 @@
     },
     "agentSpinner": {
       "monitoring": "Monitorando tarefas em segundo plano",
-      "unconfirmed": "Não foi possível confirmar",
       "sleeping": "Suspenso"
     },
     "agentStateDot": {
@@ -3863,6 +3862,15 @@
       "trustArchiveScriptFailed": "Falha ao confiar no script de arquivamento.",
       "keptUnconfirmed": "Não foi possível verificar com o Git, então o Orca manteve o espaço de trabalho.",
       "keptListed": "O Git lista um checkout neste caminho, então o Orca manteve o espaço de trabalho."
+    },
+    "closeSession": {
+      "noTab": "Esta sessão não tem nenhuma aba aberta.",
+      "title": "Fechar esta aba?",
+      "waiting": "{{title}} está aguardando você. Fechar a aba pode interromper a execução.",
+      "working": "{{title}} ainda está trabalhando. Fechar a aba pode interromper a execução."
+    },
+    "sessionMenu": {
+      "unavailable": "Não é possível renomear esta sessão aqui."
     }
   },
   "navigation": {
@@ -5017,6 +5025,11 @@
       "rename": "Renomear",
       "useDesktopWidth": "Usar largura de desktop",
       "fitToPhone": "Ajustar ao celular"
+    },
+    "regenerateTitle": {
+      "label": "Gerar título novamente",
+      "running": "Gerando título novamente…",
+      "failed": "Não foi possível gerar o título novamente. {{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "Ouvindo",
@@ -11035,7 +11048,10 @@
       "children_other": "{{count}} workspaces filhos",
       "more": "mais {{count}}",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Mostrar menos"
+      "showFewer": "Mostrar menos",
+      "sessions_one": "{{count}} sessão",
+      "sessions_other": "{{count}} sessões",
+      "sessions_many": "{{count}} sessões"
     }
   },
   "crashReport": {

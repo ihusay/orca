@@ -35,7 +35,7 @@ export function MobileSplitPaneHeadingContent({
     <>
       {row ? (
         <View style={styles.marks}>
-          {dot ? <AgentStateDot state={dot} decorative /> : null}
+          {dot ? <AgentStateDot state={dot} unread={row.unread} decorative /> : null}
           <MobileSessionTabMark row={row} size={PANE_MARK_SIZE} />
         </View>
       ) : null}

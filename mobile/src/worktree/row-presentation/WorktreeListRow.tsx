@@ -241,12 +241,17 @@ function WorktreeListRowComponent({
           delayLongPress={400}
         >
           <View style={styles.indicatorCol}>
-            <AgentSpinner status={status} workingMode={item.workingMode} sleeping={isSleeping} />
+            <AgentSpinner
+              status={status}
+              finish={item.unread ? 'unread' : undefined}
+              workingMode={item.workingMode}
+              sleeping={isSleeping}
+            />
             {item.unread && (
               <Bell
                 size={10}
-                color={colors.statusAmber}
-                fill={colors.statusAmber}
+                color={colors.unreadDot}
+                fill={colors.unreadDot}
                 style={styles.unreadBell}
               />
             )}

@@ -36,7 +36,7 @@ type Props = {
   tooltipSide?: StateIndicatorTooltipSide
   /** Program-reported 0–100; live states then draw a filling ring instead of the spinner/glyph. */
   progress?: number
-  /** Unread completion uses an emerald CircleCheck and announces unread; read completions settle to a neutral Check. */
+  /** Unread completion uses a blue CircleCheck and announces unread; read completions settle to a neutral Check. */
   unread?: boolean
 }
 
@@ -123,14 +123,14 @@ export const AgentStateDot = React.memo(function AgentStateDot({
       </span>
     )
   } else if (state === 'done') {
-    // Unread completions stand out in emerald; read completions settle quietly.
+    // Unread completions stand out in unread blue; read completions settle quietly.
     indicator = (
       <span
         className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
         aria-label={label}
       >
         {unread ? (
-          <CircleCheck className={cn('text-emerald-500', icon)} aria-hidden="true" />
+          <CircleCheck className={cn('text-unread', icon)} aria-hidden="true" />
         ) : (
           <Check className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
         )}
@@ -156,7 +156,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
         className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
         aria-label={stateLabel}
       >
-        <CircleDashed className={cn('text-amber-500', icon)} aria-hidden="true" />
+        <CircleDashed className={cn('text-agent-waiting', icon)} aria-hidden="true" />
       </span>
     )
   } else if (state === 'permission' || state === 'waiting' || state === 'blocked') {

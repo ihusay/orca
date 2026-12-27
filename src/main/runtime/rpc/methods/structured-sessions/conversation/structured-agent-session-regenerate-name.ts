@@ -11,7 +11,8 @@ export const STRUCTURED_AGENT_SESSION_REGENERATE_NAME_METHODS = [
     name: 'agentSession.regenerateName',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    // Phones gate on agent-session.regenerate-title.phone.v1.
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: RegenerateNameParams,
     handler: async (params, ctx): Promise<RpcResultByMethod['agentSession.regenerateName']> => {
       const host = await requireInstalledStructuredHost(ctx, params.sessionId)

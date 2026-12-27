@@ -62,7 +62,7 @@ const branchStatusIconClassName = `${compactReviewAndBranchStatusIconClassName} 
 // The whole sleeping row is dimmed; extra glyph tint would double-dim it.
 const sleepingStatusIconClassName = 'size-[13px] text-muted-foreground'
 // Overlay unread on the glyph's corner without widening the lane; the ring separates it from busy glyphs.
-// Blue, not amber: the lane already spends yellow and orange on working, pending checks and needs-you.
+// Blue, not amber: the lane already spends orange and yellow on needs-you and pending checks.
 const unreadAlertDotClassName =
   'pointer-events-none absolute right-0 bottom-0 size-[6px] rounded-full bg-unread ring-2 ring-worktree-sidebar'
 
@@ -222,6 +222,8 @@ export function WorktreeCardStatusSlot({
     <>
       <StatusIndicator
         status={status}
+        // The new card marks unread with its corner dot instead.
+        unread={!newCardStyle && isUnread}
         aria-hidden="true"
         className={className}
         tooltipSide="right"
@@ -345,6 +347,7 @@ export function WorktreeCardStatusSlot({
                 ) : (
                   <StatusIndicator
                     status={status}
+                    unread={isUnread}
                     aria-hidden="true"
                     showTooltip={false}
                     className="transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0"

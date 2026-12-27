@@ -68,7 +68,7 @@ function Mark({ state }: { state: MarkState }) {
         style={[
           styles.mark,
           state === 'running'
-            ? { backgroundColor: colors.statusAmber }
+            ? { backgroundColor: colors.agentWorkingDot }
             : { borderWidth: 1.5, borderColor: colors.textMuted }
         ]}
       />

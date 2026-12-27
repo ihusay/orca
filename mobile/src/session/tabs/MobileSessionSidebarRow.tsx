@@ -99,10 +99,12 @@ export function SidebarRow({
 /** The tab's mark with its agent's state on the corner, ringed in the sidebar's ground. */
 export function SidebarRowMark({
   mark,
-  state
+  state,
+  unread = false
 }: {
   mark: ReactNode
   state: MobileSessionTabRow['dotState']
+  unread?: boolean
 }) {
   const sidebarRowStyles = useThemedStyles(sidebarRowStylesSheet)
   const dot = state && state !== 'idle' ? state : undefined
@@ -111,7 +113,7 @@ export function SidebarRowMark({
       {mark}
       {dot ? (
         <View style={sidebarRowStyles.markBadge}>
-          <AgentStateDot state={dot} decorative />
+          <AgentStateDot state={dot} unread={unread} decorative />
         </View>
       ) : null}
     </View>

@@ -12,6 +12,7 @@
 
 @theme inline {
   --color-unread-text: var(--unread-text);
+  --color-agent-waiting: var(--agent-waiting);
 }
 
 html:root {
@@ -21,10 +22,27 @@ html:root {
   --app-font-family: var(--default-app-font-family);
   /* Unread titles: small text needs more contrast than the blue dot. */
   --unread-text: var(--color-blue-700);
+  /* Agent states: blue is unread, amber waits or lost contact; working uses upstream yellow. */
+  --agent-waiting: #b45309;
+  --unread: #2563eb;
+  --unread-bell: var(--unread);
 }
 
 html.dark:root {
   --unread-text: var(--color-blue-300);
+  --agent-waiting: #f59e0b;
+  --unread: #60a5fa;
+}
+
+/* A chat drawn in the other scheme than the app keeps that scheme's state colours. */
+.nc-l {
+  --agent-waiting: #b45309;
+  --unread: #2563eb;
+}
+
+.nc-d {
+  --agent-waiting: #f59e0b;
+  --unread: #60a5fa;
 }
 
 :root:not(.dark):not([data-plugin-app-theme]) {

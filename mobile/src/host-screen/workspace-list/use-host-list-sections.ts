@@ -26,6 +26,7 @@ import {
 } from '../sidebar-feed/host-sidebar-feed-sections'
 import { useHostRepoIconDataUrls } from '../catalog/use-host-repo-icon-data-urls'
 import type { HostSidebarFeed } from '../sidebar-feed/use-host-sidebar-feed'
+import { usePlannedView } from './use-planned-view'
 import type { HostScreenState } from '../use-host-screen-state'
 import { isProjectListRow, type HostBotListing } from '../../bots/host-bot-sections'
 import { useHostBotSections } from '../../bots/use-host-bot-sections'
@@ -272,7 +273,9 @@ const useBaseHostListSections = ORCA_SIDEBAR_INPUTS_IS_MAIN
   ? useFeedHostListSections
   : useLegacyHostListSections
 
-export function useHostListSections(inputs: HostListSectionsInputs): HostListSections {
+export function useHostListSections(hostInputs: HostListSectionsInputs): HostListSections {
+  const view = usePlannedView(hostInputs.state.view)
+  const inputs = { ...hostInputs, state: { ...hostInputs.state, view } }
   const { bots, displayWorktrees, state } = inputs
   const collapsedGroups = useCollapsedGroups(state)
   const lastVisited = useLastVisitedWorktreeOnHost(inputs.hostId)

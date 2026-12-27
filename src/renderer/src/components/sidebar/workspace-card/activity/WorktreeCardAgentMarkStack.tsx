@@ -5,6 +5,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
+import {
+  moreUrgentAgentMarkBadge,
+  type AgentMarkBadge
+} from '#shared/agent-status/presentation/agent-mark-badge'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
 import { buildAgentRowLineageTree } from '@/lib/agent-status/presentation/agent-row-lineage-model'
@@ -19,18 +23,16 @@ import { createIndicatorHoverHandlers } from '../identity/worktree-card-header-i
 import { summarizeAgentStates } from './worktree-card-agent-summary'
 import { SUMMARY_STATE_ORDER } from '@/lib/agent-status/presentation/agent-summary-state-order'
 
-type MarkBadgeKind = 'needs' | 'failed' | 'unread' | 'working' | 'monitoring' | null
-
 type AgentMarkEntry = {
   paneKey: string
   kind: DashboardAgentRow['agentType']
-  badge: MarkBadgeKind
+  badge: AgentMarkBadge
 }
 
 export type AgentMarkStackSummary = {
   marks: readonly AgentMarkEntry[]
   totalCount: number
-  overflowBadge: MarkBadgeKind
+  overflowBadge: AgentMarkBadge
   rootDotStates: readonly AgentDotState[]
 }
 
@@ -42,25 +44,7 @@ const EMPTY_MARK_STACK_SUMMARY: AgentMarkStackSummary = {
   rootDotStates: []
 }
 
-const MARK_BADGE_PRIORITY: Record<Exclude<MarkBadgeKind, null>, number> = {
-  needs: 0,
-  failed: 1,
-  unread: 2,
-  working: 3,
-  monitoring: 4
-}
-
-function moreUrgentBadge(a: MarkBadgeKind, b: MarkBadgeKind): MarkBadgeKind {
-  if (!a) {
-    return b
-  }
-  if (!b) {
-    return a
-  }
-  return MARK_BADGE_PRIORITY[a] <= MARK_BADGE_PRIORITY[b] ? a : b
-}
-
-function signalToMarkBadge(signal: SlotLineSignal | undefined): MarkBadgeKind {
+function signalToMarkBadge(signal: SlotLineSignal | undefined): AgentMarkBadge {
   if (!signal) {
     return null
   }
@@ -79,7 +63,7 @@ function signalToMarkBadge(signal: SlotLineSignal | undefined): MarkBadgeKind {
   return null
 }
 
-function rowFallbackBadge(row: DashboardAgentRow): MarkBadgeKind {
+function rowFallbackBadge(row: DashboardAgentRow): AgentMarkBadge {
   const { presentation, dotStateOverride } = resolveRowProgramStatus(row)
   const dotState = dotStateOverride ?? agentRowDisplayDotState(row)
   if (
@@ -107,7 +91,7 @@ function lookupRowBadge(
   index: number | null,
   signalLines: readonly SlotAgentLine[] | undefined,
   getSignalByPaneKey: () => Map<string, SlotLineSignal>
-): MarkBadgeKind {
+): AgentMarkBadge {
   if (!signalLines?.length) {
     return rowFallbackBadge(row)
   }
@@ -126,7 +110,7 @@ function resolveSubtreeBadge(
   signalLines: readonly SlotAgentLine[] | undefined,
   getSignalByPaneKey: () => Map<string, SlotLineSignal>,
   childrenByParentPaneKey: ReadonlyMap<string, readonly DashboardAgentRow[]> | undefined
-): MarkBadgeKind {
+): AgentMarkBadge {
   let badge = lookupRowBadge(root, index, signalLines, getSignalByPaneKey)
   const directChildren = childrenByParentPaneKey?.get(root.paneKey)
   if (!directChildren?.length) {
@@ -140,7 +124,10 @@ function resolveSubtreeBadge(
       continue
     }
     visited.add(node.paneKey)
-    badge = moreUrgentBadge(badge, lookupRowBadge(node, null, signalLines, getSignalByPaneKey))
+    badge = moreUrgentAgentMarkBadge(
+      badge,
+      lookupRowBadge(node, null, signalLines, getSignalByPaneKey)
+    )
     if (badge === 'needs') {
       return badge
     }
@@ -155,7 +142,7 @@ function resolveSubtreeBadge(
 }
 
 // Unread is not a state, so it never promotes the spoken one.
-const BADGE_MIN_DOT_STATE: Record<Exclude<MarkBadgeKind, 'unread' | null>, AgentDotState> = {
+const BADGE_MIN_DOT_STATE: Record<Exclude<AgentMarkBadge, 'unread' | null>, AgentDotState> = {
   needs: 'permission',
   failed: 'failed',
   working: 'working',
@@ -170,7 +157,7 @@ function rowEffectiveDotState(row: DashboardAgentRow): AgentDotState {
   return presentation.attention ? promoteDotStateForBadge(dotState, 'needs') : dotState
 }
 
-function promoteDotStateForBadge(dotState: AgentDotState, badge: MarkBadgeKind): AgentDotState {
+function promoteDotStateForBadge(dotState: AgentDotState, badge: AgentMarkBadge): AgentDotState {
   if (!badge || badge === 'unread') {
     return dotState
   }
@@ -207,7 +194,7 @@ export function buildAgentMarkStackSummary(
   const displayCount = Math.min(totalCount, MAX_DISPLAYED_AGENTS)
   const marks: AgentMarkEntry[] = []
   const rootDotStates: AgentDotState[] = []
-  let overflowBadge: MarkBadgeKind = null
+  let overflowBadge: AgentMarkBadge = null
   for (let index = 0; index < totalCount; index++) {
     const row = rootRows[index]
     const badge = resolveSubtreeBadge(
@@ -220,7 +207,7 @@ export function buildAgentMarkStackSummary(
     if (index < displayCount) {
       marks.push({ paneKey: row.paneKey, kind: row.agentType, badge })
     } else {
-      overflowBadge = moreUrgentBadge(overflowBadge, badge)
+      overflowBadge = moreUrgentAgentMarkBadge(overflowBadge, badge)
     }
     rootDotStates.push(promoteDotStateForBadge(rowEffectiveDotState(row), badge))
   }
@@ -248,7 +235,7 @@ const MONITORING_LOGO_CUTOUT_CLASS =
 export function MarkBadgeGlyph({
   badge
 }: {
-  badge: Exclude<MarkBadgeKind, null>
+  badge: Exclude<AgentMarkBadge, null>
 }): React.JSX.Element {
   if (badge === 'monitoring') {
     return (

@@ -1,15 +1,18 @@
-import { ChevronDown, ChevronRight, Eye, EyeOff, Pin, PinOff, Trash2 } from 'lucide-react-native'
-import { memo, useEffect, useRef } from 'react'
-import { Pressable, Text, View, type AccessibilityActionEvent } from 'react-native'
+import { Trash2 } from 'lucide-react-native'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Text, View, type AccessibilityActionEvent } from 'react-native'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
+import { unreadToneColor } from '../../agents/presentation/UnreadDot'
 import { FailedLabel } from '../../components/feedback/FailedLabel'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LIST_LEADING_SLOT } from '../../components/list/ListRow'
 import { SwipeRowActions, type SwipeRowAction } from '../../components/list/SwipeRowActions'
 import { ArrivalFade } from '../../components/motion/ArrivalFade'
 import { isFolderWorkspaceRemoval } from '../../host-screen/workspace-actions/workspace-delete-loss'
+import { useSharedNowSnapshot } from '../../hooks/use-now'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
@@ -19,11 +22,8 @@ import { spacing, type, type MobilePalette } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useTitleLine } from '../../theme/use-title-line'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { agentListTitle } from '../../agents/agent-list-row-text'
-import { formatAgentTypeLabel } from '../../../../src/shared/agent-status/presentation/agent-type-label'
 import { emptyChatAgents } from '../../worktree/row-presentation/worktree-host-row-identity'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
-import { WorktreeUnsavedName } from '../../worktree/row-presentation/WorktreeUnsavedName'
 import { RowPullRequest } from '../../worktree/row-presentation/RowPullRequest'
 import { isWorktreeActive } from '../../worktree/workspace-list/workspace-row-filtering'
 import type {
@@ -33,16 +33,23 @@ import type {
 } from '../../worktree/workspace-list/workspace-list-types'
 import { workspaceActivityAt } from '../../worktree/workspace-list/workspace-activity'
 import { LINEAGE_STEP, LineageRail } from './LineageRail'
+import { WorkspaceFoldLine } from './WorkspaceFoldLine'
+import {
+  sessionUnread,
+  useSessionDotState
+} from '../../worktree/row-presentation/simple-session-row-state'
+import {
+  hasDecayEligibleRunningAgent,
+  runningAgentKindsKey,
+  sessionsByRecency,
+  simpleWorkspaceChatLines,
+  summarizeSimpleAgentKinds
+} from '../../worktree/row-presentation/simple-row-chat-lines'
+import { WorktreePill } from '../../worktree/row-presentation/WorktreePill'
 
 const MAX_FACES = 3
 // Deeper lineage steps stop growing.
 const MAX_LINEAGE_STEPS = 2
-
-type SimpleRowSwipe = {
-  onToggleRead: (item: Worktree) => void
-  onTogglePin: (item: Worktree) => void
-  pinned: boolean
-}
 
 /** Home's swipe. Git can't remove a primary checkout, as in the row's menu. */
 function deleteSwipe(
@@ -85,7 +92,7 @@ function homeRowActions(
   }
 }
 
-/** One workspace: its state, its name and PR, one thing on the right, then where and when. */
+/** One workspace on Home: state, worktree pill + latest session title, agent marks, then latest prompt and recency. */
 export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   item: Worktree
   view: WorktreeRowView
@@ -99,25 +106,18 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   childrenNeedingYou: number
   /** The last row under its parent: its lineage line fades out. */
   lastChild?: boolean
-  isReadOnly?: boolean
-  unsavedName?: string
   /** The paired computer the row came from, handed back with each act: a kept row object can't be looked up. */
   computerId?: string
   /** The finger has stayed on the row, a moment before its tap ends. */
   onPressIn?: (item: Worktree) => void
   onPress: (item: Worktree, computerId?: string) => void
   onLongPress?: (item: Worktree, computerId?: string) => void
-  /** Home's swipe; it only asks. A computer's page swipes to `swipe` instead. */
+  /** Home's swipe; it only asks. */
   onDelete?: (item: Worktree, computerId?: string) => void
   onToggleLineage?: (item: WorkspaceListItem) => void
-  swipe?: SimpleRowSwipe
-  /** A computer's page sits on the base surface; Home's lists on the grouped page. */
-  onBase?: boolean
-  /** A computer's page names the latest chat before where and when; Home keeps the line to those. */
-  showChat?: boolean
+  repoColor?: string
 }) {
-  const { item, view, swipe } = props
-  const status = settledStatus(props.status, item)
+  const { item, view, status } = props
   // What reaches a row already on screen, as a live read's agents do a stored one, fades into its place.
   const mounted = useRef(false)
   useEffect(() => {
@@ -129,26 +129,35 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const titleLine = useTitleLine()
-  const sleeping = status !== null && !isWorktreeActive(item)
-  const name = item.displayName || item.repo
-  const prState = item.linkedPR?.state ?? ''
-  // Newest first: the right side shows each kind of agent once, the second line names the latest chat.
-  const agents = [...(item.agents ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
-  const agentKinds = [
-    ...new Set([
-      ...agents.flatMap((agent) => (agent.agentType ? [agent.agentType] : [])),
-      ...(emptyChatAgents(item) ?? [])
-    ])
-  ]
+  // Newest first: right side shows each agent kind once (bright when running), Line 2 shows latest prompt.
+  const agents = useMemo(() => sessionsByRecency(item.agents), [item.agents])
   const latest = agents[0]
-  const latestTitle = latest ? agentListTitle(latest) : null
-  const session =
-    props.showChat &&
-    latestTitle &&
-    latestTitle !== name &&
-    latestTitle !== formatAgentTypeLabel(latest?.agentType ?? null)
-      ? latestTitle
-      : null
+  // The title is the latest session's, so its tint is that session's too, not another one's.
+  const latestState = useSessionDotState(latest)
+  const tone = latest && latestState && sessionUnread(item, latest) ? unreadTone(latestState) : null
+  const sleeping = status !== null && !isWorktreeActive(item)
+  const name = item.displayName.trim() || item.repo.trim()
+  const decayClockEnabled = hasDecayEligibleRunningAgent(agents)
+  const selectRunningKey = useCallback((now: number) => runningAgentKindsKey(agents, now), [agents])
+  const runningKey = useSharedNowSnapshot(
+    60_000,
+    selectRunningKey,
+    decayClockEnabled,
+    hasNonEmptyKey
+  )
+  const emptyKinds = emptyChatAgents(item)
+  const agentKinds = useMemo(() => {
+    const summarized = summarizeSimpleAgentKinds(agents, runningKey)
+    if (!emptyKinds?.length) {
+      return summarized
+    }
+    const seen = new Set(summarized.map((entry) => entry.agentType))
+    const extra = emptyKinds
+      .filter((agentType) => !seen.has(agentType))
+      .map((agentType) => ({ paneKey: `empty:${agentType}`, agentType, running: false }))
+    return extra.length > 0 ? [...summarized, ...extra] : summarized
+  }, [agents, runningKey, emptyKinds])
+  const { sessionTitle, latestPrompt: session } = simpleWorkspaceChatLines(latest, true)
   const failed = status === 'failed'
   const at = workspaceActivityAt(item)
   // A row on another host names it, unless that is the computer already named.
@@ -159,7 +168,10 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   const place = (
     <>
       {session ? (
-        <ArrivalFade animate={fadesIn} style={styles.session}>
+        <ArrivalFade
+          animate={fadesIn}
+          style={where || health ? styles.sessionCapped : styles.sessionFill}
+        >
           <Text style={styles.where} numberOfLines={1}>
             {session}
           </Text>
@@ -174,21 +186,12 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   )
   const depth = Math.min(Math.max(0, view.lineageDepth ?? 0), MAX_LINEAGE_STEPS)
   const childCount = view.lineageChildCount ?? 0
-  const childLabel =
-    childCount === 1
-      ? t('homeWorkspaces.simple.children_one', '{{count}} child workspace', { count: childCount })
-      : t('homeWorkspaces.simple.children_other', '{{count}} child workspaces', {
-          count: childCount
-        })
-  const needing = props.childrenNeedingYou
-  const needYou =
-    needing === 0
-      ? null
-      : needing === 1
-        ? t('agents.sections.needYouCount_one', '{{count}} needs you', { count: 1 })
-        : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needing })
+  const { onToggleLineage } = props
+  const childrenOpen = childCount > 0 && onToggleLineage !== undefined && !view.lineageCollapsed
   const spokenBase = [
     name,
+    sessionTitle,
+    session,
     item.unread ? t('agents.list.unread', 'Unread') : null,
     item.linkedPR ? spokenPullRequest(item.linkedPR, t) : null,
     failed ? t('agents.sections.failed', 'Failed') : null,
@@ -197,7 +200,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   ]
     .filter(Boolean)
     .join(', ')
-  const { onToggleLineage, onLongPress, onDelete, computerId } = props
+  const { onLongPress, onDelete, computerId } = props
   const longPress = onLongPress
     ? () => {
         triggerMediumImpact()
@@ -208,51 +211,11 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
     ? deleteSwipe(item, () => onDelete(item, computerId), colors, t)
     : null
   return (
-    <SwipeRowActions
-      inMenu
-      enabled={!props.isReadOnly && (swipe !== undefined || deleteAction !== null)}
-      // Both on the trailing side: a swipe right from the left edge is the system's Back.
-      trailing={
-        swipe
-          ? [
-              {
-                label: item.unread
-                  ? t('agents.swipe.read', 'Read')
-                  : t('agents.swipe.unread', 'Unread'),
-                accessibilityLabel: item.unread
-                  ? t('hostScreen.hostScreenOverlays.markRead', 'Mark as read')
-                  : t('hostScreen.hostScreenOverlays.markUnread', 'Mark as unread'),
-                icon: item.unread ? Eye : EyeOff,
-                background: colors.accentBlue,
-                foreground: colors.onAccent,
-                onPress: () => swipe.onToggleRead(item)
-              },
-              {
-                label: swipe.pinned
-                  ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
-                accessibilityLabel: swipe.pinned
-                  ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                  : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
-                icon: swipe.pinned ? PinOff : Pin,
-                background: colors.textMuted,
-                foreground: colors.onAccent,
-                onPress: () => swipe.onTogglePin(item)
-              }
-            ]
-          : (deleteAction ?? undefined)
-      }
-    >
+    <SwipeRowActions inMenu enabled={deleteAction !== null} trailing={deleteAction ?? undefined}>
       {(guardPress, guardDragRelease) => (
-        <View
-          style={[
-            styles.cell,
-            props.onBase && styles.cellOnBase,
-            item.isActive && styles.cellActive
-          ]}
-        >
+        <View style={[styles.cell, item.isActive && styles.cellActive]}>
           {depth > 0 ? <LineageRail depth={depth} fades={props.lastChild === true} /> : null}
-          {childCount > 0 && onToggleLineage && !view.lineageCollapsed ? (
+          {childrenOpen ? (
             // Open children hang off a line that starts just under this row's state.
             <LineageRail depth={depth + 1} fades={false} top={RAIL_PARENT_TOP} />
           ) : null}
@@ -262,7 +225,6 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
             spokenLabel={(when) =>
               when ? (spokenBase ? `${spokenBase}, ${when}` : when) : spokenBase
             }
-            disabled={props.isReadOnly}
             onPressIn={() => props.onPressIn?.(item)}
             onPress={guardPress(() => props.onPress(item, computerId))}
             onLongPress={longPress}
@@ -278,6 +240,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
             <View style={[styles.lane, titleLine]}>
               <AgentSpinner
                 status={status}
+                finish={item.unread ? 'unread' : undefined}
                 workingMode={item.workingMode}
                 sleeping={sleeping}
                 largeQuestion
@@ -285,36 +248,42 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
             </View>
             <View style={styles.text}>
               <View style={styles.titleLine}>
-                <Text
-                  // Unread and needs-you rows stand a little heavier than settled ones.
-                  style={[
-                    styles.title,
-                    (item.unread || status === 'permission') && styles.titleUnread
-                  ]}
-                  numberOfLines={1}
-                >
-                  {name}
-                </Text>
+                <WorktreePill
+                  label={name}
+                  repoColor={props.repoColor}
+                  seed={item.repo || name}
+                  capped={Boolean(sessionTitle)}
+                />
+                {sessionTitle ? (
+                  <Text
+                    style={[
+                      styles.title,
+                      tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {sessionTitle}
+                  </Text>
+                ) : null}
                 {item.linkedPR ? (
-                  <RowPullRequest number={item.linkedPR.number} state={prState} />
+                  <RowPullRequest number={item.linkedPR.number} state={item.linkedPR.state ?? ''} />
                 ) : null}
                 <View style={styles.spacer} />
                 {failed ? (
                   <FailedLabel />
                 ) : agentKinds.length > 0 ? (
                   <ArrivalFade animate={fadesIn} style={styles.faces}>
-                    {agentKinds.slice(0, MAX_FACES).map((agentType, index) => (
+                    {agentKinds.slice(0, MAX_FACES).map((agent, index) => (
                       <View
-                        key={agentType}
+                        key={agent.paneKey}
                         style={[
                           styles.face,
-                          props.onBase && styles.cellOnBase,
                           item.isActive && styles.cellActive,
                           index > 0 && styles.faceStacked
                         ]}
                       >
-                        <View style={styles.toned}>
-                          <MobileAgentIcon agentId={agentType} size={14} />
+                        <View style={agent.running ? undefined : styles.toned}>
+                          <MobileAgentIcon agentId={agent.agentType} size={14} />
                         </View>
                       </View>
                     ))}
@@ -352,37 +321,16 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
                   ) : null}
                 </View>
               ) : null}
-              {props.unsavedName ? <WorktreeUnsavedName name={props.unsavedName} /> : null}
             </View>
           </AgentAgedPressable>
           {childCount > 0 && onToggleLineage ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !view.lineageCollapsed }}
-              accessibilityLabel={[childLabel, needYou].filter(Boolean).join(', ')}
-              hitSlop={CHILDREN_HIT_SLOP}
+            <WorkspaceFoldLine
+              count={childCount}
+              needingYou={props.childrenNeedingYou}
+              open={childrenOpen}
+              depth={depth}
               onPress={guardDragRelease(() => onToggleLineage({ row: item, view }))}
-              style={({ pressed }) => [
-                styles.children,
-                { paddingLeft: spacing.lg + (depth + 1) * LINEAGE_STEP },
-                pressed && styles.childrenPressed
-              ]}
-            >
-              <Text style={styles.childrenText} numberOfLines={1}>
-                {childLabel}
-                {needYou ? (
-                  <>
-                    {' · '}
-                    <Text style={styles.childrenNeedYou}>{needYou}</Text>
-                  </>
-                ) : null}
-              </Text>
-              {view.lineageCollapsed ? (
-                <ChevronRight size={13} color={colors.textMuted} />
-              ) : (
-                <ChevronDown size={13} color={colors.textMuted} />
-              )}
-            </Pressable>
+            />
           ) : null}
         </View>
       )}
@@ -390,14 +338,14 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   )
 }, areStructurallyEqual)
 
+const hasNonEmptyKey = (value: string): boolean => value !== ''
+
 // Below the parent's 21 pt state lane, which starts 11 pt down, with a small gap.
 const RAIL_PARENT_TOP = 11 + 21 + 6
-const CHILDREN_HIT_SLOP = { top: 6, bottom: 6 } as const
 
 const stylesSheet = themedStyleSheet((colors) => ({
   // Opaque on the page, so swipe actions stay hidden and the list scrolls cleanly under the bar.
   cell: { backgroundColor: colors.groupedPage },
-  cellOnBase: { backgroundColor: colors.bgBase },
   // The desktop's open workspace, as the card rows mark it.
   cellActive: { backgroundColor: colors.bgPanel },
   row: {
@@ -424,7 +372,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
-  titleUnread: { fontWeight: '500' },
+  titleUnread: { fontWeight: '600' },
   spacer: { flex: 1, minWidth: spacing.sm },
   faces: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   face: {
@@ -445,8 +393,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0,
     minHeight: type.rowSubtitle.lineHeight
   },
-  // The chat's name gives way early so the time after it always shows.
-  session: { flexShrink: 1, maxWidth: '70%' },
+  sessionFill: { flex: 1, minWidth: 0 },
+  // Cap prompt when where/health share Line 2 so project/computer remain legible.
+  sessionCapped: { flexShrink: 1, minWidth: 0, maxWidth: '55%' },
   whereRest: { flexShrink: 1, minWidth: 0 },
   // Takes what the time leaves, so a long trouble word can't push the time out.
   trouble: { flex: 1, flexDirection: 'row', alignItems: 'baseline', minWidth: 0 },
@@ -456,22 +405,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
   when: { marginLeft: 'auto', paddingLeft: spacing.sm, flexShrink: 0 },
   whenText: { ...type.meta, color: colors.textMuted },
   // Brand colour, toned down so a column of marks doesn't shout.
-  toned: { opacity: 0.55 },
-  children: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: -6,
-    paddingBottom: 10,
-    paddingRight: spacing.lg
-  },
-  childrenPressed: { opacity: 0.6 },
-  childrenText: { ...type.rowSubtitle, flexShrink: 1, color: colors.textMuted },
-  childrenNeedYou: { color: colors.agentQuestionText }
+  toned: { opacity: 0.55 }
 }))
-
-// Green is news: a workspace whose agents finished since you last opened it. Once read (its flag
-// cleared on arrival, or by Read), a live workspace settles to the idle dot.
-function settledStatus(status: WorktreeStatus | null, item: Worktree): WorktreeStatus | null {
-  return (status === 'active' || status === 'done') && !item.unread ? 'inactive' : status
-}

@@ -15,6 +15,8 @@ export type Status = WorktreeStatus
 
 type StatusIndicatorProps = Omit<React.ComponentProps<'span'>, 'title'> & {
   status: Status
+  /** A quiet finish not read yet: its dot is blue instead of grey. */
+  unread?: boolean
   showTooltip?: boolean
   tooltipSide?: StateIndicatorTooltipSide
 }
@@ -31,6 +33,7 @@ const AGENT_STATUS_TOOLTIP_STATUSES = new Set<Status>([
 
 const StatusIndicator = React.memo(function StatusIndicator({
   status,
+  unread = false,
   className,
   showTooltip = true,
   tooltipSide,
@@ -105,10 +108,9 @@ const StatusIndicator = React.memo(function StatusIndicator({
         <span
           className={cn(
             'block size-2 rounded-full',
-            status === 'done' || status === 'active'
-              ? // Quiet active terminals share the completed-session dot.
-                'bg-emerald-500'
-              : 'bg-neutral-500/40'
+            unread && (status === 'done' || status === 'active')
+              ? 'bg-unread'
+              : 'bg-muted-foreground/40'
           )}
         />
       </span>

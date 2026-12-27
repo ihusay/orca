@@ -224,7 +224,7 @@ function useLiveStatus(): PaletteLiveStatus | null {
 export function PaletteWorktreeStatusDot({
   worktree
 }: {
-  worktree: Pick<Worktree, 'id'>
+  worktree: Pick<Worktree, 'id' | 'isUnread'>
 }): React.JSX.Element | null {
   const live = useLiveStatus()
   const hasStructuredChat = useAppStoreFields(
@@ -254,7 +254,7 @@ export function PaletteWorktreeStatusDot({
   )
   return (
     <>
-      <StatusIndicator status={status} aria-hidden="true" />
+      <StatusIndicator status={status} unread={worktree.isUnread} aria-hidden="true" />
       <span className="sr-only">{getWorktreeStatusLabel(status)}</span>
     </>
   )
@@ -316,7 +316,7 @@ function RecentTabAttentionBadgeGlyph({
   badge: TerminalTabAttentionBadge
 }): React.JSX.Element {
   if (badge === 'unread') {
-    return <FilledBellIcon className="size-2.5 text-amber-500 drop-shadow-sm" />
+    return <FilledBellIcon className="size-2.5 text-unread-bell drop-shadow-sm" />
   }
   return <AgentStateDot state={badge} size="sm" title={null} />
 }

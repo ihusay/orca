@@ -2047,7 +2047,6 @@
     },
     "agentSpinner": {
       "monitoring": "Наблюдает за фоновыми задачами",
-      "unconfirmed": "Не удалось подтвердить",
       "sleeping": "В спящем режиме"
     },
     "agentStateDot": {
@@ -3879,6 +3878,15 @@
       "trustArchiveScriptFailed": "Не удалось добавить скрипт архивации в доверенные.",
       "keptUnconfirmed": "Не удалось выполнить проверку через Git, поэтому Orca сохранила рабочее пространство.",
       "keptListed": "По данным Git, по этому пути есть рабочая копия, поэтому Orca сохранила рабочее пространство."
+    },
+    "closeSession": {
+      "noTab": "У этой сессии нет открытой вкладки.",
+      "title": "Закрыть эту вкладку?",
+      "waiting": "{{title}} ждёт вас. При закрытии вкладки работа может остановиться.",
+      "working": "{{title}} ещё работает. При закрытии вкладки работа может остановиться."
+    },
+    "sessionMenu": {
+      "unavailable": "Переименовать этот сеанс отсюда нельзя."
     }
   },
   "navigation": {
@@ -5072,6 +5080,11 @@
       "rename": "Переименовать",
       "useDesktopWidth": "Использовать ширину компьютера",
       "fitToPhone": "Подогнать под телефон"
+    },
+    "regenerateTitle": {
+      "label": "Создать название заново",
+      "running": "Название создаётся заново…",
+      "failed": "Не удалось создать название заново. {{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "Прослушивание",
@@ -11178,7 +11191,11 @@
       "children_other": "{{count}} дочерних рабочих пространства",
       "more": "Ещё {{count}}",
       "pullRequest": "Пул-реквест {{state}}",
-      "showFewer": "Свернуть"
+      "showFewer": "Свернуть",
+      "sessions_one": "{{count}} сессия",
+      "sessions_other": "{{count}} сессии",
+      "sessions_few": "{{count}} сессии",
+      "sessions_many": "{{count}} сессий"
     }
   },
   "crashReport": {

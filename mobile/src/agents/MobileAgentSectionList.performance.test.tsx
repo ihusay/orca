@@ -247,6 +247,10 @@ it('hands the list 35 rows and 10 with news, at least 25 more per tap, and redra
   // Hidden Home tabs stay mounted but must release the shared age clock.
   expect(vi.getTimerCount()).toBe(1)
   act(() => renderer?.update(tab(homeData(LARGE_LIST_NOW + 60_000), false)))
+  // The rows' project colours stop reading too; what is left of them is only the cache's own expiry.
+  const queries = queryClient.getQueryCache().getAll()
+  expect(queries.map((query) => query.getObserversCount())).toEqual(queries.map(() => 0))
+  queryClient.clear()
   expect(vi.getTimerCount()).toBe(0)
   // Leaving Home redraws no row either.
   expect(vi.mocked(agentListPreview).mock.calls.length - rowRenders).toBe(0)

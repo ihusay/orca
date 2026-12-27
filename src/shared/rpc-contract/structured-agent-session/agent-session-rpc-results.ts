@@ -129,7 +129,7 @@ export type AgentSessionRpcResults = {
   'agentSession.queuedMessageUpdate': AgentSessionMutationResult<AgentSessionQueuedMessageUpdateResult>
   'agentSession.readVisual': AgentSessionReadVisualResult
   'agentSession.readVisualImage': AgentSessionReadVisualImageResult
-  'agentSession.regenerateName': { accepted: boolean }
+  'agentSession.regenerateName': { accepted: boolean; name?: string; error?: string }
   'agentSession.release': { released: true }
   'agentSession.rename': { name: string | null; applied: boolean }
   'agentSession.respondToApproval': AgentSessionMutationResult<AgentSessionPromptResult>

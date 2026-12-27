@@ -22,6 +22,8 @@ import { WorkspaceDeleteConfirmSheet } from './workspace-actions/workspace-delet
 import { useWorkspaceRowMenuActions } from './workspace-actions/use-workspace-row-menu-actions'
 import { useWorkspaceHandToBot } from './workspace-actions/use-workspace-hand-to-bot'
 import { useBottomDrawerFollowUp } from '../components/bottom-drawer/use-bottom-drawer-follow-up'
+import { HostSessionMenu } from './workspace-list/host-session-menu'
+import { HostSessionCloseConfirm } from './workspace-list/host-session-close-confirm'
 import type { HostScreenController } from './use-host-screen-controller'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
@@ -250,6 +252,9 @@ export function HostScreenOverlays({
           onConfirm={actions.dismissDeleteFailure}
           onCancel={actions.dismissDeleteFailure}
         />
+
+        <HostSessionCloseConfirm controller={controller} />
+        <HostSessionMenu controller={controller} />
       </BottomDrawerModalHost>
 
       <HostUpdateToast

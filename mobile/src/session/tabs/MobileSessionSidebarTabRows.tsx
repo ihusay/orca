@@ -68,6 +68,7 @@ function TabRow(props: TabProps) {
     >
       <SidebarRowMark
         state={row.dotState}
+        unread={row.unread}
         mark={<MobileSessionTabMark row={row} size={SIDEBAR_MARK_SIZE - 2} />}
       />
       <SidebarRowText
@@ -122,6 +123,7 @@ function SplitRow({
     >
       <SidebarRowMark
         state={badgeState}
+        unread={entry.unread}
         mark={<Columns2 size={SIDEBAR_MARK_SIZE - 2} color={iconColor} strokeWidth={2} />}
       />
       <SidebarRowText title={splitTitle} unread={entry.unread} />

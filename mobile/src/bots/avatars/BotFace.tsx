@@ -23,7 +23,7 @@ const SIZES = {
 } as const
 
 /** A bot's or room's round face with its state: an orange ring and "?" when it asks, a turning ring
- *  while it works, a green dot when it finished unread, faded with a moon when asleep. A usage-limit
+ *  while it works, a blue dot when it finished unread, faded with a moon when asleep. A usage-limit
  *  stop shows the amber gauge instead of a badge. */
 export function BotFace(props: {
   state: BotFaceState
@@ -79,7 +79,7 @@ export function BotFace(props: {
           <Text style={[styles.mark, { fontSize: size.mark, lineHeight: size.mark + 2 }]}>?</Text>
         </View>
       ) : state === 'new' ? (
-        <View style={[styles.badge, badge(colors.agentDone, size.dot)]} />
+        <View style={[styles.badge, badge(colors.unreadDot, size.dot)]} />
       ) : state === 'asleep' ? (
         <View style={[styles.badge, badge(colors.textMuted)]}>
           <Moon size={size.mark} color={colors.onAccent} fill={colors.onAccent} />

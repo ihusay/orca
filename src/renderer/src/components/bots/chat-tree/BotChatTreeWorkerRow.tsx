@@ -35,7 +35,7 @@ export function WorkerStateIcon({
     case 'asking-bot':
       // Still and dashed, so it never reads as a chat waiting on you.
       return (
-        <span className="block size-2.5 rounded-full border-[1.5px] border-dashed border-agent-working opacity-85" />
+        <span className="block size-2.5 rounded-full border-[1.5px] border-dashed border-agent-waiting opacity-85" />
       )
     case 'unreachable':
       return <AgentStateDot state="unverifiable" size="md" title={null} />

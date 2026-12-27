@@ -22,5 +22,5 @@ export function BotLineAgentMore({ agents }: { agents: readonly RuntimeWorktreeA
 
 const stylesSheet = themedStyleSheet((colors) => ({
   more: { fontSize: typography.metaSize, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  needsYou: { color: colors.statusAmber }
+  needsYou: { color: colors.agentQuestionText }
 }))

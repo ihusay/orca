@@ -1935,7 +1935,6 @@
     },
     "agentSpinner": {
       "monitoring": "Arka plan görevleri izleniyor",
-      "unconfirmed": "Doğrulanamadı",
       "sleeping": "Uyku modunda"
     },
     "agentStateDot": {
@@ -3703,6 +3702,15 @@
       "trustArchiveScriptFailed": "Arşiv betiğine güvenilemedi.",
       "keptUnconfirmed": "Git ile kontrol edilemedi, bu yüzden Orca çalışma alanını korudu.",
       "keptListed": "Git bu yolda bir checkout listelediği için Orca çalışma alanını korudu."
+    },
+    "closeSession": {
+      "noTab": "Bu oturumun açık sekmesi yok.",
+      "title": "Bu sekme kapatılsın mı?",
+      "waiting": "{{title}} sizi bekliyor. Sekmeyi kapatmak işlemi durdurabilir.",
+      "working": "{{title}} hâlâ çalışıyor. Sekmeyi kapatmak işlemi durdurabilir."
+    },
+    "sessionMenu": {
+      "unavailable": "Bu oturum buradan yeniden adlandırılamaz."
     }
   },
   "navigation": {
@@ -4810,6 +4818,11 @@
       "rename": "Yeniden Adlandır",
       "useDesktopWidth": "Masaüstü genişliğini kullan",
       "fitToPhone": "Telefona sığdır"
+    },
+    "regenerateTitle": {
+      "label": "Başlığı yeniden oluştur",
+      "running": "Başlık yeniden oluşturuluyor…",
+      "failed": "Başlık yeniden oluşturulamadı. {{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "Dinliyor",
@@ -10693,7 +10706,9 @@
       "children_other": "{{count}} alt çalışma alanı",
       "more": "{{count}} tane daha",
       "pullRequest": "Pull request {{state}}",
-      "showFewer": "Daha az göster"
+      "showFewer": "Daha az göster",
+      "sessions_one": "{{count}} oturum",
+      "sessions_other": "{{count}} oturum"
     }
   },
   "workspaceRepos": {

@@ -2001,7 +2001,6 @@
     },
     "agentSpinner": {
       "monitoring": "バックグラウンドタスクを監視中",
-      "unconfirmed": "確認できませんでした",
       "sleeping": "スリープ中"
     },
     "agentStateDot": {
@@ -3768,6 +3767,15 @@
       "trustArchiveScriptFailed": "アーカイブスクリプトの信頼設定に失敗しました。",
       "keptUnconfirmed": "Git で確認できなかったため、Orca はワークスペースを保持しました。",
       "keptListed": "Git にこのパスのチェックアウトが登録されているため、Orca はワークスペースを保持しました。"
+    },
+    "closeSession": {
+      "noTab": "このセッションには開いているタブがありません。",
+      "title": "このタブを閉じますか？",
+      "waiting": "{{title}} はあなたの対応を待っています。タブを閉じると停止する場合があります。",
+      "working": "{{title}} はまだ作業中です。タブを閉じると停止する場合があります。"
+    },
+    "sessionMenu": {
+      "unavailable": "このセッションの名前はここでは変更できません。"
     }
   },
   "navigation": {
@@ -4883,6 +4891,11 @@
       "rename": "名前を変更する",
       "useDesktopWidth": "デスクトップ幅を使う",
       "fitToPhone": "スマートフォンに合わせる"
+    },
+    "regenerateTitle": {
+      "label": "タイトルを再生成",
+      "running": "タイトルを再生成中…",
+      "failed": "タイトルを再生成できませんでした。{{reason}}"
     },
     "terminalLiveInputStatus": {
       "listening": "聞き取り中",
@@ -10810,7 +10823,9 @@
       "children_other": "子ワークスペース {{count}} 件",
       "more": "ほか {{count}} 件",
       "pullRequest": "PR {{state}}",
-      "showFewer": "表示を減らす"
+      "showFewer": "表示を減らす",
+      "sessions_one": "セッション {{count}} 件",
+      "sessions_other": "セッション {{count}} 件"
     }
   },
   "crashReport": {

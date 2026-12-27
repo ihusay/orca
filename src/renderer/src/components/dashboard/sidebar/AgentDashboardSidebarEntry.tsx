@@ -14,8 +14,8 @@ import { appStoreActions } from '@/store/actions'
 import { dashboardBucketLabel } from '@/components/dashboard/dashboard-bucket-label'
 
 const DASHBOARD_BUCKET_DOT_CLASS: Record<'working' | 'done' | 'idle', string> = {
-  working: 'bg-yellow-500',
-  done: 'bg-emerald-500',
+  working: 'bg-agent-working',
+  done: 'bg-muted-foreground',
   idle: 'bg-neutral-500/50'
 }
 

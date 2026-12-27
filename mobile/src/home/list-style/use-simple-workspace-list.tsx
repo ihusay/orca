@@ -51,6 +51,7 @@ export function useSimpleWorkspaceList(props: {
   onDelete: (row: Worktree, computerId?: string) => void
   onToggleCollapsed: (key: string) => void
   onToggleLineage: (item: WorkspaceListItem) => void
+  repoColorOf?: (row: Worktree) => string | undefined
   /** Bot rows keep their own drawing. */
   renderBotItem: (info: { item: WorkspaceListItem }) => ReactElement
 }) {
@@ -119,7 +120,16 @@ export function useSimpleWorkspaceList(props: {
     [renderFooter, sectionPhaseOf, reduced]
   )
 
-  const { computerTitle, isAway, onOpen, onOpenMenu, onDelete, renderBotItem, groupByRepo } = props
+  const {
+    computerTitle,
+    isAway,
+    onOpen,
+    onOpenMenu,
+    onDelete,
+    renderBotItem,
+    groupByRepo,
+    repoColorOf
+  } = props
   const { toggle: toggleLineage } = lineage
   const rowPhaseOf = useCombinedFoldPhase(lineage.phaseOf, inactive.phaseOf)
   const phaseFor = useCombinedFoldPhase(sectionPhaseOf, rowPhaseOf)
@@ -143,6 +153,7 @@ export function useSimpleWorkspaceList(props: {
               status={!away && hasWorktreeAgentState(row) ? getWorktreeDotStatus(row) : null}
               computer={computerTitle(row)}
               hideProject={groupByRepo && !view.showProjectName}
+              repoColor={repoColorOf?.(row)}
               childrenNeedingYou={away ? 0 : (childrenNeedingYou.get(attentionKeyOf(row)) ?? 0)}
               lastChild={isLastLineageChild(info.section.data, info.index)}
               computerId={computerOf(row)}
@@ -160,6 +171,7 @@ export function useSimpleWorkspaceList(props: {
       computerTitle,
       isAway,
       groupByRepo,
+      repoColorOf,
       childrenNeedingYou,
       attentionKeyOf,
       computerOf,

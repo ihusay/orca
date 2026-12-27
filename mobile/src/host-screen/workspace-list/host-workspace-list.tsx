@@ -45,7 +45,9 @@ import { swipeable, unsavedRename } from './host-workspace-row-edits'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useLatch, useWaitOver } from '../../home/feed-preview-layout'
 import { SimpleSectionBlock } from '../../home/list-style/SimpleSectionHeading'
-import { SimpleWorkspaceRow } from '../../home/list-style/SimpleWorkspaceRow'
+import { HostWorkspaceRow } from './host-workspace-row'
+import { useHostWorkspaceSessions } from './use-host-workspace-sessions'
+import { workspaceSessionsOpenKey } from '../../worktree/row-presentation/simple-session-row-state'
 import { isLastLineageChild } from '../../home/list-style/simple-workspace-fold'
 import {
   useChildrenNeedingYou,
@@ -172,6 +174,10 @@ export function HostWorkspaceList({
   const simplePhase = useCombinedFoldPhase(lineagePhaseOf, inactive.phaseOf)
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
+  const { withoutClosingSessions } = controller.sessionClose
+  const { open: openSessionMenu } = controller.sessionMenu
+  const { openSessions, toggleSessions, closeSession, justTappedClose } =
+    useHostWorkspaceSessions(controller)
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
   // The writes change identity with every catalog read; rows keep one callback so a poll that
@@ -188,6 +194,9 @@ export function HostWorkspaceList({
   // Opening a workspace reads its flag, as arriving at it on the desktop does.
   const openRow = useCallback(
     (row: Worktree, paneKey?: string) => {
+      if (justTappedClose()) {
+        return
+      }
       openWorktreeSession(
         row,
         paneKey,
@@ -196,7 +205,7 @@ export function HostWorkspaceList({
           : undefined
       )
     },
-    [isReadOnly, openWorktreeSession]
+    [isReadOnly, justTappedClose, openWorktreeSession]
   )
   const readRowAhead = useSessionReadAhead(controller, lineage.sections)
   const statusLive = connState === 'connected'
@@ -244,14 +253,30 @@ export function HostWorkspaceList({
           {bots.groupRow(item, view, isReadOnly) ??
             (!view.botFacts && !view.botChatLine && !view.botWorkspace ? (
               <FoldRow phase={simplePhase(section, index)} reduced={reduced}>
-                <SimpleWorkspaceRow
+                <HostWorkspaceRow
                   item={item}
+                  withoutClosingSessions={withoutClosingSessions}
+                  reduced={reduced}
+                  sessionsOpen={openSessions.has(workspaceSessionsOpenKey(item))}
+                  onToggleSessions={toggleSessions}
+                  onCloseSession={
+                    statusLive &&
+                    !isReadOnly &&
+                    item.botHome !== true &&
+                    !view.hostContextHealthLabel
+                      ? closeSession
+                      : undefined
+                  }
+                  onSessionLongPress={
+                    statusLive && !isReadOnly && !view.hostContextHealthLabel
+                      ? openSessionMenu
+                      : undefined
+                  }
                   view={view}
                   status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
-                  computer={null}
+                  statusLive={statusLive && !view.hostContextHealthLabel}
                   hideProject={groupBy === 'repo' && !view.showProjectName}
-                  onBase
-                  showChat
+                  repoColor={repoLookById.get(item.repoId)?.color ?? DEFAULT_REPO_BADGE_COLOR}
                   childrenNeedingYou={childrenNeedingYou.get(getWorktreeRowIdentity(item)) ?? 0}
                   lastChild={isLastLineageChild(section.data, index)}
                   isReadOnly={isReadOnly}
@@ -260,15 +285,6 @@ export function HostWorkspaceList({
                   onPress={openRow}
                   onLongPress={item.botHome === true ? undefined : setActionTarget}
                   onToggleLineage={isSearching ? undefined : toggleLineage}
-                  swipe={
-                    swipeable(item, view)
-                      ? {
-                          onToggleRead: toggleRead,
-                          onTogglePin: toggleRowPin,
-                          pinned: isWorktreePinned(item, pinnedIds)
-                        }
-                      : undefined
-                  }
                 />
               </FoldRow>
             ) : null) ?? (
@@ -336,7 +352,12 @@ export function HostWorkspaceList({
       offline,
       childrenNeedingYou,
       simplePhase,
-      toggleLineage
+      toggleLineage,
+      toggleSessions,
+      openSessions,
+      closeSession,
+      withoutClosingSessions,
+      openSessionMenu
     ]
   )
 
