@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalSearchParams, useNavigation, usePathname } from 'expo-router'
+import { useBackClaim } from '../navigation/use-back-claim'
+import { hostOs } from '../platform/host-os'
+import { useRouteShown } from '../navigation/route-shown'
 import { useLeaveHostList, useRouteHandoff } from '../navigation/route-handoff'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
@@ -25,6 +28,8 @@ import { peekStoredHost, useHostScreenIdentity } from './identity/use-host-scree
 import { useHostScreenState } from './use-host-screen-state'
 import { useHostViewSettings } from './view-settings/use-host-view-settings'
 import { summarizeActiveWorkspaceFilters } from '#shared/workspace-view/workspace-row-filters'
+import { useHostSessionMenu } from './workspace-actions/use-host-session-menu'
+import { useHostSessionClose } from './workspace-actions/use-host-session-close'
 import { useHostWorktreeActions } from './workspace-actions/use-host-worktree-actions'
 import type { OnRowPatched } from './workspace-actions/use-host-worktree-row-writes'
 import { useHostWorktreeCatalog } from './catalog/use-host-worktree-catalog'
@@ -52,6 +57,8 @@ export type HostScreenProps = {
    *  read marks and statuses here. Never changes. */
   onRowPatched?: OnRowPatched
 }
+
+const holdBack = (): boolean => true
 
 export function useHostScreenController({
   embedded = false,
@@ -201,6 +208,24 @@ export function useHostScreenController({
     router,
     state
   })
+  const sessionClose = useHostSessionClose({
+    client,
+    hostId,
+    hidden,
+    hostCapabilities,
+    fetchWorktrees: catalog.fetchWorktrees,
+    setActionError: state.setActionError
+  })
+  const sessionMenu = useHostSessionMenu({
+    client,
+    hostCapabilities,
+    hostId,
+    hidden,
+    fetchWorktrees: catalog.fetchWorktrees
+  })
+  // An iPhone's edge swipe mustn't leave the page: its rows swipe, and the top-left button leaves.
+  const holdsBack = useRouteShown() && !embedded && !hidden && hostOs() === 'ios'
+  useBackClaim(holdsBack ? holdBack : null, 'screen-guard')
   const { navigationSeqRef } = actions
   useEffect(() => {
     navigationSeqRef.current += 1
@@ -307,6 +332,9 @@ export function useHostScreenController({
     router,
     sectionsResult,
     dismissRouteNotice,
+    sessionClose,
+    sessionMenu,
+    statusPending,
     settings,
     state,
     newBot: {

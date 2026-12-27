@@ -2,11 +2,9 @@ import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { AgentChildRowModel } from '#shared/agent-status/presentation/agent-child-row-model'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
-import {
-  buildAgentRowLineageTree,
-  flattenAgentRowLineage,
-  type AgentRowNode
-} from '../agent-row-lineage'
+import { flattenAgentRowLineage, type AgentRowNode } from '../agent-row-lineage'
+import { workspaceMainSessions } from '../workspace-main-sessions'
+import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import {
   collapsedChildrenSignalState,
   hidesUnreadAgent,
@@ -58,10 +56,7 @@ export function WorktreeAgentList({
     () => flattenAgentRowLineage(agents).filter((node) => node.depth === 0),
     [agents]
   )
-  const summaryAgents = useMemo(() => {
-    const lineage = buildAgentRowLineageTree(agents)
-    return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows : agents
-  }, [agents])
+  const sessions = useMemo(() => workspaceMainSessions(agents, statusLive), [agents, statusLive])
   const [expanded, setExpanded] = useState(false)
   // Disclosure state lives in a module cache; this counter only re-renders after a toggle.
   const [, setDisclosureRevision] = useState(0)
@@ -69,7 +64,7 @@ export function WorktreeAgentList({
     toggleDisclosure(key)
     setDisclosureRevision((revision) => revision + 1)
   }, [])
-  const usesSummary = !fullList && summaryAgents.length > 1
+  const usesSummary = !fullList && sessions.length > 1
 
   const renderSubagent = (node: AgentRowNode, childRow: AgentChildRowModel): ReactNode => (
     <WorktreeAgentRow
@@ -165,9 +160,8 @@ export function WorktreeAgentList({
     <View style={styles.list}>
       {usesSummary ? (
         <WorktreeAgentSummary
-          agents={summaryAgents}
+          sessions={sessions}
           expanded={expanded}
-          unread={hidesUnreadAgent(agents)}
           now={now}
           onToggle={() => setExpanded((value) => !value)}
         />

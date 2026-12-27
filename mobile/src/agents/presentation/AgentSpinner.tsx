@@ -10,6 +10,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { ArrivalFade } from '../../components/motion/ArrivalFade'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
+import { ProgressRing } from './ProgressRing'
 import { AGENT_FAILURE_COLOR, AgentQuestionIcon } from './AgentStateDot'
 import { AgentWorkingSpinner } from './AgentWorkingSpinner'
 
@@ -38,6 +39,8 @@ type AgentSpinnerProps = {
   sleeping?: boolean
   status: AgentSpinnerStatus | null
   workingMode?: AgentWorkingMode
+  /** A working program's own percentage, 0 to 100: the ring fills to it instead of turning. */
+  progress?: number
   paused?: boolean
   visibilityKey?: string
   /** For columns with room: a "?" needs more size than a dot to read. */
@@ -76,6 +79,7 @@ function AgentStatusGlyph({
   status,
   sleeping = false,
   workingMode,
+  progress,
   paused,
   visibilityKey,
   largeQuestion
@@ -120,6 +124,14 @@ function AgentStatusGlyph({
         accessibilityLabel={t('components.agentSpinner.unconfirmed', 'Couldn’t confirm')}
       >
         <View style={styles.dashedRing} />
+      </View>
+    )
+  }
+
+  if (status === 'working' && progress !== undefined) {
+    return (
+      <View style={styles.wrapper}>
+        <ProgressRing size={STATUS_SLOT_SIZE} percent={progress} />
       </View>
     )
   }

@@ -109,6 +109,12 @@ export function MobileHomeWorkspaceList(props: {
       onToggleLineage
     ]
   )
+  const repoColorOf = useCallback(
+    (row: Worktree) =>
+      repoLookById.get(homeRepoKey(computerOf(row) ?? '', row.repoId))?.color ??
+      DEFAULT_REPO_BADGE_COLOR,
+    [repoLookById, computerOf]
+  )
   const simpleList = useSimpleWorkspaceList({
     sections: props.sections,
     allRows: props.allRows,
@@ -124,6 +130,7 @@ export function MobileHomeWorkspaceList(props: {
     onDelete: props.onDelete,
     onToggleCollapsed,
     onToggleLineage,
+    repoColorOf,
     renderBotItem
   })
   return (
