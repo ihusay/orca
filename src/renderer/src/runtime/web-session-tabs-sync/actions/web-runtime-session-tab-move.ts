@@ -3,7 +3,9 @@ import type {
   RuntimeMobileSessionTabMove,
   RuntimeMobileSessionTabMoveResult
 } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '../../../store/index'
+import { isFrameDrawnServerWorkspace } from '../frame-drawn/frame-drawn-server-workspace-set'
 import { unwrapRuntimeRpcResult } from '../../rpc/calls/runtime-rpc-result'
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
 import {
@@ -32,6 +34,12 @@ export async function moveWebRuntimeSessionTab(
   if (!environmentId || !isWebRuntimeSessionActive(environmentId)) {
     return false
   }
+  // A web page never moves a tab twice: once layout frames draw the workspace, layout.apply does it.
+  const isDrawnFromFrames = (): boolean =>
+    isWebClientLocation() && isFrameDrawnServerWorkspace(environmentId, args.worktreeId)
+  if (isDrawnFromFrames()) {
+    return false
+  }
   const intentOwner = captureWebSessionIntentOwner(environmentId)
   const callEnvironment = captureRuntimeEnvironmentCall(environmentId, intentOwner.pairingRevision)
 
@@ -53,6 +61,10 @@ export async function moveWebRuntimeSessionTab(
       args.tabId,
       args.targetGroupId
     )
+    if (isDrawnFromFrames()) {
+      clearWebSessionReorderIntent(intentOwner, args.worktreeId, args.targetGroupId)
+      return false
+    }
     const toHostTabId = (tabId: string): string => resolveHostBackedTabId(tabId) ?? tabId
     const movedHostTabId =
       args.kind === 'reorder' ? resolveHostBackedTabId(args.tabId) : toHostTabId(args.tabId)

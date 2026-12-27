@@ -110,12 +110,16 @@ export function subscribeRuntimeLayout(
     void open(true)
   }
 
-  /** A fresh snapshot of what main holds; the stream is sound, so its server is not asked and no budget is spent. */
+  /** A fresh snapshot of what main holds, now also for a lost stream; its server is not asked and no budget is spent. */
   const redraw = (): void => {
     if (state === 'connecting') {
       redrawsNext = true
     } else if (state === 'live') {
       release()
+      void open()
+    } else if (reopenTimer) {
+      clearTimeout(reopenTimer)
+      reopenTimer = null
       void open()
     }
   }

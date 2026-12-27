@@ -133,3 +133,5 @@
 1 src/renderer/src/store/terminals/tabs/terminal-tab-navigation.ts
 2 src/renderer/src/store/workspace-layout/frames/workspace-layout-frame-slices.ts
 1 src/renderer/src/store/workspace-layout/frames/workspace-layout-frame-store-view.ts
+1 src/renderer/src/runtime/workspace-layout/server/web-server-layout-stream.ts # keeps this window's split widths, in a viewed workspace too
+1 src/renderer/src/web/preload-api/workspaces/web-workspace-session-api.ts # filters the stored session, which must keep every other entry
