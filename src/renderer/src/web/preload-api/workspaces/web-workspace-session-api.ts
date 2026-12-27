@@ -11,6 +11,8 @@ import type {
 } from '#shared/workspace-session/workspace-session-state-types'
 import { sanitizeWebRuntimeWorkspaceSession } from './web-workspace-session'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
+import { isFrameDrawnServerWorkspace } from '@/runtime/web-session-tabs-sync/frame-drawn/frame-drawn-server-workspace-set'
+import { normalizeWorkspaceSessionKeyToWorkspaceId } from '#shared/workspace/identity/workspace-scope'
 import { SESSION_STORAGE_KEY, readJson, writeJson } from '../web-storage'
 
 export function sessionStorageKeyForHost(hostId?: string | null): string {
@@ -44,12 +46,31 @@ function readStoredSession(hostId?: string | null): WorkspaceSessionState {
   return sanitizeWebRuntimeWorkspaceSession(readJson(key, getDefaultWorkspaceSession(), storage))
 }
 
+/** The server's layout lists these files: opened again from here, one closed elsewhere would come back everywhere. */
+function withoutSharedFiles(session: WorkspaceSessionState): WorkspaceSessionState {
+  const environmentId = requireActiveEnvironmentOrNull()?.id
+  return !environmentId || !session.openFilesByWorktree
+    ? session
+    : {
+        ...session,
+        openFilesByWorktree: Object.fromEntries(
+          Object.entries(session.openFilesByWorktree).filter(
+            ([key]) =>
+              !isFrameDrawnServerWorkspace(
+                environmentId,
+                normalizeWorkspaceSessionKeyToWorkspaceId(key)
+              )
+          )
+        )
+      }
+}
+
 export function storeWorkspaceSession(
   session: WorkspaceSessionState,
   hostId?: string | null
 ): void {
   const key = sessionStorageKeyForHost(hostId)
-  const saved = sanitizeWebRuntimeWorkspaceSession(session)
+  const saved = sanitizeWebRuntimeWorkspaceSession(withoutSharedFiles(session))
   try {
     writeJson(key, saved, window.sessionStorage)
   } catch {

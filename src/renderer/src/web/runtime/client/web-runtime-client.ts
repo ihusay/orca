@@ -15,6 +15,7 @@ import { WebRuntimeConnectionTransport } from './web-runtime-connection-transpor
 import type { WebRuntimeCredentialSource } from '../security/web-runtime-credential-source'
 import { subscribeWebRuntimeFileWatch } from './web-runtime-file-watch-subscription'
 import type { WebRuntimeConnectionState } from './web-runtime-connection-frame-router'
+import { noteWebControlConnection } from './web-control-connection-ref'
 import {
   pinWebRuntimeSubscription,
   sharedRequestSubscriptionOptions,
@@ -63,6 +64,9 @@ export class WebRuntimeClient {
         allowKeyMigration: options.allowKeyMigration,
         assertCurrent: options.assertCurrent,
         onStateChanged: (state) => {
+          if (options.status) {
+            noteWebControlConnection(state === 'connected')
+          }
           if (state === 'auth-failed') {
             this.statusOwner?.authenticationRejected()
           }

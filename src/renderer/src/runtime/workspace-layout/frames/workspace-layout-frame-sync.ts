@@ -6,6 +6,7 @@ import {
   type FramePatchSelectionsTaken
 } from '@/store/slices/tabs/moved-tab-selection'
 import { useAppStore } from '@/store/index'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { createDraftOverlay } from '@/store/status-transaction/draft-overlay'
 import type { AppState } from '@/store/types'
 import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
@@ -76,8 +77,8 @@ export type WorkspaceLayoutFrameSync = terminalFrames.LayoutFrameTerminalQueries
   close: () => void
   /** A frame this window made from what it already holds (a paired server's new handles). */
   receive: (frame: WorkspaceLayoutChangeFrame) => void
-  /** These workspaces have just started drawing from frames: each takes the full build. */
-  redraw: (keys: Iterable<string>) => void
+  /** These workspaces take the full build; `evenIfClosed` draws a lost stream's last layout, panes included. */
+  redraw: (keys: Iterable<string>, evenIfClosed?: boolean) => void
   /** The frames stopped drawing every workspace: the next draw of each takes the full build. */
   release: () => void
 }
@@ -104,6 +105,7 @@ export function openWorkspaceLayoutFrameSync(
   let live = false
   let snapshotReceived = false
   let flushQueued = false
+  let redrawsClosed = false
   let streamOpen = true
   const isLocalSource = source.target.kind === 'local' && !source.subscribeParams?.environmentId
   const closedTabs = isLocalSource ? createFrameClosedTerminalTabs() : null
@@ -175,14 +177,16 @@ export function openWorkspaceLayoutFrameSync(
     const liveTitles = observedApply ? liveTitlesAcrossFlush(store) : null
     markWorkspacesShown(cache, shown, unshown, paneTreeKeys, builtKeys)
     // Pane trees fold into the same store write when the stream is open.
-    const trees = streamOpen
-      ? framePaneTreesPatch(
-          hasPatchKeys(patch) ? createDraftOverlay(base, patch) : base,
-          cache,
-          paneTreeKeys,
-          drawn
-        )
-      : { patch: {}, waiting: paneTreeKeys }
+    const trees =
+      streamOpen || redrawsClosed
+        ? framePaneTreesPatch(
+            hasPatchKeys(patch) ? createDraftOverlay(base, patch) : base,
+            cache,
+            paneTreeKeys,
+            drawn
+          )
+        : { patch: {}, waiting: paneTreeKeys }
+    redrawsClosed = false
     paneTreeKeys = trees.waiting
     const treePatch = trees.patch
     // A write that throws midway leaves nothing known.
@@ -323,11 +327,12 @@ export function openWorkspaceLayoutFrameSync(
     },
     receive,
     release: () => resetDrawn(),
-    redraw: (keys) => {
+    redraw: (keys, evenIfClosed = false) => {
       const redrawn = [...keys]
       drawnElsewhere.forget(redrawn)
       markWorkspacesUnshown(cacheStore.current, shown, unshown, redrawn)
-      if (streamOpen) {
+      redrawsClosed ||= evenIfClosed
+      if (streamOpen || evenIfClosed) {
         scheduleFlush()
       }
     },
@@ -359,6 +364,10 @@ let startupFrames: WorkspaceLayoutFrameSync | null = null
 
 /** After restore: the window's one layout stream shows the frames' workspaces from now on. */
 export function showStartupLayoutFrames(): void {
+  // A web page has no main of its own; its server's stream comes from showServerLayoutFrames.
+  if (isWebClientLocation()) {
+    return
+  }
   // Kept for the document's life: a local stream ends only with main, and a re-run boot reuses it.
   if (!startupFrames) {
     startupFrames = openWorkspaceLayoutFrameSync(useAppStore)

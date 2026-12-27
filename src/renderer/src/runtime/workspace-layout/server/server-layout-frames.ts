@@ -36,6 +36,11 @@ import { openWorkspaceLayoutFrameSync } from '../frames/workspace-layout-frame-s
 import { provideServerLayoutApplyRoutes } from './server-layout-apply-routes'
 import { trackAwaitedServerFrames } from './awaited-server-frames'
 import { createPureClientFreezeController } from './pure-client-freeze-controller'
+import {
+  createWebPartitionController,
+  followWebServerConnection,
+  keepOwnSplitWidths
+} from './web-server-layout-stream'
 import { createServerEditorHandover } from './server-layout-editor-handover'
 import { forgetTextsHadOf } from './stored-texts-known-here'
 import { createServerFramesStore, type FramesStore } from './server-frames-store'
@@ -99,7 +104,10 @@ function openServerFrames(
     isGated: (key) => gated.has(key),
     serverLayout: (key) => translator.serverLayout(key)
   })
-  const pureFreeze = createPureClientFreezeController(environmentId, () => store.getState())
+  const isWeb = isWebClientLocation()
+  const pureFreeze = isWeb
+    ? createWebPartitionController(environmentId)
+    : createPureClientFreezeController(environmentId, () => store.getState())
   /** Gates `keys`; a workspace leaving the gate that is still this server's returns to the mirror.
    *  `serverRemoved`: a live stream's frame took unlisted ones away, so they have nothing to return. */
   const gate = (keys: ReadonlySet<string>, serverRemoved = false, releasePure = false): void => {
@@ -116,7 +124,8 @@ function openServerFrames(
       getState: () => store.getState(),
       pairedDeviceId: () => pairedDeviceIdOf(store, environmentId),
       serverLayout: (key) => translator.serverLayout(key),
-      onAnswered: () => admitNew()
+      onAnswered: () => admitNew(),
+      retriesUnanswered: isWeb
     })
   const awaited = trackAwaitedServerFrames(
     environmentId,
@@ -185,14 +194,31 @@ function openServerFrames(
     viewReport.reset()
     reportCurrent()
   }
-  const stopControlWatch = onServerControlConnected(environmentId, reportAgain)
-  const frameStore = createServerFramesStore(store, environmentId, () => gated)
+  const onReconnected = (): void => {
+    reportAgain()
+    if (handover.retryUnanswered()) {
+      admitNew()
+    }
+  }
+  const web = isWeb
+    ? followWebServerConnection(
+        environmentId,
+        onReconnected,
+        // The snapshot itself asks again: it may show what a lost answer left open.
+        () => void handover.retryUnanswered(),
+        () => live
+      )
+    : null
+  const stopControlWatch = web?.close ?? onServerControlConnected(environmentId, reportAgain)
+  const own = isWeb ? keepOwnSplitWidths : undefined
+  const frameStore = createServerFramesStore(store, environmentId, () => gated, own)
 
   const handleWaitTimer = followServerHandles(translator, (frame) => sync.receive(frame))
   const sync = openWorkspaceLayoutFrameSync(frameStore, {
-    target: { kind: 'local' },
+    target: isWeb ? { kind: 'environment', environmentId } : { kind: 'local' },
     positionKey: environmentId,
-    subscribeParams: { environmentId },
+    // A desktop's own main fans the server's stream out to its windows.
+    subscribeParams: isWeb ? {} : { environmentId },
     owns: () => owns,
     // Only gated workspaces: a handed-back one is the mirror's, whatever the frozen frames still hold.
     draws: (state) => {
@@ -275,6 +301,7 @@ function openServerFrames(
     },
     arrivingFiles: translator.arrivingFiles,
     onStatus: (status) => {
+      web?.noteStatus(status)
       // Pure-client servers never handBack() on transient disconnects; only refusal or downgrade/removal exits.
       if (status.state === 'refused') {
         handBack(true)
@@ -325,10 +352,15 @@ function openServerFrames(
           environmentId,
           worktreeId,
           translator,
-          redraw: () => sync.redraw([worktreeId]),
+          // A web page's refusal can come after its stream dropped: the last layout is drawn back.
+          redraw: () => sync.redraw([worktreeId], isWeb),
           capabilities: serverCapabilities()
         })
       : null
+  )
+  web?.blockPlacement(
+    (key) => gated.has(key),
+    (key) => sync.redraw([key], true)
   )
   releaseShown = sync.release
   sync.start()
@@ -363,10 +395,6 @@ function openServerFrames(
 /** Opens one stream per reachable server advertising the capability; reopens on a new runtime or
  *  pairing, and closes when the server is removed or stops advertising it. */
 export function installServerLayoutFrames(store: FramesStore): () => void {
-  // Paired web has no desktop main to fan out layout.subscribe({ environmentId }) from.
-  if (isWebClientLocation()) {
-    return () => {}
-  }
   // Before any frame: a held tab the restored session no longer has must not come back.
   pruneDesktopCreatedServerTabs(store.getState())
   const streams = createServerStreamReconciler(
@@ -403,9 +431,6 @@ let installed: (() => void) | null = null
 
 /** After restore: each capable paired server's workspaces draw from its stream from now on. */
 export function showServerLayoutFrames(): void {
-  if (isWebClientLocation()) {
-    return
-  }
   // Kept for the document's life: a re-run boot reuses the streams already open.
   installed ??= installServerLayoutFrames(useAppStore)
   if (import.meta.env.MODE === 'e2e') {

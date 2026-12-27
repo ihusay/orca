@@ -11,7 +11,10 @@ export type FramesStore = {
 export function createServerFramesStore(
   store: FramesStore,
   environmentId: string,
-  gated: () => ReadonlySet<string>
+  gated: () => ReadonlySet<string>,
+  /** What the window keeps of its own in what a frame draws. */
+  withOwn: (state: AppState, patch: Partial<AppState>) => Partial<AppState> = (_state, patch) =>
+    patch
 ): FramesStore & { isApplying: () => boolean } {
   let applying = false
   return {
@@ -22,7 +25,7 @@ export function createServerFramesStore(
       const previous = applying
       applying = true
       try {
-        store.setState(patch)
+        store.setState(withOwn(store.getState(), patch))
         if (patch.browserPagesByWorkspace || patch.browserTabsByWorktree) {
           applyPendingBrowserActivity(store.getState(), environmentId, gated())
         }
