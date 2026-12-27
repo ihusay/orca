@@ -125,6 +125,16 @@ export class TabCloseRefusals {
     }
     const { mainSurfaces, tabEdits, tabs } = this.deps
     const user = isUserClose(options.reason)
+    if (expectedTerminalHandle === null) {
+      const exactPane = user && tab.id === tabId
+      return snapshot.tabs.some(
+        (row) =>
+          row.type === 'terminal' &&
+          row.parentTabId === tab.parentTabId &&
+          (!exactPane || row.leafId === tab.leafId) &&
+          !tabEdits.sessionRowTerminals.handleOf(worktreeId, row)
+      )
+    }
     // Main stops the pane's current binding, which can be newer than the listed row.
     const surfaces = user ? mainSurfaces.started : null
     if (surfaces?.ownsWorkspace(worktreeId)) {

@@ -152,7 +152,8 @@ export const WORKTREE_CATALOG_METHODS = [
               seesAgent: agentsSeenBy(context),
               includeEmptyChats: true,
               includeAgentObservation: params.includeAgentObservation,
-              hostReadMarks: ownsHostReadMarks(context.callerScope)
+              hostReadMarks: ownsHostReadMarks(context.callerScope),
+              agentTabs: ownsHostReadMarks(context.callerScope)
             }
           ),
           context,

@@ -44,7 +44,8 @@ import {
 import { agentToolDisplayName } from '../../../../shared/agent-status/presentation/agent-tool-preview'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getAgentRowPrimaryText } from '../../../../shared/agent-status/presentation/agent-row-primary-text'
-import { useAgentRowConversationName } from './rows/use-agent-row-conversation-name'
+import { AgentRowPinMark } from './rows/AgentRowPinMark'
+import { useAgentRowConversationNaming } from './rows/use-agent-row-conversation-name'
 import { agentRowTimeAt, lastEnteredDoneAt } from './rows/agent-finished-timestamp'
 import { agentChildRowMessageLine } from '@/lib/agent-status/presentation/agent-child-row-text'
 import { agentNoUpdateText } from '@/lib/agent-status/presentation/agent-no-update-text'
@@ -188,7 +189,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   const doneAt = lastEnteredDoneAt(agent)
   // Why: a row known only by its terminal title has no real clock.
   const rowAt = startedAt === null && doneAt === null ? null : agentRowTimeAt(agent)
-  const conversationName = useAgentRowConversationName(agent)
+  const { name: conversationName, pinned } = useAgentRowConversationNaming(agent)
   const prompt = conversationName ?? getAgentRowPrimaryText(agent.entry)
   // Why: prompt is '' when unknown, so fall back to the state label to keep the row labeled.
   const displayLabel =
@@ -397,6 +398,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             {label}
             {elsewhere ? <AgentElsewhereLabel label={elsewhere} highlighted={highlighted} /> : null}
+            {pinned && <AgentRowPinMark />}
             {childCountBadge}
             {showModel && model ? (
               <span
@@ -413,6 +415,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         ) : (
           <>
             {label}
+            {pinned && <AgentRowPinMark />}
             {childCountBadge}
           </>
         )}

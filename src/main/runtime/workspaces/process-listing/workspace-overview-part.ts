@@ -11,6 +11,7 @@ import { THREAD_HOME_GROUP_PREFIX } from '#shared/folder-workspaces/thread-home'
 import { projectGroupIdFromRepoId } from '#shared/folder-workspaces/folder-workspace-worktree'
 import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { isLegacyThreadHomeFolder, isThreadFolder } from '../../repositories/thread-home'
+import { tabListHomeSessionId } from '../../session-tabs/chat/bot-home-snapshot'
 import { runtimeHiddenHostIds, withoutHiddenHosts } from '../catalog/runtime-visible-catalog'
 import { buildWorktreeListingPage } from '../catalog/worktree-listing-host-scope'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
@@ -18,6 +19,7 @@ import type { RuntimeWorktreePsSummaryLookup } from './runtime-worktree-summary-
 import type { WorkspaceOverview, WorkspaceOverviewDeps } from './workspace-overview-contract'
 import type { RuntimeLeafRecord } from '../../terminal/records/runtime-terminal-state-records'
 import { worktreePsChatStatus } from './worktree-ps-chat-status'
+import { WorktreeAgentTabs } from './worktree-agent-tabs'
 import { loadWorktreePsHelpers, worktreePsView } from './worktree-ps-viewer'
 
 type PsHelpers = Awaited<ReturnType<typeof loadWorktreePsHelpers>>
@@ -106,7 +108,13 @@ function dropClosedThreadFolders(
 }
 
 export class WorkspaceOverviewPart implements WorkspaceOverview {
-  constructor(private readonly deps: WorkspaceOverviewDeps) {}
+  private readonly agentTabs: WorktreeAgentTabs
+
+  constructor(private readonly deps: WorkspaceOverviewDeps) {
+    this.agentTabs = createWorktreeAgentTabs(deps)
+    deps.chats.structuredSessionStartup.onInventorySettled = (known) =>
+      this.agentTabs.chatTabsRead(known)
+  }
 
   async getWorktreePs(
     limit = 200,
@@ -119,6 +127,7 @@ export class WorkspaceOverviewPart implements WorkspaceOverview {
       hostReadMarks = false,
       includeEmptyChats = false,
       includeAgentObservation = false,
+      agentTabs = false,
       seesAgent
     }: {
       /** For a viewer who sees these agents alone, and no terminal (`agentsSeenBy`). */
@@ -131,6 +140,8 @@ export class WorkspaceOverviewPart implements WorkspaceOverview {
       hostReadMarks?: boolean
       includeEmptyChats?: boolean
       includeAgentObservation?: boolean
+      /** Rows name their tabs and places: the owner's `worktree.ps` readers only. */
+      agentTabs?: boolean
     } = {}
   ): Promise<RuntimeWorktreePsResult> {
     if (!Number.isInteger(limit) || limit <= 0) {
@@ -190,11 +201,12 @@ export class WorkspaceOverviewPart implements WorkspaceOverview {
     }
 
     // Apply per-host pagination so hosts sorting last cannot disappear behind a global cap (#18104).
-    const page = buildWorktreeListingPage(
+    const listed = buildWorktreeListingPage(
       [...summaries.values()].sort(ps.compareWorktreePs),
       limit,
       withoutHiddenHosts(records.terminalHostScope.knownHostIds(), runtimeHiddenHostIds(host.store))
     )
+    const page = agentTabs ? this.agentTabs.attach(listed) : listed
     return includeAgentWait
       ? ps.attachRuntimeWorktreeAgentRowWaits(page, rowSources, { input, records })
       : page
@@ -281,4 +293,29 @@ export class WorkspaceOverviewPart implements WorkspaceOverview {
       }
     }
   }
+}
+
+function createWorktreeAgentTabs({
+  mainSurfaces,
+  window,
+  host,
+  events,
+  tabs,
+  chats
+}: WorkspaceOverviewDeps): WorktreeAgentTabs {
+  return new WorktreeAgentTabs({
+    snapshots: tabs.mobileSessionTabsByWorktree,
+    homeSessionId: (worktreeId) => tabListHomeSessionId(host.store, worktreeId),
+    holdsTab: (worktreeId, tabId) => mainSurfaces.started?.ownedTabOf(worktreeId, tabId) != null,
+    hydrate: (worktreeId) => {
+      tabs.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktreeId, {
+        allowAttachedWindow: true,
+        onlyRuntimeOwnedTerminals: true
+      })
+      tabs.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktreeId)
+    },
+    hasAuthoritativeWindow: () => window.hasAuthoritativeWindow(),
+    restoreChatTabs: () => chats.structuredSessionStartup.restoreTabs(),
+    rowsChanged: () => events.worktreeRowsChanges.changed()
+  })
 }

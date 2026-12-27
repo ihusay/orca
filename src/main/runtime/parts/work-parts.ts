@@ -221,6 +221,7 @@ export function createWorkParts(
   })
   const overview = new WorkspaceOverviewPart({
     input,
+    mainSurfaces,
     window,
     host,
     records,
@@ -232,6 +233,7 @@ export function createWorkParts(
     mail,
     tabs,
     threads,
+    chats,
     registry: later.registry
   })
   const hostMoves = new HostMovesPart({

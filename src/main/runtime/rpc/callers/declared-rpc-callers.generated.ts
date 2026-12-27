@@ -118,7 +118,7 @@ const CALLERS_31: RpcMethodCallers = {
   teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'hostList' }
 }
 const CALLERS_32: RpcMethodCallers = {
-  phone: 'refused',
+  phone: 'execution-host',
   teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'ownWorkspace', member: true }
 }
 
@@ -1399,10 +1399,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'session.tabs.createTerminal': CALLERS_9,
   'session.tabs.list': CALLERS_10,
   'session.tabs.listAll': CALLERS_5,
-  'session.tabs.move': {
-    phone: 'execution-host',
-    teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'ownWorkspace', member: true }
-  },
+  'session.tabs.move': CALLERS_32,
   'session.tabs.movePaneToNewTab': {
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'ownWorkspace' }
@@ -1415,7 +1412,10 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'session.tabs.terminalShellChoices': CALLERS_9,
   'session.tabs.unsubscribe': CALLERS_10,
   'session.tabs.unsubscribeAll': CALLERS_6,
-  'session.tabs.updatePaneLayout': CALLERS_32,
+  'session.tabs.updatePaneLayout': {
+    phone: 'refused',
+    teammate: { class: 'scoped', hostWindow: 'none', homeTabs: 'ownWorkspace', member: true }
+  },
   'settings.get': CALLERS_3,
   'settings.getAgentLaunch': CALLERS_28,
   'settings.getTerminalQuickCommands': CALLERS_3,

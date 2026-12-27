@@ -46,6 +46,8 @@ export type RuntimeMobileSessionTerminalTab = {
   parentLayout?: TerminalLayoutSnapshot
   color?: string | null
   isPinned?: boolean
+  /** The host's pin, false too; `isPinned` is true or absent for older clients. Old hosts omit it. */
+  hostPinned?: boolean
   viewMode?: 'terminal' | 'chat'
   launchDraft?: string
   launchDraftCreatedAt?: number
@@ -167,6 +169,8 @@ export type RuntimeMobileSessionAgentTab = {
   viewerOnly?: true
   color?: string | null
   isPinned?: boolean
+  /** The host's pin, false too; `isPinned` is true or absent for older clients. Old hosts omit it. */
+  hostPinned?: boolean
   isActive: boolean
 }
 
