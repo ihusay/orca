@@ -30,6 +30,7 @@ import { hostScopeKey } from '../../query/host-query-key'
 import { isHostNotConnectedError } from '../../query/host-query-errors'
 import { refetchHostQueryAfterInFlight } from '../../query/host-event-router'
 import { useHostCatalogPollIntervals } from './host-list-poll-interval'
+import { useHostWorktreeRead } from './use-host-worktree-read'
 import { useConfirmedChatRows, useHostCatalogDiscovery } from './use-host-catalog-discovery'
 import {
   isHostListQuery,
@@ -243,22 +244,29 @@ export function useHostWorktreeCatalog(args: {
   }, [client, relayHostsSnapshot, relays, relaysRuledOut, servers.data, servers.dataUpdatedAt])
 
   const fetchWorktrees = useCallback(
-    async (options: { allowDuringModal?: boolean } = {}) => {
+    async (options: { allowDuringModal?: boolean; servers?: boolean } = {}) => {
       if (!hostId) {
         return
       }
-      const query = queryClient
-        .getQueryCache()
-        .find({ queryKey: hostWorktreeCatalogKey(hostId), exact: true })
-      if (!query) {
+      const cache = queryClient.getQueryCache()
+      // `servers` reads the rows of servers this computer reaches, which its own list lacks.
+      const queries = options.servers
+        ? cache.findAll({
+            queryKey: hostScopeKey(hostId),
+            predicate: ({ queryKey }) => queryKey[2] === hostServerWorkspacesQuery.family
+          })
+        : cache.findAll({ queryKey: hostWorktreeCatalogKey(hostId), exact: true })
+      if (queries.length === 0) {
         return
       }
       applyDuringModalRef.current ||= options.allowDuringModal === true
       // After any read in flight: it may predate the change this read is for.
-      refetchHostQueryAfterInFlight(queryClient, query)
+      queries.forEach((query) => refetchHostQueryAfterInFlight(queryClient, query))
     },
     [hostId, queryClient]
   )
+
+  const readWorktreesNow = useHostWorktreeRead(clientRef, hostId)
 
   const startWorktreeRefresh = useCallback(() => {
     if (!client || connState !== 'connected') {
@@ -324,6 +332,7 @@ export function useHostWorktreeCatalog(args: {
 
   return {
     fetchWorktrees,
+    readWorktreesNow,
     onRefresh,
     refreshGeneration,
     refreshing,

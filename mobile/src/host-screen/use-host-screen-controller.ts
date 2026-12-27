@@ -1,6 +1,10 @@
+import { useHostSessionActions } from './workspace-actions/use-host-session-actions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalSearchParams, useNavigation, usePathname } from 'expo-router'
+import { useBackClaim } from '../navigation/use-back-claim'
+import { hostOs } from '../platform/host-os'
+import { useRouteShown } from '../navigation/route-shown'
 import { useLeaveHostList, useRouteHandoff } from '../navigation/route-handoff'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
@@ -52,6 +56,8 @@ export type HostScreenProps = {
    *  read marks and statuses here. Never changes. */
   onRowPatched?: OnRowPatched
 }
+
+const holdBack = (): boolean => true
 
 export function useHostScreenController({
   embedded = false,
@@ -201,6 +207,17 @@ export function useHostScreenController({
     router,
     state
   })
+  const { sessionClose, sessionMarks, sessionMenu, sessionToast } = useHostSessionActions({
+    client,
+    hostId,
+    hidden,
+    hostCapabilities,
+    hostName: state.hostName,
+    catalog
+  })
+  // An iPhone's edge swipe mustn't leave the page: its rows swipe, and the top-left button leaves.
+  const holdsBack = useRouteShown() && !embedded && !hidden && hostOs() === 'ios'
+  useBackClaim(holdsBack ? holdBack : null, 'screen-guard')
   const { navigationSeqRef } = actions
   useEffect(() => {
     navigationSeqRef.current += 1
@@ -307,6 +324,11 @@ export function useHostScreenController({
     router,
     sectionsResult,
     dismissRouteNotice,
+    sessionClose,
+    sessionMarks,
+    sessionMenu,
+    sessionToast,
+    statusPending,
     settings,
     state,
     newBot: {

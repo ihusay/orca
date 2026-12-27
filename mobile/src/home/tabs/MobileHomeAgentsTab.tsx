@@ -35,6 +35,7 @@ import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import { useAgentRowRepoColors } from '../../worktree/row-presentation/use-agent-row-repo-colors'
 import {
   getDisclosureChoice,
   setDisclosureChoice,
@@ -120,6 +121,7 @@ export function MobileHomeAgentsTab(props: {
   )
   // Bulk actions reach every row the list holds, never only the shown slice.
   const listed = useMemo(() => agentListRowsIn(list.sections), [list.sections])
+  const repoColorOf = useAgentRowRepoColors(listed, data.allClients, props.active)
   // Reading a thread that woke ends its mark, though nothing in it is unread.
   const unreadRows = useMemo(
     () =>
@@ -339,6 +341,7 @@ export function MobileHomeAgentsTab(props: {
         groupBy={view.groupBy}
         hosts={hosts}
         nameDesktop={list.nameDesktop}
+        repoColorOf={repoColorOf}
         handlers={props.handlers}
         actions={sectionActions}
         onClearDone={clearDone}

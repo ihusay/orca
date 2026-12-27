@@ -20,6 +20,7 @@ const PLAIN_FIELDS = [
   'attentionTurnAt',
   'personSentAt',
   'latestPrompt',
+  'latestUserPrompt',
   'model',
   'fallbackModel',
   'steering',
