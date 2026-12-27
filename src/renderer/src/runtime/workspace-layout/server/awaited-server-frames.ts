@@ -1,7 +1,6 @@
 // Workspaces of a paired server whose own layout is still to be drawn: it can bring the tab of a file
 // whose unsaved text waits here.
 
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { AppState } from '@/store/types'
 import { resolveWantedServerStreams } from './server-layout-stream-policy'
 
@@ -63,13 +62,10 @@ export function awaitsServerFrames(
     return stream.awaits(workspaceKey)
   }
   // The stream opens on the same status change that lets a text be recovered.
-  return (
-    !isWebClientLocation() &&
-    resolveWantedServerStreams(
-      state.runtimeEnvironments.filter(({ id }) => id === environmentId),
-      state.runtimeStatusByEnvironmentId
-    ).has(environmentId)
-  )
+  return resolveWantedServerStreams(
+    state.runtimeEnvironments.filter(({ id }) => id === environmentId),
+    state.runtimeStatusByEnvironmentId
+  ).has(environmentId)
 }
 
 /** The open stream showed what it has of this workspace: no layout at all, or one without tabs. */

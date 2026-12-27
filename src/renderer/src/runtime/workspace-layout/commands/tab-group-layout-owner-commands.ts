@@ -1,6 +1,7 @@
 // Main frames/reconnect snapshots draw moves and select them unless selection changed; divider ratios persist on release.
 
 import { useAppStore } from '@/store/index'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { TabSplitDirection } from '@/store/slices/tabs/tabs-slice-contract'
 import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
 import type { WindowLayoutCommand } from '@/runtime/workspace-layout/commands/layout-apply-send'
@@ -270,6 +271,10 @@ export function setGroupRatioThroughLayoutOwner(
     return false
   }
   state.setTabGroupSplitRatio(worktreeId, nodePath, ratio)
+  // A web page's split widths are its own.
+  if (isWebClientLocation()) {
+    return true
+  }
   // Send split identity with the ratio so main refuses it if this path now names another split.
   const intent = splitRatioIntentAt(layout, nodePath, ratio)
   if (intent && layout !== useAppStore.getState().layoutByWorktree[worktreeId]) {
