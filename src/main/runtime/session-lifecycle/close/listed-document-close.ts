@@ -6,6 +6,7 @@ import {
 } from './close-mobile-editor-session-tab'
 import {
   delegatedMobileSessionTabClose,
+  refuseUnagreedPinnedClose,
   refusedMobileSessionTabClose,
   type MobileSessionTabCloseOptions,
   type MobileSessionTabCloseOutcome
@@ -27,7 +28,7 @@ export class ListedDocumentClose {
     closed: Promise<boolean>
     declined: MobileSessionTabCloseOutcome
   } {
-    const { browser } = this.deps
+    const { browser, mainSurfaces } = this.deps
     const { worktreeId, options, snapshot, tab } = ask
     if (tab.type === 'browser') {
       return {
@@ -36,6 +37,10 @@ export class ListedDocumentClose {
         ),
         declined: refusedMobileSessionTabClose('retirement-owner')
       }
+    }
+    if (tab.type === 'agent-session') {
+      // The one pin decision, before the window hears of it or anything stops; a later pin loses.
+      refuseUnagreedPinnedClose(mainSurfaces.started, worktreeId, tab, options)
     }
     return {
       closed:

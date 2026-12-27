@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
-import { useTransientToast } from '../../components/feedback/TransientToast'
 import { useHostMutation, type HostMutationPhase } from '../../query/host-mutation'
 import {
   captureChatRenameBaseline,
@@ -16,6 +15,8 @@ export type HostSessionTarget = {
   hostId: string | undefined
   row: Worktree
   agent: RuntimeWorktreeAgentRow
+  /** Opened from the page's "More actions" button, which stands in for the row's swipes too. */
+  swipes: boolean
 }
 
 /** The session whose long-press menu is open, and its rename's writes, which outlive the menu. */
@@ -24,7 +25,7 @@ export function useHostSessionMenu({
   hostCapabilities,
   hostId,
   hidden,
-  fetchWorktrees
+  fetchWorktrees,
 }: {
   client: RpcClient | null
   hostCapabilities: readonly string[]
@@ -36,13 +37,18 @@ export function useHostSessionMenu({
   if (target && (hidden || target.hostId !== hostId)) {
     setTarget(null)
   }
-  const { message, showToast } = useTransientToast()
   const chatRenameWrite = useHostMutation(chatRename, { hostId: hostId ?? '', client })
   const terminalRenameWrite = useHostMutation(terminalRename, { hostId: hostId ?? '', client })
   const { mutate: renameChat } = chatRenameWrite
   const { mutate: renameTerminal } = terminalRenameWrite
   const open = useCallback(
-    (row: Worktree, agent: RuntimeWorktreeAgentRow) => setTarget({ hostId, row, agent }),
+    (row: Worktree, agent: RuntimeWorktreeAgentRow) =>
+      setTarget({ hostId, row, agent, swipes: false }),
+    [hostId]
+  )
+  const openWithSwipes = useCallback(
+    (row: Worktree, agent: RuntimeWorktreeAgentRow) =>
+      setTarget({ hostId, row, agent, swipes: true }),
     [hostId]
   )
   const close = useCallback(() => setTarget(null), [])
@@ -84,7 +90,10 @@ export function useHostSessionMenu({
           call
         )
       } else if (agent.address) {
-        await renameTerminal({ terminal: agent.address, title: name, worktreeId: row.worktreeId }, call)
+        await renameTerminal(
+          { terminal: agent.address, title: name, worktreeId: row.worktreeId },
+          call
+        )
       }
       readRow(row)
     },
@@ -93,8 +102,8 @@ export function useHostSessionMenu({
   return {
     target,
     open,
+    openWithSwipes,
     close,
-    message,
     rename,
     renameBlocked: {
       chat: chatRenameWrite.blockedOffline,

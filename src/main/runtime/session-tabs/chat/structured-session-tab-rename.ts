@@ -7,6 +7,8 @@ export type SessionTabProps = {
   isPinned?: boolean
   viewMode?: 'terminal' | 'chat'
   customTitle?: string | null
+  /** A phone's pin: refused where main's layout does not hold the tab, rather than saved beside it. */
+  onlyThroughMainLayout?: true
 }
 
 export async function renameStructuredSessionConversation(

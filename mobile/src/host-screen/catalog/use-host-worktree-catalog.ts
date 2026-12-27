@@ -30,6 +30,7 @@ import { hostScopeKey } from '../../query/host-query-key'
 import { isHostNotConnectedError } from '../../query/host-query-errors'
 import { refetchHostQueryAfterInFlight } from '../../query/host-event-router'
 import { useHostCatalogPollIntervals } from './host-list-poll-interval'
+import { useHostWorktreeRead } from './use-host-worktree-read'
 import { useConfirmedChatRows, useHostCatalogDiscovery } from './use-host-catalog-discovery'
 import {
   isHostListQuery,
@@ -265,6 +266,8 @@ export function useHostWorktreeCatalog(args: {
     [hostId, queryClient]
   )
 
+  const readWorktreesNow = useHostWorktreeRead(clientRef, hostId)
+
   const startWorktreeRefresh = useCallback(() => {
     if (!client || connState !== 'connected') {
       return
@@ -329,6 +332,7 @@ export function useHostWorktreeCatalog(args: {
 
   return {
     fetchWorktrees,
+    readWorktreesNow,
     onRefresh,
     refreshGeneration,
     refreshing,

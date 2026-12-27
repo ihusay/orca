@@ -44,6 +44,8 @@ export type RuntimeWorktreeAgentRow = {
   workingMode?: AgentWorkingMode
   agentType: AgentType | null
   prompt: string
+  /** The newest message a person wrote, only when `prompt` is another sender's; null if nobody wrote one. Old hosts omit it. */
+  latestUserPrompt?: string | null
   taskTitle: string | null
   displayName: string | null
   /** The name desktop's compact row leads with (rename, chat or live title). Old hosts omit it. */
@@ -80,6 +82,21 @@ export type RuntimeWorktreeAgentRow = {
   thread?: ThreadState
   /** Orders it as desktop's thread list does: the person's last message, else its turn's or state's start. Old hosts omit it. */
   placedAt?: number
+  /** Its open tab; absent with none, or several, or when `agentsHaveTabOrder` is absent. */
+  tab?: RuntimeWorktreeAgentTab
+  /** When the host made this chat; terminals and old hosts omit it. */
+  sessionCreatedAt?: number
+}
+
+export type RuntimeWorktreeAgentTab = {
+  /** Its exact `session.tabs.list` row, one pane of a split: what a close names. */
+  id: string
+  /** The whole tab, shared by a split's panes: what a pin names. */
+  pinTabId: string
+  pinned: boolean
+  /** Its place among the workspace's panes, as the tab bar shows them. */
+  order: number
+  canPin: boolean
 }
 
 export type RuntimeWorktreePsSummary = {
@@ -116,6 +133,9 @@ export type RuntimeWorktreePsSummary = {
   smartAt?: number
   /** Set by a host that writes sort stamps: clients sort Recent and Smart by them alone. */
   sortedByStamps?: true
+  /** This host says which agents have tabs, so one without `tab` has none open. Absent from old hosts and while
+   *  the tabs are not read yet: clients then keep the order the rows came in. */
+  agentsHaveTabOrder?: true
   createdAt?: number
   creatorProvenance?: Worktree['creatorProvenance']
   botOwner?: Worktree['botOwner']

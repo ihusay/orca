@@ -6,6 +6,7 @@ import type { MainLayoutRowClose } from './main-layout-row-close'
 import {
   committedMobileSessionTabClose,
   delegatedMobileSessionTabClose,
+  refuseUnagreedPinnedClose,
   type MobileSessionTabCloseOptions,
   type MobileSessionTabCloseOutcome
 } from './mobile-session-tab-close-outcome'
@@ -28,7 +29,7 @@ export class ListedTabClose {
   constructor(
     private readonly deps: Pick<
       SessionTabClosingDeps,
-      'window' | 'records' | 'catalog' | 'sessions' | 'browser' | 'tabs'
+      'mainSurfaces' | 'window' | 'records' | 'catalog' | 'sessions' | 'browser' | 'tabs'
     >,
     private readonly refusals: TabCloseRefusals,
     private readonly closes: {
@@ -94,6 +95,7 @@ export class ListedTabClose {
     if (echoRefusal) {
       return echoRefusal
     }
+    refuseUnagreedPinnedClose(this.deps.mainSurfaces.started, worktreeId, tab, options)
     const stillCurrent = closesTab
       ? undefined
       : panes.capturePane(worktreeId, { tabId: tab.parentTabId, leafId: tab.leafId })
