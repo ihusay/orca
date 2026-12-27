@@ -21,7 +21,7 @@ import {
   disambiguateProjectedTerminalTitles,
   terminalRows
 } from './old-client-session-terminal-rows'
-import { groupsInLayoutOrder } from './old-client-group-order'
+import { groupsInLayoutOrder } from '../tab-groups/group-layout-order'
 import { resolveGroupTab } from '../client-views/workspace-layout-views'
 import type { DesktopLayoutView, LayoutContentFacts } from '../persistence/workspace-layout-beside'
 import type { LayoutContentTab, LayoutTab, WorkspaceLayout } from '../workspace-layout-model'

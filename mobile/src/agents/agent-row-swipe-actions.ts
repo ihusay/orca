@@ -29,6 +29,24 @@ export function clearSwipeAction(
   }
 }
 
+export function readSwipeAction(
+  unread: boolean,
+  onPress: () => void,
+  colors: MobilePalette,
+  t: Translate
+): SwipeRowAction {
+  return {
+    label: unread ? t('agents.swipe.read', 'Read') : t('agents.swipe.unread', 'Unread'),
+    accessibilityLabel: unread
+      ? t('agents.actions.markRead', 'Mark as read')
+      : t('agents.actions.markUnread', 'Mark as unread'),
+    icon: unread ? Eye : EyeOff,
+    background: colors.accentBlue,
+    foreground: colors.onAccent,
+    onPress
+  }
+}
+
 /** Right swipe flips read, left swipe clears; only what the desktop gave a verdict for. */
 export function agentRowSwipeActions(
   row: AgentListRow,
@@ -41,16 +59,7 @@ export function agentRowSwipeActions(
     leading:
       row.unread === undefined || row.offline
         ? undefined
-        : {
-            label: unread ? t('agents.swipe.read', 'Read') : t('agents.swipe.unread', 'Unread'),
-            accessibilityLabel: unread
-              ? t('agents.actions.markRead', 'Mark as read')
-              : t('agents.actions.markUnread', 'Mark as unread'),
-            icon: unread ? Eye : EyeOff,
-            background: colors.accentBlue,
-            foreground: colors.onAccent,
-            onPress: () => handlers.onSetRead([row], unread)
-          },
+        : readSwipeAction(unread, () => handlers.onSetRead([row], unread), colors, t),
     trailing:
       row.clearable && !row.offline
         ? clearSwipeAction(() => handlers.onClear([row]), colors, t)

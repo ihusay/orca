@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
@@ -12,6 +12,7 @@ import {
   toggleDisclosure
 } from '../../worktree/agent-lineage/agent-child-disclosure'
 import {
+  mainSessionsInTabOrder,
   workspaceMainSessions,
   type MainSession
 } from '../../worktree/agent-lineage/workspace-main-sessions'
@@ -43,7 +44,8 @@ type Props = {
   isReadOnly?: boolean
   unsavedName?: string
   sessionsOpen: boolean
-  withoutClosingSessions: (item: Worktree) => Worktree
+  /** The row without closing sessions and with marks just set. */
+  drawnRow: (item: Worktree) => Worktree
   reduced: boolean
   /** The finger has stayed on the title row, a moment before its tap ends. */
   onPressIn?: (item: Worktree) => void
@@ -52,22 +54,36 @@ type Props = {
   onToggleLineage?: (item: WorkspaceListItem) => void
   onToggleSessions: (item: Worktree) => void
   onSessionLongPress?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
+  onSessionMore?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
   onCloseSession?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
+  onSetSessionRead?: (item: Worktree, agent: RuntimeWorktreeAgentRow, read: boolean) => void
+  /** Its sessions changed places, so a tap already on its way may miss. */
+  onRowsMoved: () => void
+  justMoved: () => boolean
 }
 
 /** A workspace on its computer's page: its title row, its sessions while open, then its child workspaces' fold. */
 export const HostWorkspaceRow = memo(function HostWorkspaceRow(props: Props) {
-  const { view, sessionsOpen, statusLive, withoutClosingSessions, onPress, onToggleLineage } = props
+  const { view, sessionsOpen, statusLive, drawnRow, onPress, onToggleLineage } = props
   const styles = useThemedStyles(stylesSheet)
-  const item = useMemo(
-    () => withoutClosingSessions(props.item),
-    [withoutClosingSessions, props.item]
-  )
-  const sessions = useMemo(
-    () => workspaceMainSessions(sessionsByRecency(item.agents), statusLive),
-    [item.agents, statusLive]
-  )
+  const item = useMemo(() => drawnRow(props.item), [drawnRow, props.item])
+  const sessions = useMemo(() => {
+    const recent = workspaceMainSessions(sessionsByRecency(item.agents), statusLive)
+    return item.agentsHaveTabOrder ? mainSessionsInTabOrder(recent) : recent
+  }, [item.agents, item.agentsHaveTabOrder, statusLive])
+  const order = sessions.map(({ row }) => sessionRowKey(row)).join('\n')
+  const { onRowsMoved } = props
   const open = sessionsOpen && sessions.length > 0
+  // Null while closed: rows nobody sees move nothing, and folding is the user's own doing.
+  const drawnOrder = open ? order : null
+  const lastDrawnOrder = useRef(drawnOrder)
+  useLayoutEffect(() => {
+    const before = lastDrawnOrder.current
+    lastDrawnOrder.current = drawnOrder
+    if (before !== null && drawnOrder !== null && before !== drawnOrder) {
+      onRowsMoved()
+    }
+  }, [drawnOrder, onRowsMoved])
   const phase = useSessionsFoldPhase(open, props.reduced)
   const depth = Math.min(Math.max(0, view.lineageDepth ?? 0), 2)
   const childCount = view.lineageChildCount ?? 0
@@ -90,7 +106,7 @@ export const HostWorkspaceRow = memo(function HostWorkspaceRow(props: Props) {
         repoColor={props.repoColor}
         isReadOnly={props.isReadOnly}
         unsavedName={props.unsavedName}
-        settling={item !== props.item}
+        settling={item.agents?.length !== props.item.agents?.length}
         onPressIn={props.onPressIn}
         onPress={press}
         onLongPress={props.onLongPress}
@@ -146,10 +162,16 @@ function HostSession({
 }) {
   const { row: agent, subagents } = session
   const [disclosed, setDisclosed] = useState(() => isDisclosureOpen(disclosureKey(agent.paneKey)))
-  const toggle = useCallback((paneKey: string) => {
-    toggleDisclosure(disclosureKey(paneKey))
-    setDisclosed(isDisclosureOpen(disclosureKey(paneKey)))
-  }, [])
+  const { justMoved } = row
+  const toggle = useCallback(
+    (paneKey: string) => {
+      if (!justMoved()) {
+        toggleDisclosure(disclosureKey(paneKey))
+        setDisclosed(isDisclosureOpen(disclosureKey(paneKey)))
+      }
+    },
+    [justMoved]
+  )
   const open = subagents.length > 0 && disclosed
   const shared = {
     item,
@@ -157,7 +179,9 @@ function HostSession({
     isReadOnly: row.isReadOnly,
     onPress: row.onPress,
     onLongPress: row.onSessionLongPress,
-    onClose: row.onCloseSession
+    onMore: row.onSessionMore,
+    onClose: row.onCloseSession,
+    onSetRead: row.onSetSessionRead
   }
   return (
     <>

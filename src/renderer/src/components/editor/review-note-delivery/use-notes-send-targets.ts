@@ -26,7 +26,7 @@ import {
   deriveNotesSendAgentTargets,
   type NotesSendAgentTarget
 } from '@/lib/agent-session/messaging/notes-send-agent-targets'
-import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
+import { useWorktreeAgentRowsInTabOrder } from '@/components/sidebar/workspace-card/activity/use-workspace-agent-tab-order'
 import type { CrossWindowNotesSendTarget } from '#shared/window-ownership/window-ownership-contracts'
 import {
   orderSendTargetsByWorktreeAgentRows,
@@ -102,7 +102,7 @@ function createNotesSendTargetsSelector(
 
 /** One workspace's agents that notes can go to, in its agent-row order. */
 export function useNotesSendTargets(worktreeId: string): OrderedSendTarget[] {
-  const agentRows = useWorktreeAgentRows(worktreeId)
+  const agentRows = useWorktreeAgentRowsInTabOrder(worktreeId)
   const worktree = useAppStoreFields(
     WORKTREE_FIELDS,
     useShallow((state) => {

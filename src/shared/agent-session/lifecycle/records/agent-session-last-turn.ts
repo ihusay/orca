@@ -13,6 +13,8 @@ export type AgentSessionLastTurn = {
   /** When a person last sent the chat a message; absent when none did, and from older builds. */
   personSentAt?: number
   prompt?: string
+  /** The summary's `latestUserPrompt`. */
+  userPrompt?: string | null
   reply?: string
 }
 
@@ -46,6 +48,7 @@ export function isAgentSessionLastTurn(value: unknown): value is AgentSessionLas
       (typeof value.interruptedTurnKey === 'string' &&
         /^[a-f0-9]{64}$/.test(value.interruptedTurnKey))) &&
     (!('prompt' in value) || isPreview(value.prompt)) &&
+    (!('userPrompt' in value) || value.userPrompt === null || isPreview(value.userPrompt)) &&
     (!('reply' in value) || isPreview(value.reply))
   )
 }

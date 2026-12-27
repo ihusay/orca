@@ -1,3 +1,7 @@
+import {
+  isOrcaNotePrompt,
+  isPromptWrittenByOrca
+} from '#shared/agent-status/presentation/orca-written-prompt'
 import { isRestartContinuationMessage } from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
@@ -72,18 +76,34 @@ export function flattenSingleLine(text: string | null | undefined): string {
   return text?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
+/** The newest thing a person asked it; null when only agents or Orca wrote to it. */
 export function latestAgentPromptPreview(
-  agent: Pick<RuntimeWorktreeAgentRow, 'prompt'> | undefined
+  agent: Pick<RuntimeWorktreeAgentRow, 'prompt' | 'latestUserPrompt'> | undefined
 ): string | null {
   if (!agent) {
     return null
   }
-  const trimmed = agent.prompt.trim()
-  if (!trimmed || isRestartContinuationMessage(trimmed)) {
+  const prompt =
+    (agent.latestUserPrompt === undefined ? agent.prompt : agent.latestUserPrompt) ?? ''
+  const trimmed = prompt.trim()
+  // A terminal, or an older host, tells only the newest prompt, whoever wrote it.
+  if (!trimmed || isPromptWrittenByOrca(trimmed) || isRestartContinuationMessage(trimmed)) {
     return null
   }
-  const raw = flattenSingleLine(getAgentRowPrimaryText({ prompt: agent.prompt }))
+  return promptPreviewLine(prompt)
+}
+
+function promptPreviewLine(prompt: string): string | null {
+  const raw = flattenSingleLine(getAgentRowPrimaryText({ prompt }))
   return raw ? markdownPreviewLine(raw) : null
+}
+
+/** What names a session without a title: a person's words, else the task another agent gave it. */
+export function untitledSessionLine(agent: RuntimeWorktreeAgentRow): string | null {
+  return (
+    latestAgentPromptPreview(agent) ??
+    (isOrcaNotePrompt(agent.prompt.trim()) ? null : promptPreviewLine(agent.prompt))
+  )
 }
 
 /** Resolves Line 1 session title and Line 2 latest user prompt, suppressing restart boilerplate, agent-type placeholders and duplicates. */
@@ -92,7 +112,7 @@ export function resolveSimpleChatLines(args: {
   agent:
     | Pick<
         RuntimeWorktreeAgentRow,
-        'prompt' | 'agentType' | 'conversationName' | 'conversationForked'
+        'prompt' | 'latestUserPrompt' | 'agentType' | 'conversationName' | 'conversationForked'
       >
     | undefined
 }): { sessionTitle: string | null; latestPrompt: string | null } {
