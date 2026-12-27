@@ -32,6 +32,7 @@ import type {
   UntypedReplyMethod
 } from '#shared/rpc-contract/rpc-typed-call'
 import { RUNTIME_CONNECTION_CHANGED_MESSAGE } from './web-runtime-request-registry'
+import { webPlacementSendGuard } from './web-placement-send-guard'
 
 export type WebRuntimeResultCaller = {
   <Method extends TypedReplyMethod>(
@@ -164,7 +165,8 @@ async function callPinnedToRuntime(
   timeoutMs: number | undefined,
   expectedEnvironmentRuntimeId: string | undefined,
   forceStatusProbe?: true,
-  callOptions?: { signal?: AbortSignal; onDispatched?: () => void; responseTimeoutMs?: number }
+  callOptions?: { signal?: AbortSignal; onDispatched?: () => void; responseTimeoutMs?: number },
+  beforeSend?: () => void
 ): Promise<RuntimeRpcResponse<unknown>> {
   if (method === 'status.get') {
     return probeRuntimeStatus(client, params, timeoutMs, forceStatusProbe, callOptions?.signal)
@@ -176,6 +178,7 @@ async function callPinnedToRuntime(
         ? { responseTimeoutMs: callOptions.responseTimeoutMs }
         : {}),
       signal: callOptions?.signal,
+      beforeSend,
       onDispatched: callOptions?.onDispatched
     })
   }
@@ -193,6 +196,7 @@ async function callPinnedToRuntime(
       : {}),
     signal: callOptions?.signal,
     expectedConnectionEpoch: probed.epoch,
+    beforeSend,
     onDispatched: callOptions?.onDispatched
   })
 }
@@ -239,6 +243,8 @@ export async function callEnvironmentEnvelope<TResult = unknown>(
   if (manuallyDisconnectedEnvironmentIds.has(environment.id)) {
     return manuallyDisconnectedResponse(environment, { requestSent: false })
   }
+  const guardPlacement = webPlacementSendGuard(environment.id, method, params)
+  guardPlacement?.()
   const response = await runtimeCallQueuePool.enqueue(
     environment.id,
     method,
@@ -247,6 +253,8 @@ export async function callEnvironmentEnvelope<TResult = unknown>(
       if (manuallyDisconnectedEnvironmentIds.has(environment.id)) {
         return Promise.resolve(manuallyDisconnectedResponse(environment, { requestSent: false }))
       }
+      // Here too, or a move would wait for the connection only to be refused then.
+      guardPlacement?.()
       return callPinnedToRuntime(
         getClientForEnvironment(environment),
         method,
@@ -254,7 +262,8 @@ export async function callEnvironmentEnvelope<TResult = unknown>(
         timeoutMs,
         expectedEnvironmentRuntimeId,
         forceStatusProbe,
-        callOptions
+        callOptions,
+        guardPlacement
       )
     },
     0,

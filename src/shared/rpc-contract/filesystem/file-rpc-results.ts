@@ -11,6 +11,12 @@ import type { DirEntry } from '../../file-listing/directory-entry'
 import type { DirEntryPage } from '../../file-listing/file-dir-page'
 import type { MarkdownDocument } from '../../file-listing/file-document'
 import type { RuntimeFileListResult } from '../../file-listing/runtime-file-list'
+import type { HtmlPreviewLink } from '../../file-preview/html-host'
+import type {
+  UltraplanCollectResult,
+  UltraplanListResult,
+  UltraplanPublishResult
+} from '../../file-preview/ultraplan-contract'
 import type { SearchResult } from '../../file-search/code-search-types'
 import type { RuntimeTerminalPathResolution } from '../../terminal/runtime-terminal-file-path'
 
@@ -24,7 +30,9 @@ export type RuntimeServerDirectoryListing = {
 export type FileRpcResults = {
   'files.browseServerDir': RuntimeServerDirectoryListing
   'files.formatText': EditorFormatResult
+  'files.hostHtml': HtmlPreviewLink
   'files.listAll': string[]
+  'files.listHtmlPreviews': HtmlPreviewLink[]
   'files.listMarkdownDocuments': MarkdownDocument[]
   'files.open': RuntimeFileOpenResult
   'files.openDiff': RuntimeFileOpenResult
@@ -41,4 +49,8 @@ export type FileRpcResults = {
   'files.searchPaths': RuntimeFileListResult
   'files.stat': PathStat & { ctime?: number }
   'files.statTerminalArtifact': PathStat & { ctime?: number }
+  'files.ultraplanCollect': UltraplanCollectResult
+  'files.ultraplanList': UltraplanListResult
+  'files.ultraplanPublish': UltraplanPublishResult
+  'files.unhostHtml': { revoked: boolean }
 }

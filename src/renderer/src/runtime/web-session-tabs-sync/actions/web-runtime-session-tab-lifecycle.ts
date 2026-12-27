@@ -104,6 +104,8 @@ export async function closeWebRuntimeSessionTab(args: {
   pinConfirmed?: boolean
   /** A held close re-sent, not a fresh click; marked so only to hosts that accept the mark. */
   replay?: true
+  /** False when the caller sends a lost close again itself. */
+  replaysUndelivered?: false
 }): Promise<WebRuntimeSessionTabCloseOutcome> {
   return whileFrameDrawnCloseIsUnanswered(resolveTabEnvironmentId(args.environmentId), args, () =>
     callWebRuntimeSessionTabMethod('session.tabs.close', args)
@@ -179,11 +181,17 @@ async function callWebRuntimeSessionTabMethod(
     force?: boolean
     pinConfirmed?: boolean
     replay?: true
+    replaysUndelivered?: false
   }
 ): Promise<TabOutcome> {
   const environmentId = resolveTabEnvironmentId(args.environmentId)
   if (!environmentId || !isWebRuntimeSessionActive(environmentId)) {
-    if (environmentId && method === 'session.tabs.close' && args.reason === 'user') {
+    if (
+      environmentId &&
+      method === 'session.tabs.close' &&
+      args.reason === 'user' &&
+      args.replaysUndelivered !== false
+    ) {
       holdUndeliveredUserClose(
         captureWebSessionIntentOwner(environmentId),
         args.worktreeId,
@@ -313,7 +321,11 @@ async function callWebRuntimeSessionTabMethod(
       hasRuntimeRpcErrorCode(error, 'tab_not_found') ||
       hasRuntimeRpcErrorCode(error, 'terminal_tab_not_found')
     const undeliveredUserClose =
-      isClose && args.reason === 'user' && !hostHasNoSuchTab && isUndeliveredCloseFailure(error)
+      isClose &&
+      args.reason === 'user' &&
+      args.replaysUndelivered !== false &&
+      !hostHasNoSuchTab &&
+      isUndeliveredCloseFailure(error)
     if (isClose && frameDrawn && !undeliveredUserClose) {
       // The window dropped the tab; a refused close (a pinned tab, say) draws what the server kept.
       showFrameDrawnTabAgain(environmentId, args.worktreeId, args.tabId)
