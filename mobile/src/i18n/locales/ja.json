@@ -1296,6 +1296,15 @@
     "selectionQuote": {
       "action": "引用",
       "hint": "選択したテキストを引用としてメッセージに追加します",
+      "placeholder": "コメントを追加（任意）",
+      "holdPlaceholder": "コメント、または長押しで話す",
+      "releaseToSave": "離して保存、上にスライドでキャンセル",
+      "add": "引用を追加",
+      "number": "引用 {{number}}",
+      "single": "引用 1 件",
+      "count": "引用 {{count}} 件",
+      "edit": "引用を編集",
+      "remove": "引用を削除",
       "reply": "返信",
       "replyHint": "選択したテキストをメッセージに引用し、キーボードを開きます"
     },

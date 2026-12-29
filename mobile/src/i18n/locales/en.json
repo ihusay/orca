@@ -5056,6 +5056,15 @@
     "selectionQuote": {
       "action": "Quote",
       "hint": "Adds the selected text to your message as a quote",
+      "placeholder": "Add a comment (optional)",
+      "holdPlaceholder": "Comment, or hold to talk",
+      "releaseToSave": "Release to save, slide up to cancel",
+      "add": "Add quote",
+      "number": "Quote {{number}}",
+      "single": "1 quote",
+      "count": "{{count}} quotes",
+      "edit": "Edit quote",
+      "remove": "Remove quote",
       "reply": "Reply",
       "replyHint": "Quotes the selected text in your message and opens the keyboard"
     },

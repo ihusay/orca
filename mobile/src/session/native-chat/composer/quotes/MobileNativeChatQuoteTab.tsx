@@ -1,6 +1,7 @@
-import { useContext, type RefObject } from 'react'
+import { useContext, useState, type RefObject } from 'react'
 import { Pressable, Text, View, type TextInputInstance } from 'react-native'
-import { Ellipsis } from 'lucide-react-native'
+import { Copy, Ellipsis } from 'lucide-react-native'
+import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { pressedStyle, spacing, typography } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
@@ -8,26 +9,26 @@ import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { queuedMessageStylesSheet } from '../../input/queued-messages/mobile-native-chat-queued-message-styles'
 import {
   chatActionIcon,
-  MobileSourceCopyButton,
   paddedIconButton
 } from '../../../../components/code-presentation/MobileSourceCopyButton'
 import { MobileNativeChatSelectionBarHostContext } from '../../lower-region/mobile-native-chat-lower-region-context'
 import { ComposerPresentContext } from '../MobileNativeChatComposerSlot'
 import { MobileNativeChatSelectionBarPlace } from './MobileNativeChatSelectionBarPlace'
 import { MobileNativeChatReplySheetsContext } from '../../transcript/message-actions/MobileNativeChatReplySheets'
+import { useCopyChatText } from '../../transcript/message-actions/use-copy-chat-text'
+import { MobileNativeChatQuoteEditor } from './MobileNativeChatQuoteEditor'
+import { KEEP_SELECTION_PROPS } from './keep-selection-props'
+import { useHeldSelection } from './use-held-selection'
+import type { MobileNativeChatQuotes } from './mobile-native-chat-quotes'
 import {
   clearMobileNativeChatSelection,
+  readMobileNativeChatTranscriptQuote,
   useMobileNativeChatSelectionQuote
 } from './use-mobile-native-chat-selection-quote'
 import {
   appendNativeChatQuote,
   formatNativeChatQuote
 } from '../../../../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
-
-// A mouse press would clear the selection, and with it the tab, before the click lands; desktop's offer does the same.
-export const KEEP_SELECTION_PROPS = {
-  onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault()
-}
 
 /** What to do with the agent-reply passage the user selected: copy it, quote it, reply to it, or open its
  *  reply's actions. It floats over the transcript, or docks on the composer where nothing floats. */
@@ -40,21 +41,38 @@ export function MobileNativeChatQuoteTab({
     value: string
     onChangeText: (text: string) => void
     fieldRef: RefObject<TextInputInstance | null>
+    /** Where a quote waits with its comment; null puts it straight into the draft. */
+    quotes: MobileNativeChatQuotes | null
   }
 }): React.JSX.Element | null {
   const colors = useMobileColors()
   const queuedMessageStyles = useThemedStyles(queuedMessageStylesSheet)
   const styles = useThemedStyles(quoteTabStylesSheet)
   const t = useMobileTranslation()
+  const copy = useCopyChatText()
   const sheets = useContext(MobileNativeChatReplySheetsContext)
   const host = useContext(MobileNativeChatSelectionBarHostContext)
   const composer = useContext(ComposerPresentContext) ? ownComposer : undefined
   const quote = useMobileNativeChatSelectionQuote()
-  if (quote === null) {
-    return null
+  const { held, pressIn, pressOut, take } = useHeldSelection(readMobileNativeChatTranscriptQuote)
+  const [adding, setAdding] = useState<ResponseQuote | null>(null)
+  // Outside the bar, which goes with the selection as soon as the comment field takes focus. A prompt or
+  // an outage hides the composer but not this, or the comment being typed would go with it.
+  const editor = ownComposer?.quotes ? (
+    <MobileNativeChatQuoteEditor
+      item={adding}
+      quotes={ownComposer.quotes}
+      onClose={() => setAdding(null)}
+    />
+  ) : null
+  const passage = quote?.text ?? held?.quote.text
+  if (passage === undefined) {
+    return editor
   }
-  const { text, replyId } = quote
+  const replyId = quote?.replyId ?? held?.quote.messageId ?? null
+  const press = { onPressIn: pressIn, onPressOut: pressOut }
   const appendQuote = ({ value, onChangeText }: NonNullable<typeof composer>) => {
+    const text = take()?.quote.text ?? passage
     onChangeText(appendNativeChatQuote(value, formatNativeChatQuote(text)))
     clearMobileNativeChatSelection()
   }
@@ -69,9 +87,17 @@ export function MobileNativeChatQuoteTab({
     >
       <View style={[styles.line, styles.actions]}>
         <Text style={styles.text} numberOfLines={1} ellipsizeMode="tail">
-          {text.replace(/\s+/g, ' ')}
+          {passage.replace(/\s+/g, ' ')}
         </Text>
-        <MobileSourceCopyButton text={text} padded accessibilityLabel={t('common.copy', 'Copy')} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.copy', 'Copy')}
+          style={({ pressed }) => [paddedIconButton, pressed && pressedStyle]}
+          {...press}
+          onPress={() => copy(take()?.plain ?? quote?.plain ?? passage)}
+        >
+          <Copy {...chatActionIcon} color={colors.textMuted} />
+        </Pressable>
         {composer ? (
           <>
             <QuoteAction
@@ -80,8 +106,16 @@ export function MobileNativeChatQuoteTab({
                 'chat.selectionQuote.hint',
                 'Adds the selected text to your message as a quote'
               )}
+              {...press}
               // The keyboard stays closed, so another passage can be quoted next.
-              onPress={() => appendQuote(composer)}
+              onPress={() => {
+                const taken = composer.quotes ? take() : null
+                if (taken) {
+                  setAdding(taken.quote)
+                } else {
+                  appendQuote(composer)
+                }
+              }}
             />
             <QuoteAction
               label={t('chat.selectionQuote.reply', 'Reply')}
@@ -89,6 +123,7 @@ export function MobileNativeChatQuoteTab({
                 'chat.selectionQuote.replyHint',
                 'Quotes the selected text in your message and opens the keyboard'
               )}
+              {...press}
               onPress={() => {
                 appendQuote(composer)
                 // In the tap itself: iOS opens the keyboard only for a focus the gesture made.
@@ -102,7 +137,9 @@ export function MobileNativeChatQuoteTab({
             accessibilityRole="button"
             accessibilityLabel={t('chat.message.moreActions', 'More actions')}
             style={({ pressed }) => [paddedIconButton, pressed && pressedStyle]}
+            {...press}
             onPress={() => {
+              take()
               clearMobileNativeChatSelection()
               sheets.open(replyId)
             }}
@@ -113,16 +150,25 @@ export function MobileNativeChatQuoteTab({
       </View>
     </View>
   )
-  return <MobileNativeChatSelectionBarPlace host={host}>{bar}</MobileNativeChatSelectionBarPlace>
+  return (
+    <>
+      {editor}
+      <MobileNativeChatSelectionBarPlace host={host}>{bar}</MobileNativeChatSelectionBarPlace>
+    </>
+  )
 }
 
 function QuoteAction({
   label,
   hint,
+  onPressIn,
+  onPressOut,
   onPress
 }: {
   label: string
   hint: string
+  onPressIn: () => void
+  onPressOut: () => void
   onPress: () => void
 }): React.JSX.Element {
   const queuedMessageStyles = useThemedStyles(queuedMessageStylesSheet)
@@ -133,6 +179,8 @@ function QuoteAction({
       accessibilityLabel={label}
       accessibilityHint={hint}
       style={({ pressed }) => [styles.action, pressed && pressedStyle]}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
       onPress={onPress}
     >
       <View style={[queuedMessageStyles.steerPill, styles.shrinks]}>
