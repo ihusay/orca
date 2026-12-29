@@ -83,12 +83,12 @@ function Bubble({
   const count = draft.items.length
   const number = item ? draft.items.indexOf(item) + 1 : null
   const label = item
-    ? t('components.native-chat.annotations.number', 'Annotation {{number}}', { number })
+    ? t('components.native-chat.annotations.number', 'Quote {{number}}', { number })
     : count === 1
-      ? t('components.native-chat.annotations.single', '1 annotation')
-      : t('components.native-chat.annotations.count', '{{count}} annotations', { count })
-  const edit = t('components.native-chat.annotations.edit', 'Edit annotation')
-  const remove = t('components.native-chat.annotations.remove', 'Remove annotation')
+      ? t('components.native-chat.annotations.single', '1 quote')
+      : t('components.native-chat.annotations.count', '{{count}} quotes', { count })
+  const edit = t('components.native-chat.annotations.edit', 'Edit quote')
+  const remove = t('components.native-chat.annotations.remove', 'Remove quote')
   const items = item ? [item] : draft.items
   return (
     <Popover
@@ -151,7 +151,7 @@ function Bubble({
             <div key={entry.id} className="space-y-1.5 py-2 first:pt-0 last:pb-0">
               <div className="flex items-center gap-1">
                 <span className="mr-auto text-xs font-medium">
-                  {t('components.native-chat.annotations.number', 'Annotation {{number}}', {
+                  {t('components.native-chat.annotations.number', 'Quote {{number}}', {
                     number: draft.items.indexOf(entry) + 1
                   })}
                 </span>

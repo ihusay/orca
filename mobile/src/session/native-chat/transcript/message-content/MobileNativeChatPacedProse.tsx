@@ -1,5 +1,5 @@
-import { useMemo, type ReactNode } from 'react'
-import { View } from 'react-native'
+import { useContext, useMemo, useRef, type ReactNode } from 'react'
+import { View, type HostInstance } from 'react-native'
 import { nativeChatProseToMarkdown } from '#shared/native-chat/transcript/row-content/native-chat-prose'
 import { isTextBlock, type NativeChatBlock } from '#shared/native-chat/native-chat-types'
 import {
@@ -8,9 +8,14 @@ import {
 } from './use-mobile-native-chat-paced-text'
 import { stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { NATIVE_CHAT_QUOTE_SOURCE_DATASET } from '#shared/native-chat/input/quotes/native-chat-quote-selection'
+import { useMobileNativeChatMessageQuotes } from '../../composer/quotes/mobile-native-chat-quotes'
+import { useMobileNativeChatSwipeSelect } from '../../composer/quotes/use-mobile-native-chat-swipe-select'
+import {
+  MobileNativeChatComposerPresentContext,
+  MobileNativeChatRowOverlaysContext
+} from '../message-actions/mobile-native-chat-row-overlays'
+import { useMobileNativeChatQuoteHighlights } from '../../composer/quotes/use-mobile-native-chat-quote-highlights'
 import { useThemedStyles } from '../../../../theme/themed-styles'
-
-const QUOTE_SOURCE_PROPS = { dataSet: NATIVE_CHAT_QUOTE_SOURCE_DATASET }
 
 // Keep frame-driven reveal renders inside this message’s prose subtree.
 export function MobileNativeChatPacedProse({
@@ -26,7 +31,6 @@ export function MobileNativeChatPacedProse({
   paced: boolean
   children: (block: NativeChatBlock, index: number, shown: MobileNativeChatPacedText) => ReactNode
 }): React.JSX.Element {
-  const styles = useThemedStyles(stylesSheet)
   const source = useMemo(() => nativeChatProseToMarkdown(blocks), [blocks])
   const shown = useMobileNativeChatPacedText(rowKey, source, growingBlock?.type === 'text', paced)
   let end = 0
@@ -43,10 +47,37 @@ export function MobileNativeChatPacedProse({
   })
   // A paced (agent) reply is one quote source, as desktop's message row is, so a selection may span its blocks.
   return paced && blocks.length > 0 ? (
-    <View style={styles.lead} {...QUOTE_SOURCE_PROPS}>
-      {rows}
-    </View>
+    <QuoteSource messageId={rowKey}>{rows}</QuoteSource>
   ) : (
     <>{rows}</>
+  )
+}
+
+/** Its own component, so a new quote redraws no prose. */
+function QuoteSource({
+  messageId,
+  children
+}: {
+  messageId: string
+  children: ReactNode
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const ref = useRef<HostInstance>(null)
+  const { openQuote } = useContext(MobileNativeChatRowOverlaysContext)
+  useMobileNativeChatQuoteHighlights(ref, useMobileNativeChatMessageQuotes(messageId), openQuote)
+  // Without a composer there is no bar to copy or quote from.
+  useMobileNativeChatSwipeSelect(
+    ref,
+    useContext(MobileNativeChatComposerPresentContext) ? 'rightward' : null
+  )
+  const dataSet = useMemo(
+    () => ({ ...NATIVE_CHAT_QUOTE_SOURCE_DATASET, nativeChatAnnotationSource: messageId }),
+    [messageId]
+  )
+  const sourceProps = { dataSet }
+  return (
+    <View ref={ref} style={styles.lead} {...sourceProps}>
+      {children}
+    </View>
   )
 }
