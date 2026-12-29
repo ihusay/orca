@@ -7,6 +7,9 @@ import { pressedStyle } from '../../../theme/mobile-theme'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
+// The phone page draws it as a button, whose text a copied or quoted selection leaves out.
+const SUMMARY_PROPS = { dataSet: { replyText: '' } }
+
 /** A `<details>` section: closed unless authored `open`, like desktop and GitHub. */
 export function MobileMarkdownDetails({
   summary,
@@ -29,6 +32,7 @@ export function MobileMarkdownDetails({
         onPress={() => setExpanded((value) => !value)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
+        {...SUMMARY_PROPS}
       >
         <Text style={[summaryStyle, styles.detailsSummaryText]}>{summary}</Text>
         <DisclosureChevron expanded={expanded} collapsedDeg={0} expandedDeg={90}>

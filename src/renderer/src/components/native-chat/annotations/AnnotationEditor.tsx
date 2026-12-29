@@ -90,7 +90,7 @@ export function AnnotationEditor({
         <p role="status" className="text-xs text-muted-foreground">
           {t(
             'components.native-chat.annotations.unsaved',
-            'Save or cancel the annotation before sending.'
+            'Save or cancel the quote before sending.'
           )}
         </p>
       ) : null}
@@ -98,7 +98,7 @@ export function AnnotationEditor({
         <p role="alert" className="text-xs text-destructive">
           {t(
             'components.native-chat.annotations.saveFailed',
-            "Couldn't save the annotation. Try again."
+            "Couldn't save the quote. Try again."
           )}
         </p>
       ) : null}
@@ -108,7 +108,7 @@ export function AnnotationEditor({
         </Button>
         <Button size="xs" onClick={save}>
           {adding
-            ? t('components.native-chat.annotations.add', 'Add annotation')
+            ? t('components.native-chat.annotations.add', 'Add quote')
             : t('common.save', 'Save')}
         </Button>
       </div>

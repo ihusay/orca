@@ -1289,7 +1289,14 @@
     },
     "selectionQuote": {
       "action": "引用",
-      "hint": "選択したテキストを引用としてメッセージに追加します"
+      "hint": "選択したテキストを引用としてメッセージに追加します",
+      "placeholder": "コメントを追加（任意）",
+      "add": "引用を追加",
+      "number": "引用 {{number}}",
+      "single": "引用 1 件",
+      "count": "引用 {{count}} 件",
+      "edit": "引用を編集",
+      "remove": "引用を削除"
     },
     "botCards": {
       "step": {

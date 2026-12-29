@@ -49,9 +49,13 @@ async function quoteIntoDraft({ page, post, settle }, reply) {
   const selectWords = async (words) => {
     await openSheet(reply)
     await button('Select text').click()
-    await visible(page.getByRole('button', { name: 'Quote', disabled: true })).waitFor()
+    // Waits out the slide in: the screen takes the focus as it lands, which drops a selection made before.
+    await button('Close').click({ trial: true })
     await settle()
-    // The Select text page is the last drawn copy of the reply.
+    await selectInScreen(words)
+  }
+  const selectInScreen = async (words) => {
+    // The Select text screen is the last drawn copy of the reply.
     await page
       .getByText(reply)
       .last()
@@ -63,27 +67,56 @@ async function quoteIntoDraft({ page, post, settle }, reply) {
     await visible(page.getByRole('button', { name: 'Quote', disabled: false })).waitFor()
   }
 
-  const bothQuoted = `typed first\n\n> ${reply}\n\n> 请调高内存上限\n\n`
+  const saveQuote = async (comment) => {
+    await button('Quote').click()
+    await visible(page.getByPlaceholder('Add a comment (optional)')).fill(comment)
+    await button('Save').click()
+    await button('Save').waitFor({ state: 'detached' })
+    await settle()
+  }
+
   await field.click()
   await field.pressSequentially('typed first')
   await openSheet(reply)
   await button('Quote').click()
   await button('Select text').waitFor({ state: 'detached' })
-  await draftHolds(`typed first\n\n> ${reply}\n\n`)
+  const typed = `typed first\n\n> ${reply}\n\n`
+  await draftHolds(typed)
 
+  // Passages wait beside the draft, and the screen stays open for the next one.
   await selectWords('请调高内存上限')
-  await button('Quote').click()
-  await button('Quote').waitFor({ state: 'detached' })
-  await draftHolds(bothQuoted)
-
-  // Back returns to the message's menu, then closes it.
-  await selectWords('OOMKilled')
-  await post({ type: 'back' })
-  await button('Select text').waitFor()
+  await saveQuote('how high?')
+  await selectInScreen('OOMKilled')
+  await saveQuote('')
+  // A tap on a quoted passage opens it again.
+  const quoted = await page
+    .getByText(reply)
+    .last()
+    .evaluate((node) => {
+      getSelection().removeAllRanges()
+      const text = node.firstChild
+      const range = document.createRange()
+      range.setStart(text, text.data.indexOf('OOMKilled'))
+      range.setEnd(text, range.startOffset + 'OOMKilled'.length)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    })
+  await page.mouse.click(quoted.x, quoted.y)
+  await visible(page.getByText('Edit quote')).waitFor()
+  await visible(page.getByPlaceholder('Add a comment (optional)')).fill('which pod?')
+  await button('Save').click()
+  await button('Save').waitFor({ state: 'detached' })
   await settle()
   await post({ type: 'back' })
-  await button('Select text').waitFor({ state: 'detached' })
-  await draftHolds(bothQuoted)
+  await button('Close').waitFor({ state: 'detached' })
+  await button('2 quotes').waitFor()
+  await draftHolds(typed)
+
+  await button('Send message').click()
+  await button('2 quotes').waitFor({ state: 'detached' })
+  await draftHolds('')
+  await visible(page.getByText('how high?')).waitFor()
+  await visible(page.getByText('which pod?')).waitFor()
 
   await openSheet('why is my deploy failing?')
   if (await button('Quote').count()) {

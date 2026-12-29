@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
+import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
 import type { MobileNativeChatImageSource } from '../../visual/mobile-native-chat-image-preview'
 
 export type MobileNativeChatViewedImage = {
@@ -34,6 +35,8 @@ type MobileNativeChatRowOverlays = {
   ) => void
   /** Confirms, then rewinds the chat to this user message; explains instead when it can't now. */
   openRewind: (itemId: string) => void
+  /** Opens a waiting quote tapped in its reply. */
+  openQuote: (item: ResponseQuote) => void
   /** Reads host image paths the phone cannot load itself. */
   imageSource?: MobileNativeChatImageSource
   /** Opens a tapped link by the chat's link setting; `ask` shows the choices where the caller can. */
@@ -44,7 +47,11 @@ type MobileNativeChatRowOverlays = {
   reportComposerPresent?: (present: boolean) => void
 }
 
+/** Whether the composer, and so its Copy and Quote bar, is on screen. */
+export const MobileNativeChatComposerPresentContext = createContext(false)
+
 export const MobileNativeChatRowOverlaysContext = createContext<MobileNativeChatRowOverlays>({
   openActions: () => {},
-  openRewind: () => {}
+  openRewind: () => {},
+  openQuote: () => {}
 })

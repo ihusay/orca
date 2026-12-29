@@ -20,7 +20,14 @@ export const MOBILE_WEB_APP_NATIVE_PARITY_STYLE =
   ':where(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;' +
   '-webkit-touch-callout:default}' +
   ':where([contenteditable]){-webkit-text-size-adjust:inherit}' +
-  '@supports (-webkit-touch-callout:none){:where(textarea:dir(ltr)){unicode-bidi:normal}}</style>'
+  '@supports (-webkit-touch-callout:none){:where(textarea:dir(ltr)){unicode-bidi:normal}}' +
+  // A reply being swiped over; its text is otherwise off-limits so a long press opens its menu.
+  // The reply itself too, or a handle could not be dragged from one block to the next.
+  '[data-orca-swipe-select],[data-orca-swipe-select] [dir]{-webkit-user-select:text;user-select:text}' +
+  '[data-orca-swipe-select] :is([data-control-label],:is(button,[role="button"]):not([data-reply-text])),' +
+  '[data-orca-swipe-select] :is([data-control-label],:is(button,[role="button"]):not([data-reply-text])) [dir]{-webkit-user-select:none;user-select:none}' +
+  // Passages the next chat message quotes.
+  '::highlight(orca-chat-quote){background-color:rgba(10,132,255,.22)}</style>'
 
 export async function readMobileWebScrollbarStyle(projectDir) {
   const [shared, mobile] = await Promise.all([

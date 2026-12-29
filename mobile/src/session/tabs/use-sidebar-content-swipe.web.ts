@@ -5,6 +5,7 @@ import {
   SIDEBAR_SWIPE_OWNER_ATTRIBUTE,
   type SidebarSwipeDetail
 } from '../../terminal/document/surface-input/sidebar-swipe-handoff'
+import { hasHorizontalScrollableAncestor } from './horizontal-scroll-ancestor'
 import type { SidebarPageDrag } from './sidebar-page-drag'
 
 // The release speed is read over the last stretch of the drag, not its whole length.
@@ -24,22 +25,6 @@ function isOwnedOrTextEntry(target: Element, root: HTMLElement): boolean {
   for (let node: Element | null = target; node && node !== root; node = node.parentElement) {
     if (isTextEntry(node) || node.hasAttribute(SIDEBAR_SWIPE_OWNER_ATTRIBUTE)) {
       return true
-    }
-  }
-  return false
-}
-
-// Deferred until claim so taps and vertical scrolls trigger zero synchronous layout reads.
-function hasHorizontalScrollableAncestor(target: Element, root: HTMLElement): boolean {
-  if (!target.isConnected) {
-    return false
-  }
-  for (let node: Element | null = target; node && node !== root; node = node.parentElement) {
-    if (node.scrollWidth > node.clientWidth + 1) {
-      const overflowX = getComputedStyle(node).overflowX
-      if (overflowX === 'auto' || overflowX === 'scroll') {
-        return true
-      }
     }
   }
   return false
@@ -163,6 +148,7 @@ export function useSidebarContentSwipe(
         if (touchTarget === null) {
           return true
         }
+        // Checked only at the claim, so taps and vertical scrolls read no layout.
         return !selecting() && !hasHorizontalScrollableAncestor(touchTarget, node)
       }
     )

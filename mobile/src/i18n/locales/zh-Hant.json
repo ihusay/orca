@@ -1218,7 +1218,14 @@
     },
     "selectionQuote": {
       "action": "引用",
-      "hint": "將所選文字作為引用加入訊息"
+      "hint": "將所選文字作為引用加入訊息",
+      "placeholder": "新增評論（選填）",
+      "add": "新增引用",
+      "number": "引用 {{number}}",
+      "single": "1 則引用",
+      "count": "{{count}} 則引用",
+      "edit": "編輯引用",
+      "remove": "移除引用"
     },
     "botCards": {
       "step": {

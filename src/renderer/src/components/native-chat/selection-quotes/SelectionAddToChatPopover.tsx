@@ -28,7 +28,7 @@ export function SelectionQuoteLabel({ cite }: { cite: boolean }): React.JSX.Elem
   return cite ? (
     <>
       <MessageCirclePlus />
-      {t('components.native-chat.annotations.cite', 'Cite')}
+      {t('components.native-chat.annotations.cite', 'Quote')}
     </>
   ) : (
     <>
@@ -38,7 +38,7 @@ export function SelectionQuoteLabel({ cite }: { cite: boolean }): React.JSX.Elem
   )
 }
 
-/** Offer Cite for an annotatable passage, or a plain quote for other selections. */
+/** Offer an annotatable quote for a locatable passage, or a plain quote for other selections. */
 export function SelectionAddToChatPopover({
   rootRef,
   enabled,

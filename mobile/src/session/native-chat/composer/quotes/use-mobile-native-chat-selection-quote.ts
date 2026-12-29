@@ -1,7 +1,12 @@
 import type { RefObject } from 'react'
+import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
+
+/** What Quote keeps, and the plain words Copy takes, without a quote's list markers or code fences. */
+export type MobileNativeChatSelectedPassage = { quote: ResponseQuote; plain: string }
+export type MobileNativeChatSelectionText = { text: string; plain: string }
 
 // Native screens draw no DOM selection; only the page offers a quote.
-export function useMobileNativeChatSelectionQuote(): string | null {
+export function useMobileNativeChatSelectionQuote(): MobileNativeChatSelectionText | null {
   return null
 }
 
@@ -9,6 +14,15 @@ export function useMobileNativeChatHasSelectionIn(_body: RefObject<unknown>): bo
   return false
 }
 
-export function readMobileNativeChatSelectionIn(_body: unknown): string {
-  return ''
+export function clearMobileNativeChatSelection(): void {}
+
+export function readMobileNativeChatQuoteIn(
+  _body: unknown,
+  _messageId: string
+): MobileNativeChatSelectedPassage | null {
+  return null
+}
+
+export function readMobileNativeChatTranscriptQuote(): MobileNativeChatSelectedPassage | null {
+  return null
 }

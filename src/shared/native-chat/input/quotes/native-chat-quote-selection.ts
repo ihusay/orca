@@ -249,15 +249,14 @@ export function readNativeChatQuotableSelection(
     return text === '' ? null : { text, range }
   }
   const clamped = clampRangeTo(range, source)
-  const text = nativeChatRangeText(clamped, source)
+  const text = quotableRangeText(clamped, source)
   return text === '' ? null : { text, range: clamped }
 }
 
-/** The part of `range` inside `root` as a quote reads it, with list markers and code fences. */
-export function nativeChatRangeText(range: Range, root: Element): string {
-  const clamped = clampRangeTo(range, root)
-  const edges = selectedTextEdges(clamped)
-  return serializeVisibleRangeText(clamped, root, {
+/** A range's text as a quote carries it, list markers and code fences included. */
+export function quotableRangeText(range: Range, source: Element): string {
+  const edges = selectedTextEdges(range)
+  return serializeVisibleRangeText(range, source, {
     listMarkers: selectedTextEntersListItem(edges),
     codeFences: selectedTextTouchesCodeBlock(edges)
   }).trim()

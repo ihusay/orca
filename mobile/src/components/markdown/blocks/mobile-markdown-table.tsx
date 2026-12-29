@@ -1,6 +1,7 @@
 import type { Nodes, Table, TableCell } from 'mdast'
 import type { ReactNode } from 'react'
 import { View, type StyleProp, type TextStyle } from 'react-native'
+import { DRAWN_TABLE_CELL_DATASET } from '#shared/markdown/markdown-math-selection'
 import { mobileMathMeasureText } from '../math/mobile-markdown-math-nodes'
 import { DEFAULT_MARKDOWN_TONE, scaledMarkdownText } from '../mobile-markdown-styles'
 import { MarkdownText } from '../mobile-markdown-text'
@@ -14,6 +15,8 @@ import {
   mobileMarkdownTableColumnWidths,
   TABLE_MEASURED_TEXT_SIZE
 } from './mobile-markdown-table-columns'
+
+const CELL_PROPS = { dataSet: DRAWN_TABLE_CELL_DATASET }
 
 /** What a cell draws, with each formula as wide as it typesets rather than as its TeX. */
 function cellText(node: Nodes): string {
@@ -92,13 +95,14 @@ export function renderTable(
                 { width }
               ]
               return content ? (
-                <View key={cellIndex} style={frame}>
+                <View key={cellIndex} style={frame} {...CELL_PROPS}>
                   {content}
                 </View>
               ) : (
                 <MarkdownText
                   key={cellIndex}
                   selectable
+                  {...CELL_PROPS}
                   style={[frame, textStyle(rowIndex, cellIndex)]}
                 >
                   {renderInline(cell?.children ?? [], cellCtx)}

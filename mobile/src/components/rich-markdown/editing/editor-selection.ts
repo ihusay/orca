@@ -76,7 +76,7 @@ export function applySelectionRange(scope: RichMarkdownEditorScope, range: Range
 
 /** Where a tap landed, through whichever of the two APIs this engine carries. */
 export function caretRangeAtPoint(
-  scope: RichMarkdownEditorScope,
+  scope: Pick<RichMarkdownEditorScope, 'getDocument'>,
   x: number,
   y: number
 ): Range | null {

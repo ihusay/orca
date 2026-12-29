@@ -14,6 +14,7 @@ import {
   isFilePathCodeSpan,
   resolveFilePathCodeSpan
 } from '../links/markdown-file-path-detection'
+import { ignoreMarkdownLink } from '../links/markdown-link-handler'
 import { routeMarkdownHref } from '../links/markdown-href-routing'
 import type { MarkdownStyles, MarkdownTone } from '../mobile-markdown-styles'
 import { MarkdownText } from '../mobile-markdown-text'
@@ -57,6 +58,9 @@ export function openMarkdownHref(
     'onOpenFile' | 'onOpenItem' | 'onOpenBotSettings' | 'onOpenLink' | 'onOpenAnchor' | 'chatMath'
   >
 ): void {
+  if (ctx.onOpenLink === ignoreMarkdownLink) {
+    return
+  }
   const route = routeMarkdownHref(href, ctx.chatMath)
   if (route.kind === 'none' && href.startsWith('#')) {
     ctx.onOpenAnchor?.(href.slice(1))

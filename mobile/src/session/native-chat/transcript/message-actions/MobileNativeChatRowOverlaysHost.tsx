@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import { openMobileWebLink } from '../../../../browser/link-open/mobile-web-link
 import type { MobileLinkOpenMode } from '../../../../storage/preferences'
 import { MarkdownLinkHandlerContext } from '../../../../components/markdown/links/markdown-link-handler'
 import {
+  MobileNativeChatComposerPresentContext,
   MobileNativeChatRowOverlaysContext,
   type MobileNativeChatRowActionsOptions,
   type MobileNativeChatViewedImage
@@ -36,6 +38,12 @@ import {
   MobileNativeChatRewindContext,
   type MobileNativeChatRewindUnavailable
 } from './mobile-native-chat-rewind-context'
+import {
+  MobileNativeChatQuotesContext,
+  useMobileNativeChatQuotes
+} from '../../composer/quotes/mobile-native-chat-quotes'
+import { MobileNativeChatQuoteEditor } from '../../composer/quotes/MobileNativeChatQuoteEditor'
+import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
 import { useHostUpdateToast } from '../../../../host-update-notice/HostUpdateNotice'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { recomputeOn } from '../../../../hooks/recompute-on'
@@ -84,6 +92,7 @@ export function MobileNativeChatRowOverlaysHost({
     image?: MobileNativeChatViewedImage
     actionsFor?: { message: NativeChatMessage; rewindable?: true }
     link?: string
+    quote?: ResponseQuote
   }>(conversation)
   const images = useMemo(() => createMobileNativeChatImageSet(), [])
   // Absent until a shown composer slot reports in, so no view state can quote into a hidden draft.
@@ -113,6 +122,7 @@ export function MobileNativeChatRowOverlaysHost({
         setShown({ actionsFor: { message, ...(options?.rewindable ? { rewindable: true } : {}) } })
       },
       openRewind,
+      openQuote: (quote: ResponseQuote) => setShown({ quote }),
       imageSource,
       routeLink,
       openLinkInOrca: onOpenUrlInOrca,
@@ -144,19 +154,51 @@ export function MobileNativeChatRowOverlaysHost({
       />
     ) : shown?.link ? (
       <MobileLinkActionSheet url={shown.link} onClose={close} openInOrca={onOpenUrlInOrca} />
+    ) : shown?.quote ? (
+      <TappedQuoteEditor key={shown.quote.id} item={shown.quote} onClosed={close} />
     ) : null
   }, [shown, setShown, images, onOpenUrlInOrca, unavailableLine, editDraft, composerPresent])
+  const quotesKey = editDraft ? conversation.surfaceId : null
   return (
-    <MobileNativeChatRowOverlaysContext.Provider value={overlays}>
-      <MarkdownLinkHandlerContext.Provider value={openLink}>
-        <MobileNativeChatRewindContext.Provider value={rewind}>
-          {children}
-          {opened}
-        </MobileNativeChatRewindContext.Provider>
-      </MarkdownLinkHandlerContext.Provider>
-      {dialog ? <MobileNativeChatRewindDialog dialog={dialog} onClose={closeRewind} /> : null}
-    </MobileNativeChatRowOverlaysContext.Provider>
+    <MobileNativeChatQuotesContext.Provider value={quotesKey}>
+      <MobileNativeChatRowOverlaysContext.Provider value={overlays}>
+        <MarkdownLinkHandlerContext.Provider value={openLink}>
+          <MobileNativeChatRewindContext.Provider value={rewind}>
+            <MobileNativeChatComposerPresentContext.Provider value={composerPresent}>
+              {children}
+            </MobileNativeChatComposerPresentContext.Provider>
+            {opened}
+          </MobileNativeChatRewindContext.Provider>
+        </MarkdownLinkHandlerContext.Provider>
+        {dialog ? <MobileNativeChatRewindDialog dialog={dialog} onClose={closeRewind} /> : null}
+      </MobileNativeChatRowOverlaysContext.Provider>
+    </MobileNativeChatQuotesContext.Provider>
   )
+}
+
+function TappedQuoteEditor({
+  item,
+  onClosed
+}: {
+  item: ResponseQuote
+  onClosed: () => void
+}): React.JSX.Element | null {
+  const quotes = useMobileNativeChatQuotes()
+  const [open, setOpen] = useState(true)
+  const lost = quotes === null
+  useEffect(() => {
+    if (lost) {
+      onClosed()
+    }
+  }, [lost, onClosed])
+  return quotes ? (
+    <MobileNativeChatQuoteEditor
+      item={open ? item : null}
+      quotes={quotes}
+      onClose={() => setOpen(false)}
+      onAfterClose={onClosed}
+    />
+  ) : null
 }
 
 // Subscribes here, not in the host, so images mounting under a streaming reply redraw only an open viewer.

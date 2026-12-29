@@ -1294,7 +1294,14 @@
     },
     "selectionQuote": {
       "action": "Zitieren",
-      "hint": "Fügt den markierten Text als Zitat in die Nachricht ein"
+      "hint": "Fügt den markierten Text als Zitat in die Nachricht ein",
+      "placeholder": "Kommentar hinzufügen (optional)",
+      "add": "Zitat hinzufügen",
+      "number": "Zitat {{number}}",
+      "single": "1 Zitat",
+      "count": "{{count}} Zitate",
+      "edit": "Zitat bearbeiten",
+      "remove": "Zitat entfernen"
     },
     "botCards": {
       "step": {

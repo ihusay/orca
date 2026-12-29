@@ -8,6 +8,8 @@ import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { paddedIconButton } from '../../../../components/code-presentation/MobileSourceCopyButton'
 import { queuedMessageStylesSheet } from '../../input/queued-messages/mobile-native-chat-queued-message-styles'
 import { MobileNativeChatQuoteTab, quoteTabStylesSheet } from '../quotes/MobileNativeChatQuoteTab'
+import { MobileNativeChatQuotesTab } from '../quotes/MobileNativeChatQuotesTab'
+import type { MobileNativeChatQuotes } from '../quotes/mobile-native-chat-quotes'
 import type { MobileNativeChatHiddenCharacters } from './use-mobile-native-chat-hidden-characters'
 import { hiddenCharacterRemovalNotice } from '#shared/text/prompt-hidden-characters'
 
@@ -18,12 +20,14 @@ export function MobileNativeChatEdgeTabs({
   onChangeText,
   fieldRef,
   hidden,
+  quotes,
   editSession
 }: {
   value: string
   onChangeText: (text: string) => void
   fieldRef: RefObject<TextInputInstance | null>
   hidden: MobileNativeChatHiddenCharacters
+  quotes: MobileNativeChatQuotes | null
   /** A queued message being edited offers no quote. */
   editSession?: object
 }): React.JSX.Element {
@@ -33,10 +37,13 @@ export function MobileNativeChatEdgeTabs({
   const t = useMobileTranslation()
   return (
     <>
+      {quotes ? <MobileNativeChatQuotesTab key={`list:${quotes.key}`} quotes={quotes} /> : null}
       {editSession ? null : (
         <MobileNativeChatQuoteTab
+          key={`offer:${quotes?.key ?? ''}`}
           value={value}
           fieldRef={fieldRef}
+          quotes={quotes}
           onChangeText={(next) => onChangeText(hidden.stripEdit(value, next))}
         />
       )}

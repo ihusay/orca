@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useCallback, type ReactNode } from 'react'
+import { responseQuoteRange } from '#shared/native-chat/input/quotes/response-quotes'
 import { createDomTextSearchHighlights } from '@/lib/text-search/dom-text-search-highlights'
 import { useNativeChatAnnotations, type ResponseAnnotation } from './native-chat-annotations'
-import { annotationRange } from './annotation-range'
 import { AnnotationBubble } from './AnnotationBubble'
 import './annotations.css'
 
@@ -60,7 +60,7 @@ function AnnotationRail({ items }: { items: ResponseAnnotation[] }): React.JSX.E
       byId.clear()
       const content = source.textContent
       for (const item of items) {
-        const range = annotationRange(source, content, item.anchor)
+        const range = responseQuoteRange(source, content, item.anchor)
         if (range) {
           byId.set(item.id, range)
         }
