@@ -1277,7 +1277,14 @@
     },
     "selectionQuote": {
       "action": "引用",
-      "hint": "将所选文本作为引用添加到消息中"
+      "hint": "将所选文本作为引用添加到消息中",
+      "placeholder": "添加评论（可选）",
+      "add": "添加引用",
+      "number": "引用 {{number}}",
+      "single": "1 条引用",
+      "count": "{{count}} 条引用",
+      "edit": "编辑引用",
+      "remove": "移除引用"
     },
     "botCards": {
       "step": {

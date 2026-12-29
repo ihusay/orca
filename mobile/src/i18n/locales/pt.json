@@ -1313,7 +1313,14 @@
     },
     "selectionQuote": {
       "action": "Citar",
-      "hint": "Adiciona o texto selecionado à mensagem como citação"
+      "hint": "Adiciona o texto selecionado à mensagem como citação",
+      "placeholder": "Adicionar comentário (opcional)",
+      "add": "Adicionar citação",
+      "number": "Citação {{number}}",
+      "single": "1 citação",
+      "count": "{{count}} citações",
+      "edit": "Editar citação",
+      "remove": "Remover citação"
     },
     "botCards": {
       "step": {

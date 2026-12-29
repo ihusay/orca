@@ -1646,7 +1646,14 @@
     },
     "selectionQuote": {
       "action": "인용",
-      "hint": "선택한 텍스트를 메시지에 인용으로 추가합니다"
+      "hint": "선택한 텍스트를 메시지에 인용으로 추가합니다",
+      "placeholder": "댓글 추가(선택 사항)",
+      "add": "인용 추가",
+      "number": "인용 {{number}}",
+      "single": "인용 1개",
+      "count": "인용 {{count}}개",
+      "edit": "인용 편집",
+      "remove": "인용 삭제"
     },
     "eventRow": {
       "running": "실행 중",

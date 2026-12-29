@@ -1,24 +1,13 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { formatNativeChatQuote } from '#shared/native-chat/input/quotes/native-chat-quote-selection'
-import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
+import {
+  formatResponseQuotes,
+  type ResponseQuote
+} from '#shared/native-chat/input/quotes/response-quotes'
 import { withIndependentNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-addition'
 import type { NativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 
-export type ResponseAnnotation = {
-  id: string
-  messageId: string
-  text: string
-  comment: string
-  anchor: {
-    start: number
-    exact: string
-    before: string
-    after: string
-    repeated: boolean
-    ambiguousSource?: string
-  }
-}
+export type ResponseAnnotation = ResponseQuote
 
 type Items = readonly ResponseAnnotation[]
 type Editor = {
@@ -131,16 +120,7 @@ export function useNativeChatAnnotations(scopeKey?: string): AnnotationContext |
 
 // Flatten before dispatch so a refusal, Edit or Rewind can only return the quoted text.
 function expandResponseAnnotations(items: Items, body: string) {
-  const quotes = items
-    .map(({ text, comment }, index) => {
-      const quote = formatNativeChatQuote(items.length > 1 ? `[${index + 1}] ${text}` : text)
-      // Number a lone citation too if Edit or Rewind would mistake it for a Reply.
-      const cited = nativeChatReplyQuoteOf(quote)
-        ? formatNativeChatQuote(`[1] ${text.trim()}`)
-        : quote
-      return `${cited}${comment}`.trimEnd()
-    })
-    .join('\n\n')
+  const quotes = formatResponseQuotes(items)
   return {
     text: body ? `${quotes}\n\n${body}` : quotes,
     // Keep mentions and attachments if the message returns to the composer.

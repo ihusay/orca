@@ -1273,7 +1273,14 @@
     },
     "selectionQuote": {
       "action": "Citar",
-      "hint": "Añade el texto seleccionado al mensaje como cita"
+      "hint": "Añade el texto seleccionado al mensaje como cita",
+      "placeholder": "Añadir un comentario (opcional)",
+      "add": "Añadir cita",
+      "number": "Cita {{number}}",
+      "single": "1 cita",
+      "count": "{{count}} citas",
+      "edit": "Editar cita",
+      "remove": "Quitar cita"
     },
     "botCards": {
       "step": {
