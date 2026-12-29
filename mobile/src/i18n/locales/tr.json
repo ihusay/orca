@@ -1178,7 +1178,16 @@
     },
     "selectionQuote": {
       "action": "Alıntıla",
-      "hint": "Seçili metni mesaja alıntı olarak ekler"
+      "hint": "Seçili metni mesaja alıntı olarak ekler",
+      "placeholder": "Yorum ekle (isteğe bağlı)",
+      "holdPlaceholder": "Yorum yaz veya konuşmak için basılı tut",
+      "releaseToSave": "Kaydetmek için bırak, iptal için yukarı kaydır",
+      "add": "Alıntı ekle",
+      "number": "Alıntı {{number}}",
+      "single": "1 alıntı",
+      "count": "{{count}} alıntı",
+      "edit": "Alıntıyı düzenle",
+      "remove": "Alıntıyı kaldır"
     },
     "messageTime": {
       "today": "Bugün {{time}}",

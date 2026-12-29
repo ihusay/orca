@@ -2,6 +2,7 @@ import { MobileSlackMirrorItem } from '../slack-mirror/MobileSlackMirrorItem'
 import { getNativeChatAgentProfile } from '../../../../../src/shared/native-chat/input/commands/native-chat-agent-profiles'
 import {
   recordMobileNativeChatSkillPick,
+  useMobileNativeChatBoxQuestion,
   useMobileNativeChatComposerDraftUnsaved
 } from './drafts/mobile-native-chat-draft-store'
 import { MobileNativeChatDraftUnsavedLine } from './drafts/MobileNativeChatDraftUnsavedLine'
@@ -39,6 +40,8 @@ import {
   mobileNativeChatContextNearLimit
 } from './commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
+import { useMobileNativeChatQuotes } from './quotes/mobile-native-chat-quotes'
+import { mobileNativeChatQuotePlace } from './quotes/mobile-native-chat-quote-carry'
 import type { MobileNativeChatSendIntent } from './delivery/mobile-native-chat-send'
 import { MobileNativeChatComposerMic } from './dictation/MobileNativeChatComposerMic'
 import {
@@ -204,12 +207,29 @@ export function MobileNativeChatComposer({
     getComposerEditGeneration
   })
   const sending = delivery.sending
+  const chatQuotes = useMobileNativeChatQuotes()
+  const quotes = editSession || readOnly ? null : chatQuotes
+  // A command, a goal or an answer to a bot's question is no message, so the quotes wait for the next one.
+  const answering = useMobileNativeChatBoxQuestion(sendSurfaceId) !== null
+  const quotePlace =
+    quotes !== null && quotes.items.length > 0 && !goal.chip && !answering
+      ? mobileNativeChatQuotePlace({
+          value,
+          agent,
+          structured,
+          commands: menu.commands,
+          snapshot: sessionOptions?.controller.snapshot,
+          draftKey: sendSurfaceId,
+          attachmentCount
+        })
+      : null
+  const carriedCount = attachmentCount + (quotes && quotePlace ? quotes.items.length : 0)
   const filesUploading = files.some((file) => file.path === null)
   const micLive = micActive || micStarting === true || micProcessing === true
   // An attachment alone is a valid send (desktop parity), so it rides even with no text.
   // Saving an emptied edit deletes its message.
   const canSend =
-    (editSession !== undefined || value.trim().length > 0 || attachmentCount > 0) &&
+    (editSession !== undefined || value.trim().length > 0 || carriedCount > 0) &&
     !disabled &&
     !sendDisabled &&
     !sending &&
@@ -231,10 +251,15 @@ export function MobileNativeChatComposer({
     ) {
       return
     }
+    const text = quotes && quotePlace ? quotePlace.lead + quotes.expandInto(quotePlace.body) : value
+    if (quotePlace) {
+      // The draft becomes the quoted text first, so the send clears it and a refusal returns it.
+      onChangeText(text)
+    }
     // Raw, not trimmed: the send seam owns the wire trim, and a rejection has
     // to hand the user back exactly what they typed (#14819).
     await delivery.send(
-      () => goal.send(onSend, value, intent),
+      () => goal.send(onSend, text, intent),
       () => {
         menu.resetCursor()
         // Why: the turn is now the agent's — the keyboard would cover the reply.
@@ -273,7 +298,7 @@ export function MobileNativeChatComposer({
     !editSession && !readOnly
   )
   const empty =
-    !editSession && value === '' && attachmentCount === 0 && !isAttaching && suggestions.length === 0
+    !editSession && value === '' && carriedCount === 0 && !isAttaching && suggestions.length === 0
   const composerIdle = empty && !micLive
   // Empty and left alone, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
   const resting =
@@ -310,7 +335,14 @@ export function MobileNativeChatComposer({
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const queuesAlt = !editSession && followUp?.offersChoice === true && followUp.action === 'steer'
-  const chordFields = { root: groupRef, value, draftScopeKey, attachmentCount, structured, agent }
+  const chordFields = {
+    root: groupRef,
+    value,
+    draftScopeKey,
+    attachmentCount: carriedCount,
+    structured,
+    agent
+  }
   const steerChord = useMobileNativeChatSteerChordPreview({
     ...chordFields,
     snapshot: sessionOptions?.controller.snapshot,
@@ -346,7 +378,7 @@ export function MobileNativeChatComposer({
         {goal.strip}
         {readOnly ? null : (
           <MobileNativeChatEdgeTabs
-            {...{ value, fieldRef, hidden, editSession }}
+            {...{ value, fieldRef, hidden, quotes, editSession }}
             onChangeText={(text) => {
               onChangeText(text)
               menu.placeCaret(text.length)
@@ -386,7 +418,7 @@ export function MobileNativeChatComposer({
                   if (readOnly || menu.submit()) {
                     return
                   }
-                  if (editSession || value.trim() !== '' || attachmentCount > 0) {
+                  if (editSession || value.trim() !== '' || carriedCount > 0) {
                     if (queuesAlt) {
                       steerChord.hold.spend()
                     }
@@ -453,7 +485,8 @@ export function MobileNativeChatComposer({
                 />
               ) : (
                 <MobileNativeChatComposerSendSlot
-                  {...{ value, draftScopeKey, attachmentCount, followUp, canSend, sending, stop }}
+                  {...{ value, draftScopeKey, followUp, canSend, sending, stop }}
+                  attachmentCount={carriedCount}
                   {...{ mic, micLive, sendDisabled, steerChord, steerHead: headChord }}
                   attaching={isAttaching || filesUploading || micLive}
                   onSend={(intent, keepFocus) => void handleSend(intent, keepFocus)}
