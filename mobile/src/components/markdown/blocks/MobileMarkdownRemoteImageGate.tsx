@@ -15,6 +15,9 @@ import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { CopyIcon } from '../../code-presentation/CopyIcon'
 
+// Its labels stay out of a swiped selection (mobile-web-app-page-styles.mjs).
+const CHIP_PROPS = { dataSet: { controlLabel: '' } }
+
 export function MobileMarkdownRemoteImageGate({
   remote,
   alt,
@@ -81,7 +84,7 @@ export function MobileMarkdownRemoteImageGate({
   }
 
   return (
-    <View style={styles.chip}>
+    <View style={styles.chip} {...CHIP_PROPS}>
       <Pressable
         accessibilityRole={remote.kind === 'https' ? 'button' : 'link'}
         accessibilityLabel={accessibilityLabel}

@@ -1299,7 +1299,16 @@
     },
     "selectionQuote": {
       "action": "Citer",
-      "hint": "Ajoute le texte sélectionné au message sous forme de citation"
+      "hint": "Ajoute le texte sélectionné au message sous forme de citation",
+      "placeholder": "Ajouter un commentaire (facultatif)",
+      "holdPlaceholder": "Commentez ou maintenez pour parler",
+      "releaseToSave": "Relâchez pour enregistrer, glissez vers le haut pour annuler",
+      "add": "Ajouter une citation",
+      "number": "Citation {{number}}",
+      "single": "1 citation",
+      "count": "{{count}} citations",
+      "edit": "Modifier la citation",
+      "remove": "Retirer la citation"
     },
     "botCards": {
       "step": {

@@ -166,7 +166,11 @@ function serializeRangeWithFormulas(
 }
 
 const HIDDEN_SELECTOR =
-  '.select-none, .sr-only, [aria-hidden="true"], [hidden], [data-native-chat-secret], button, input, textarea, script, style, svg'
+  '.select-none, .sr-only, [aria-hidden="true"], [hidden], [data-native-chat-secret], button:not([data-reply-text]), input, textarea, script, style, svg'
+
+/** Marks a phone table's cell, which is a `div`, so its row reads as one line like a real table's. */
+export const DRAWN_TABLE_CELL_DATASET = { drawnTableCell: '' } as const
+const DRAWN_TABLE_CELL_SELECTOR = '[data-drawn-table-cell]'
 
 /** Separators are held as pending state so adjacent block edges share one break, like native copy. */
 type SelectionText = ListMarkerState & {
@@ -177,6 +181,8 @@ type SelectionText = ListMarkerState & {
   admittedFormulas: Set<Element>
   codeFences: boolean
   caches: StyleCaches
+  /** The phone table row that last wrote text. */
+  drawnRow?: Element | null
 }
 
 /** Only the boundary children need range checks; the siblings between them are fully selected. */
@@ -251,16 +257,22 @@ function appendSelectionText(
     return
   }
   // A cell after its row's first is tab-separated unless a br ended its line.
+  const drawnCell = node.matches(DRAWN_TABLE_CELL_SELECTOR)
+  const written = out.parts.length
   if (
-    /^T[DH]$/.test(node.tagName) &&
+    (drawnCell || /^T[DH]$/.test(node.tagName)) &&
     node.previousElementSibling &&
     out.lastChar !== '' &&
     out.lastChar !== '\n'
   ) {
     out.space = false
+    // Its own row's cells share a line; a leading empty cell keeps the break from the row above.
+    if (drawnCell && out.drawnRow === node.parentElement) {
+      out.lineBreaks = 0
+    }
     appendText(out, '\t')
   }
-  const lineBreaks = LINE_BLOCK_TAGS.has(node.tagName) ? 1 : 0
+  const lineBreaks = !drawnCell && LINE_BLOCK_TAGS.has(node.tagName) ? 1 : 0
   out.lineBreaks = Math.max(out.lineBreaks, lineBreaks)
   if (out.codeFences && node.matches(CODE_BLOCK_SELECTOR)) {
     const code: SelectionText = {
@@ -290,6 +302,9 @@ function appendSelectionText(
     appendSelectedChildren(node, range, out)
   }
   leaveListItem?.()
+  if (drawnCell && out.parts.length > written) {
+    out.drawnRow = node.parentElement
+  }
   out.lineBreaks = Math.max(out.lineBreaks, node.tagName === 'P' ? 2 : lineBreaks)
 }
 
