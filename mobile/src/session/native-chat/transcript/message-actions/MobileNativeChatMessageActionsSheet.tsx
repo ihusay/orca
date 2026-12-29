@@ -6,7 +6,6 @@ import {
   type Dispatch,
   type SetStateAction
 } from 'react'
-import { Alert } from 'react-native'
 import {
   Copy,
   GitFork,
@@ -26,10 +25,7 @@ import {
   ActionSheetContent,
   type ActionSheetAction
 } from '../../../../components/sheets/ActionSheetModal'
-import { BottomDrawer, PushLevels } from '../../../../components/bottom-drawer/BottomDrawer'
-import { useClipboardWriter } from '../../../../platform/clipboard/clipboard'
-import { triggerError } from '../../../../platform/haptics/haptics'
-import { translate } from '../../../../i18n/mobile-i18n'
+import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { mobileNativeChatDisplayCopyText } from '../messages/mobile-native-chat-display-copy'
 import { useMobileSlackMirrorContext } from '../../slack-mirror/use-mobile-slack-mirror'
@@ -38,8 +34,9 @@ import { isTransferableMobileImageBlock } from '../../composer/drafts/mobile-cre
 import { sayMobileNativeChatRewind } from '../../history/mobile-native-chat-rewind-copy'
 import { useMobileMessageTime } from '../messages/use-mobile-message-time'
 import { MobileNativeChatRewindContext } from './mobile-native-chat-rewind-context'
+import { useCopyChatText } from './use-copy-chat-text'
+import { MobileNativeChatSelectTextScreen } from './MobileNativeChatSelectTextScreen'
 import { MobileNativeChatRowOverlaysContext } from './mobile-native-chat-row-overlays'
-import { MobileNativeChatSelectTextPage } from './MobileNativeChatSelectTextPage'
 import { subscribeToNothing } from '../../../../../../src/shared/collections/subscribe-to-nothing'
 
 type Props = {
@@ -58,11 +55,10 @@ export function MobileNativeChatMessageActionsSheet({
   onClose
 }: Props): React.JSX.Element {
   const t = useMobileTranslation()
-  const clipboard = useClipboardWriter()
   const [sheetVisible, setSheetVisible] = useState(true)
   const [selecting, setSelecting] = useState(false)
   // Wait for the drawer to unmount before presenting another native modal.
-  const rewindAfterClose = useRef(false)
+  const afterCloseAction = useRef<'select' | 'rewind' | null>(null)
   // Streaming updates must not reset an active native text selection.
   const [text] = useState(() =>
     mobileNativeChatDisplayCopyText(message, t('bots.chat.nothingToReport', 'Nothing to report'))
@@ -122,21 +118,7 @@ export function MobileNativeChatMessageActionsSheet({
   // Only this sheet names the day ("Today 10:15 AM"); transcript rows keep their short time.
   const time = useMobileMessageTime(message.timestamp != null)
   const day = message.timestamp != null ? time.dayLabel(message.timestamp) : ''
-  const copyText = (value: string) => {
-    // Copy is silent; only a failure buzzes.
-    void clipboard.writeText(value).catch((error: unknown) => {
-      triggerError()
-      Alert.alert(
-        translate('chat.messageActionsSheet.copyFailed', 'Copy failed'),
-        error instanceof Error
-          ? error.message
-          : translate(
-              'chat.messageActionsSheet.clipboardRejected',
-              'The clipboard rejected the text.'
-            )
-      )
-    })
-  }
+  const copyText = useCopyChatText()
   const editAction: ActionSheetAction = {
     id: 'editAndResend',
     label: editLabel,
@@ -145,7 +127,7 @@ export function MobileNativeChatMessageActionsSheet({
     hint: rewindDisabledReason ?? undefined,
     hintLines: 4,
     accessibilityLabel: rewindDisabledReason ? `${editLabel}, ${rewindDisabledReason}` : undefined,
-    onPress: () => void (rewindAfterClose.current = true)
+    onPress: () => void (afterCloseAction.current = 'rewind')
   }
   const copyAction: ActionSheetAction = {
     id: 'copyMessage',
@@ -159,8 +141,7 @@ export function MobileNativeChatMessageActionsSheet({
     label: t('chat.messageActionsSheet.selectText', 'Select text'),
     icon: TextSelect,
     disabled: text.length === 0,
-    skipAutoClose: true,
-    onPress: () => setSelecting(true)
+    onPress: () => void (afterCloseAction.current = 'select')
   }
   const fallbackAction: ActionSheetAction | null =
     fork && newChatListed
@@ -193,78 +174,71 @@ export function MobileNativeChatMessageActionsSheet({
     ...(deleteFromSlackAction ? [deleteFromSlackAction] : [])
   ]
 
-  const menu = (
-    <ActionSheetContent
-      centeredTitle
-      title={t('chat.messageActionsSheet.title', 'Message')}
-      {...(day && message.timestamp != null
-        ? { subtitle: day, subtitleAccessibilityLabel: time.full(message.timestamp) }
-        : {})}
-      onClose={closeSheet}
-      actions={
-        isOwnUserMessage
-          ? ownMessageActions
-          : [
-              copyAction,
-              ...(quoteListed
-                ? [
-                    {
-                      id: 'quote',
-                      label: t('chat.selectionQuote.action', 'Quote'),
-                      icon: Quote,
-                      disabled: !quote || text.length === 0,
-                      onPress: () => quote?.(text)
-                    }
-                  ]
-                : []),
-              selectTextAction,
-              ...(fork && forkListed
-                ? [
-                    {
-                      id: 'fork',
-                      label: t('chat.message.forkFromResponse', 'Fork from this response'),
-                      icon: GitFork,
-                      disabled: forkOffer !== 'available',
-                      onPress: () => fork.fork(message)
-                    }
-                  ]
-                : [])
-            ]
-      }
-    />
-  )
-
   return (
-    <BottomDrawer
-      visible={sheetVisible}
-      onClose={closeSheet}
-      onAfterClose={() => {
-        onClose()
-        if (rewindAfterClose.current) {
-          openRewind(message.id)
-        }
-      }}
-      dragContentToDismiss
-    >
-      <PushLevels level={selecting ? 'select' : 'menu'} depth={selecting ? 1 : 0}>
-        {selecting ? (
-          <MobileNativeChatSelectTextPage
-            text={text}
-            mine={isOwnUserMessage}
-            onBack={() => setSelecting(false)}
-            onQuote={
-              quote
-                ? (passage) => {
-                    quote(passage)
-                    closeSheet()
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          menu
-        )}
-      </PushLevels>
-    </BottomDrawer>
+    <>
+      <BottomDrawer
+        visible={sheetVisible}
+        onClose={closeSheet}
+        onAfterClose={() => {
+          const next = afterCloseAction.current
+          afterCloseAction.current = null
+          if (next === 'select') {
+            return setSelecting(true)
+          }
+          onClose()
+          if (next === 'rewind') {
+            openRewind(message.id)
+          }
+        }}
+        dragContentToDismiss
+      >
+        <ActionSheetContent
+          centeredTitle
+          title={t('chat.messageActionsSheet.title', 'Message')}
+          {...(day && message.timestamp != null
+            ? { subtitle: day, subtitleAccessibilityLabel: time.full(message.timestamp) }
+            : {})}
+          onClose={closeSheet}
+          actions={
+            isOwnUserMessage
+              ? ownMessageActions
+              : [
+                  copyAction,
+                  ...(quoteListed
+                    ? [
+                        {
+                          id: 'quote',
+                          label: t('chat.selectionQuote.action', 'Quote'),
+                          icon: Quote,
+                          disabled: !quote || text.length === 0,
+                          onPress: () => quote?.(text)
+                        }
+                      ]
+                    : []),
+                  selectTextAction,
+                  ...(fork && forkListed
+                    ? [
+                        {
+                          id: 'fork',
+                          label: t('chat.message.forkFromResponse', 'Fork from this response'),
+                          icon: GitFork,
+                          disabled: forkOffer !== 'available',
+                          onPress: () => fork.fork(message)
+                        }
+                      ]
+                    : [])
+                ]
+          }
+        />
+      </BottomDrawer>
+      {selecting ? (
+        <MobileNativeChatSelectTextScreen
+          message={message}
+          text={text}
+          canQuote={quote !== undefined}
+          onClose={onClose}
+        />
+      ) : null}
+    </>
   )
 }

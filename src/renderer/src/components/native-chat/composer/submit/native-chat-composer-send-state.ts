@@ -134,7 +134,7 @@ export function nativeChatComposerSendState(
       (input.annotationDirty
         ? translateText(
             'components.native-chat.annotations.unsaved',
-            'Save or cancel the annotation before sending.'
+            'Save or cancel the quote before sending.'
           )
         : null) ??
       (sideChatHold

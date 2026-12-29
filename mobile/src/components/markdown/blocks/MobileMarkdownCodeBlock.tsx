@@ -21,6 +21,8 @@ import { MarkdownText } from '../mobile-markdown-text'
 import { MobileMarkdownEdgeFadeScroll } from './MobileMarkdownEdgeFadeScroll'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
+// Its language and buttons stay out of a swiped selection (mobile-web-app-page-styles.mjs).
+const HEADER_PROPS = { dataSet: { controlLabel: '' } }
 const CODE_PROPS = { dataSet: NATIVE_CHAT_CODE_DATASET }
 
 export const MobileMarkdownCodeBlock = memo(function MobileMarkdownCodeBlock({
@@ -75,7 +77,7 @@ export const MobileMarkdownCodeBlock = memo(function MobileMarkdownCodeBlock({
   // The language, wrap and copy, as the big chat apps draw a code block: no gutter of line numbers.
   return (
     <View style={styles.codeBlock}>
-      <View style={styles.codeHeader}>
+      <View style={styles.codeHeader} {...HEADER_PROPS}>
         <Text numberOfLines={1} style={[styles.codeLanguage, { fontSize: languageSize }]}>
           {language || t('components.markdownBlocks.codeLabel', 'Code')}
         </Text>

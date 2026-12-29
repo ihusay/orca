@@ -296,6 +296,9 @@ export function handleMockNativeChatRequest(
       return true
     }
 
+    case 'terminal.read':
+      respond(success(request.id, { terminal: { draft: '' } }))
+      return true
     case 'terminal.send': {
       const mode = readControl(SEND_MODE_FILE) || 'accept'
       console.log(`[mock] terminal.send mode=${mode} text=${JSON.stringify(request.params?.text)}`)
