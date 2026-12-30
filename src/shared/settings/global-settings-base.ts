@@ -166,7 +166,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     /** Experimental: threads and workspaces share one sidebar list. Unset means no choice, so a
      *  later default can still apply. */
     experimentalUnifiedSidebar?: boolean
-    /** Experimental: braille dots replace the ring on agents at work. On unless switched off;
+    /** Experimental: braille dots replace the ring on agents at work. Off unless switched on;
      *  read it through newAgentLoaderEnabled. */
     experimentalNewAgentLoader?: boolean
     /** Absent until a choice is made in the Unified sidebar. */

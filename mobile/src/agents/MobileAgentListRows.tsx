@@ -49,6 +49,7 @@ import {
 } from './MobileAgentSimpleRowContent'
 import { agentListPreview } from './agent-list-row-text'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
+import { useReadSessionTone } from './use-read-session-tone'
 
 export const WORKER_INDENT = 22
 const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 12 } as const
@@ -147,12 +148,23 @@ type AgentListRowProps = {
 export const MobileAgentListRow = memo(function MobileAgentListRow(props: AgentListRowProps) {
   return (
     <RowBoundary of={[props.row]}>
-      <AgentListRowContent {...props} />
+      <AgentListRowWithTone {...props} />
     </RowBoundary>
   )
 }, areStructurallyEqual)
 
-function AgentListRowContent(props: AgentListRowProps) {
+type ReadTone = ReturnType<typeof useReadSessionTone>
+
+/** Follows the clock and whether the tab shows, so leaving a tab redraws no row. */
+function AgentListRowWithTone(props: AgentListRowProps) {
+  const { row } = props
+  const readTone = useReadSessionTone(row.dotState, row.timeAt, row.unread === true)
+  return <AgentListRowContent {...props} readTone={readTone} />
+}
+
+const AgentListRowContent = memo(function AgentListRowContent(
+  props: AgentListRowProps & { readTone: ReadTone }
+) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const homeListStyles = useThemedStyles(homeListStylesSheet)
@@ -238,6 +250,7 @@ function AgentListRowContent(props: AgentListRowProps) {
   const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
   const tone = unread && !row.stale ? unreadTone(row.dotState) : null
   const showUnreadDot = tone === 'done'
+  const { readTone } = props
   return (
     <RowSwipe row={row} handlers={props.handlers} threads={slot !== undefined}>
       {(guardPress, dragged) => {
@@ -260,7 +273,7 @@ function AgentListRowContent(props: AgentListRowProps) {
               ) : (
                 <AgentSpinner
                   status={row.stale && props.staleStateEmpty ? null : glyph}
-                  finish={unread ? 'unread' : undefined}
+                  finish={unread ? 'unread' : readTone === 'recent' ? 'recent' : undefined}
                   visibilityKey={props.visibilityKey}
                   largeQuestion
                 />
@@ -277,6 +290,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                 slot={slot}
                 origin={origin}
                 repoColor={props.repoColor}
+                quiet={readTone === 'quiet'}
               />
             ) : (
               <View
@@ -288,6 +302,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                   <Text
                     style={[
                       styles.title,
+                      readTone === 'quiet' && { color: colors.textMuted },
                       tone !== null && styles.titleUnread,
                       tone && { color: unreadToneColor(colors, tone) }
                     ]}
@@ -432,7 +447,7 @@ function AgentListRowContent(props: AgentListRowProps) {
       }}
     </RowSwipe>
   )
-}
+})
 
 /** On Threads a thread's row swipes to Snooze and Done; every other row keeps Read and Clear. */
 function RowSwipe(props: {

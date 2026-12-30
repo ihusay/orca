@@ -1,8 +1,3 @@
-import {
-  CYCLE_MS,
-  FRAME_COUNT,
-  GRID_COLUMNS
-} from '../../../../src/shared/agent-status/presentation/agent-working-braille'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, type LayoutChangeEvent } from 'react-native'
 
@@ -44,70 +39,6 @@ export function useWorkingRingRotation(active: boolean): WorkingMotion<SpinStyle
     return startSpin(own.value)
   }, [active, own])
   return { ref: noRef, style: own.style }
-}
-
-// A single native clock keeps every visible row in phase, including rows mounted mid-cycle.
-let sharedFrame: Animated.Value | undefined
-function getSharedFrame() {
-  sharedFrame ??= new Animated.Value(0)
-  return sharedFrame
-}
-
-// iOS interpolates between timing samples at 120 Hz. Duplicate boundaries keep the sprite on whole cells.
-const cells = Array.from({ length: FRAME_COUNT + 1 }, (_, i) => i)
-const inputRange = cells.flatMap((i) => [i - 0.5, i + 0.5])
-const outputCells = cells.flatMap((i) => [i % FRAME_COUNT, i % FRAME_COUNT])
-let subscribers = 0
-function joinBrailleClock(frame: Animated.Value) {
-  if (++subscribers === 1) {
-    frame.setValue(0)
-    Animated.loop(
-      Animated.timing(frame, {
-        toValue: FRAME_COUNT,
-        duration: CYCLE_MS,
-        easing: (t) => Math.floor(t * FRAME_COUNT) / FRAME_COUNT,
-        isInteraction: false,
-        useNativeDriver: true
-      })
-    ).start()
-  }
-  return () => {
-    if (--subscribers === 0) {
-      frame.stopAnimation()
-    }
-  }
-}
-
-type BrailleStyle = {
-  transform: [
-    { translateX: Animated.AnimatedInterpolation<number> },
-    { translateY: Animated.AnimatedInterpolation<number> }
-  ]
-}
-
-export function useWorkingBraille(active: boolean, size: number): WorkingMotion<BrailleStyle> {
-  const [frame] = useState(getSharedFrame)
-  useEffect(() => (active ? joinBrailleClock(frame) : undefined), [active, frame])
-  const style = useMemo<BrailleStyle>(
-    () => ({
-      transform: [
-        {
-          translateX: frame.interpolate({
-            inputRange,
-            outputRange: outputCells.map((i) => -size * (i % GRID_COLUMNS))
-          })
-        },
-        {
-          translateY: frame.interpolate({
-            inputRange,
-            outputRange: outputCells.map((i) => -size * Math.floor(i / GRID_COLUMNS))
-          })
-        }
-      ]
-    }),
-    [frame, size]
-  )
-  return { ref: noRef, style: active ? style : undefined }
 }
 
 /** Live-work text breathing between full and half opacity on desktop's animate-pulse curve. */

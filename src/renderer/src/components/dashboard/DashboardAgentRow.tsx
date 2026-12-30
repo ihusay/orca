@@ -2,6 +2,7 @@ import { agentShownMessage } from '#shared/agent-status/presentation/agent-shown
 import React, { useState, useCallback } from 'react'
 import { cn } from '@/lib/class-names'
 import { unreadTitleClass } from '@/lib/unread-title-class'
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import {
   opensClaudeParentConversation,
   viewClaudeAgentFromRow
@@ -259,6 +260,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
 
   const unreadClass = unreadTitleClass(dotState, isUnvisited, Boolean(presentation.attention))
   const showUnread = unreadClass !== null
+  const recent = dotState === 'done' && !isUnvisited && finishedRecently(doneAt, now)
   // Why: interpolate-size:allow-keywords is the only way to animate height to/from auto without measuring in JS; falls back to an instant swap where unsupported.
   const label = (
     <span
@@ -268,6 +270,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         'transition-[height] duration-200 ease-out [interpolate-size:allow-keywords]',
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
         showUnread ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
+        recent && 'text-foreground/80',
         // Why: the selected-row fill washes out muted text — keep it readable.
         highlighted && !showUnread && 'text-foreground/90',
         unreadClass
@@ -360,6 +363,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
                 title={null}
                 progress={presentation.progress}
                 unread={isUnvisited}
+                recent={recent}
               />
             </span>
           </TooltipTrigger>

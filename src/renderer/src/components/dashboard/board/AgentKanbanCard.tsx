@@ -12,6 +12,7 @@ import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import { hasTextSelectionInside } from '@/lib/dom/text-selection-containment'
 import {
   dashboardCardDisplayState,
@@ -274,7 +275,12 @@ export const AgentKanbanCard = memo(
               {heading}
             </span>
             {card.askSummary ? null : (
-              <AgentStateDot state={dotState} unread={card.unseen} className="ml-auto" />
+              <AgentStateDot
+                state={dotState}
+                unread={card.unseen}
+                recent={finishedRecently(card.finishedAt ?? null, now)}
+                className="ml-auto"
+              />
             )}
           </div>
 

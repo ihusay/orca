@@ -1,3 +1,5 @@
+import { useReadSessionTone } from '../../agents/use-read-session-tone'
+import { mobileSessionTabStateAt } from './mobile-session-tab-rows'
 import { useContext, useSyncExternalStore } from 'react'
 import { View, Text, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
 import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
@@ -31,11 +33,19 @@ export function MobileSplitPaneHeadingContent({
     (summary) => summary.tab.type === 'terminal' && summary.tab.terminal === handle
   )
   const dot = row?.dotState && row.dotState !== 'idle' ? row.dotState : undefined
+  const recent =
+    useReadSessionTone(
+      dot ?? 'idle',
+      row ? mobileSessionTabStateAt(row.tab) : 0,
+      row?.unread === true
+    ) === 'recent'
   return (
     <>
       {row ? (
         <View style={styles.marks}>
-          {dot ? <AgentStateDot state={dot} unread={row.unread} decorative /> : null}
+          {dot ? (
+            <AgentStateDot state={dot} unread={row.unread} recent={recent} decorative />
+          ) : null}
           <MobileSessionTabMark row={row} size={PANE_MARK_SIZE} />
         </View>
       ) : null}

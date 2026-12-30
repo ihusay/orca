@@ -1,3 +1,4 @@
+import { useThreadFinishedRecently } from '../threads/use-thread-finished-recently'
 // One notification in the flat inbox, and how each kind draws: an agent (or a bot's own chat), a bot's item in
 // Needs you, or an access request. Every row has one shape: avatar, who, when, what, and where.
 import React, { useSyncExternalStore } from 'react'
@@ -270,6 +271,7 @@ function AgentEntryRow({
   )
   const where = bot ? taskTitle : workspaceLabel
   const controls = useActivityInboxRowControls(entry)
+  const recent = useThreadFinishedRecently(thread)
   return (
     <ActivityInboxRow
       rowKey={entry.key}
@@ -280,7 +282,12 @@ function AgentEntryRow({
       timestamp={entry.at}
       line={statusKind === 'message' ? markdownPlainText(statusLine) : statusLine}
       contextIcon={
-        <AgentStateDot state={activityThreadStatusId(thread)} size="sm" unread={thread.unread} />
+        <AgentStateDot
+          state={activityThreadStatusId(thread)}
+          size="sm"
+          unread={thread.unread}
+          recent={recent}
+        />
       }
       context={[threadAgentStateLabel(thread, t), where].filter(Boolean).join(' · ')}
       contextEnd={bot ? undefined : <ThreadAgentMark thread={thread} />}

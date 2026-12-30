@@ -45,6 +45,8 @@ export function MobileAgentSimpleRowContent(props: {
   /** A Threads row with no prompt to show names its project and host under the title. */
   origin?: string
   repoColor?: string
+  /** Idle, or read and finished over a day ago: its title steps back. */
+  quiet: boolean
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -99,6 +101,7 @@ export function MobileAgentSimpleRowContent(props: {
       style={[
         styles.title,
         pullRequest ? styles.titleBeforePr : styles.titleAlone,
+        props.quiet && styles.titleQuiet,
         weight && styles[weight],
         tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
       ]}
@@ -275,6 +278,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
+  titleQuiet: { color: colors.textMuted },
   titleUnread: { fontWeight: '600' },
   titleAside: { color: colors.textSecondary },
   // What follows the name keeps its size; the name gives way to it.

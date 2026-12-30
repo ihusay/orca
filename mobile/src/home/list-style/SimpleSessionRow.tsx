@@ -4,10 +4,12 @@ import { Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
+import { listedAgentVerdict } from '../../agents/agent-list-rows'
 import { agentStatusGlyph } from '../../agents/agent-row-glyph'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { readSwipeAction } from '../../agents/agent-row-swipe-actions'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
+import { useReadSessionTone } from '../../agents/use-read-session-tone'
 import { unreadToneColor } from '../../agents/presentation/UnreadDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LIST_LEADING_SLOT } from '../../components/list/ListRow'
@@ -19,7 +21,7 @@ import { spacing, type, type MobilePalette } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useTitleLine } from '../../theme/use-title-line'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
+import { agentRowTimeAt, agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import {
   canSetSessionRead,
@@ -88,6 +90,11 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
   // A running session isn't unread, whatever an older host's workspace mark says.
   const unread = !running && sessionUnread(item, agent)
   const tone = unread ? unreadTone(dotState) : null
+  const readTone = useReadSessionTone(
+    dotState,
+    listedAgentVerdict(agent)?.sortAt ?? agentRowTimeAt(agent),
+    unread
+  )
   // Sub-agents share their session's tab, or none; the pin is the session's.
   const pinned = props.last === undefined && agent.tab?.pinned === true
   const read =
@@ -169,7 +176,7 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
             <View style={[styles.lane, titleLine]}>
               <AgentSpinner
                 status={agentStatusGlyph(dotState)}
-                finish={unread ? 'unread' : undefined}
+                finish={unread ? 'unread' : readTone === 'recent' ? 'recent' : undefined}
                 progress={progress}
               />
             </View>
@@ -181,6 +188,7 @@ export const SimpleSessionRow = memo(function SimpleSessionRow(props: {
                   ground={item.isActive ? colors.bgPanel : colors.bgBase}
                   style={[
                     styles.title,
+                    readTone === 'quiet' && styles.titleQuiet,
                     tone && [styles.titleUnread, { color: unreadToneColor(colors, tone) }]
                   ]}
                 />
@@ -246,6 +254,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontWeight: '400',
     color: colors.textPrimary
   },
+  titleQuiet: { color: colors.textMuted },
   titleUnread: { fontWeight: '600' },
   detail: { ...type.rowSubtitle, flex: 1, minWidth: 0, color: colors.textMuted },
   when: { ...type.meta, flexShrink: 0, color: colors.textMuted },
