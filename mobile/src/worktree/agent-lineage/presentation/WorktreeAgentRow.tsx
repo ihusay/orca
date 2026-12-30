@@ -1,9 +1,10 @@
+import { finishedRecently } from '#shared/agent-status/presentation/recent-finish'
 import { agentShownMessage } from '../../../../../src/shared/agent-status/presentation/agent-shown-message'
 import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/presentation/agent-row-decay-state'
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
-import { unreadTone } from '../../../../../src/shared/agent-status/presentation/unread-tone'
+import { unreadTone } from '#shared/agent-status/presentation/unread-tone'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { unreadToneColor } from '../../../agents/presentation/UnreadDot'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -73,6 +74,7 @@ function WorktreeAgentRowComponent({
   const forkedLead = agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
+  const recent = !childRow && finishedRecently(timeAt, now)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
   const ts =
     childRow && timeAt <= 0
@@ -83,7 +85,7 @@ function WorktreeAgentRowComponent({
 
   const content = (
     <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} unread={unread} />
+      <AgentStateDot state={dotState} unread={unread} recent={recent} />
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon agentId={agent.agentType} size={13} />

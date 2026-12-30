@@ -44,12 +44,15 @@ export function AgentQuestionIcon({ size }: { size: number }) {
 export function AgentStateDot({
   state,
   unread = false,
+  recent = false,
   size = AGENT_STATE_DOT_SIZE,
   decorative = false
 }: {
   state: AgentDotState
   /** A finish not read yet is blue; a read one is grey. */
   unread?: boolean
+  /** A read finish under a day old is green instead of grey. */
+  recent?: boolean
   size?: number
   decorative?: boolean
 }) {
@@ -134,7 +137,11 @@ export function AgentStateDot({
           dotSize === 6 ? undefined : { width: dotSize, height: dotSize },
           {
             backgroundColor:
-              state === 'done' && unread ? colors.unreadDot : dotColors(colors)[state]
+              state === 'done' && unread
+                ? colors.unreadDot
+                : state === 'done' && recent
+                  ? colors.agentWorkingDot
+                  : dotColors(colors)[state]
           }
         ]}
       />

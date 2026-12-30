@@ -1,19 +1,13 @@
 import { Animated, View, type ViewStyle } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
-import {
-  BOX,
-  GRID_COLUMNS,
-  GRID_ROWS,
-  FRAMES,
-  STILL
-} from '../../../../src/shared/agent-status/presentation/agent-working-braille'
-import { useWorkingBraille } from '../../components/motion/use-working-motion'
+import { useWorkingRingRotation } from '../../components/motion/use-working-motion'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
+import { radii } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useAgentRowVisible, useAgentSpinnerActive } from './agent-spinner-visibility'
 
 export const WORKING_BADGE_SIZE = 8
 
+/** The phone's working mark: a green dot with an arc turning around it, a still full ring under Reduce Motion. */
 export function AgentWorkingSpinner({
   size,
   style,
@@ -29,26 +23,39 @@ export function AgentWorkingSpinner({
   const active = useAgentSpinnerActive()
   const visible = useAgentRowVisible(visibilityKey)
   const reduced = useReduceMotion()
-  const animate = active && visible && !paused && !reduced
-  const motion = useWorkingBraille(animate, size)
-  const columns = reduced ? 1 : GRID_COLUMNS
-  const rows = reduced ? 1 : GRID_ROWS
-  const width = size * columns
-  const height = size * rows
+  const ring = useWorkingRingRotation(active && visible && !paused && !reduced)
+  const track = reduced ? colors.agentWorking : colors.agentWorkingTrack
+  const dotInset = size * 0.3
   return (
-    <View
-      aria-hidden
-      style={[style, { width: size, height: size, overflow: 'hidden', direction: 'ltr' }]}
-    >
+    <View aria-hidden style={[style, { width: size, height: size }]}>
       <Animated.View
-        ref={motion.ref}
-        style={[{ position: 'absolute', start: 0, top: 0, width, height }, motion.style]}
-      >
-        <Svg width={width} height={height} viewBox={`0 0 ${BOX * columns} ${BOX * rows}`}>
-          <Path d={reduced ? STILL : FRAMES.lit} fill={colors.agentWorking} />
-          {!reduced && <Path d={FRAMES.half} fill={colors.agentWorking} opacity={0.5} />}
-        </Svg>
-      </Animated.View>
+        ref={ring.ref}
+        style={[
+          {
+            width: size,
+            height: size,
+            borderRadius: radii.pill,
+            // Thinner below 10pt, or the ring closes up on its centre dot.
+            borderWidth: size >= 10 ? 1.3 : 1,
+            borderTopColor: colors.agentWorking,
+            borderRightColor: colors.agentWorking,
+            borderBottomColor: track,
+            borderLeftColor: track
+          },
+          reduced ? undefined : ring.style
+        ]}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: dotInset,
+          right: dotInset,
+          bottom: dotInset,
+          left: dotInset,
+          borderRadius: radii.pill,
+          backgroundColor: colors.agentWorking
+        }}
+      />
     </View>
   )
 }

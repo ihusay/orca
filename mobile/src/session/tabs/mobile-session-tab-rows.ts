@@ -80,6 +80,26 @@ export function mobileSessionTabStatus(tab: MobileSessionTab) {
   return undefined
 }
 
+/** When the tab's agent entered its state: a finished one's finish, not when it was last heard from. */
+export function mobileSessionTabStateAt(tab: MobileSessionTab): number {
+  if (tab.type === 'terminal' && tab.agentStatus && !tab.agentStatus.restoredUnconfirmed) {
+    return agentRowTimeAt(tab.agentStatus)
+  }
+  // A chat's host reports only when its status last changed.
+  return tab.type === 'agent-session' ? (tab.chatStatus?.updatedAt ?? 0) : 0
+}
+
+/** When a split reached the state it shows: only panes in that state count; 0 when unknown. */
+export function mobileSessionSplitStateAt(
+  panes: readonly Pick<MobileSessionTabSummary, 'tab' | 'dotState'>[],
+  state: AgentDotState | undefined
+): number {
+  return Math.max(
+    0,
+    ...panes.flatMap((pane) => (pane.dotState === state ? [mobileSessionTabStateAt(pane.tab)] : []))
+  )
+}
+
 function tabGroup(state: AgentDotState | undefined): MobileSessionTabGroup {
   if (!state) {
     return 'other'

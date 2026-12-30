@@ -1,8 +1,8 @@
 import type { GlobalSettings } from './global-settings-types'
 
-/** On unless switched off; an unset choice follows the default. */
+/** Off unless switched on: this fork's default mark is the ring around a green dot. */
 export function newAgentLoaderEnabled(
   settings: Pick<GlobalSettings, 'experimentalNewAgentLoader'> | null | undefined
 ): boolean {
-  return settings?.experimentalNewAgentLoader !== false
+  return settings?.experimentalNewAgentLoader === true
 }

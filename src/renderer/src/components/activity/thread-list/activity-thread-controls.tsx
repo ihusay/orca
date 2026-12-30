@@ -1,3 +1,4 @@
+import { useThreadFinishedRecently } from '../threads/use-thread-finished-recently'
 import React from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
@@ -60,11 +61,18 @@ export function ThreadAgentStateIndicator({
   const t = useTranslate()
   const state = activityThreadStatusId(thread)
   const label = threadAgentStateLabel(thread, t)
+  const recent = useThreadFinishedRecently(thread)
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="inline-flex size-4 shrink-0 items-center justify-center">
-          <AgentStateDot state={state} size="md" title={null} unread={thread.unread} />
+          <AgentStateDot
+            state={state}
+            size="md"
+            title={null}
+            unread={thread.unread}
+            recent={recent}
+          />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

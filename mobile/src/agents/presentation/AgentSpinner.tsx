@@ -38,7 +38,9 @@ function dotColor(
         ? colors.unreadDot
         : finish === 'success'
           ? colors.statusGreen
-          : QUIET_DOT_COLOR
+          : finish === 'recent'
+            ? colors.agentWorkingDot
+            : QUIET_DOT_COLOR
     default:
       return QUIET_DOT_COLOR
   }
@@ -49,8 +51,8 @@ const QUIET_STATUSES: ReadonlySet<AgentSpinnerStatus> = new Set(['active', 'done
 type AgentSpinnerProps = {
   sleeping?: boolean
   status: AgentSpinnerStatus | null
-  /** How a finish draws: grey once read, blue while unread, green for a completed automation run. */
-  finish?: 'unread' | 'success'
+  /** How a finish draws: grey once read, blue while unread, green for a completed automation run or a read finish under a day old. */
+  finish?: 'unread' | 'success' | 'recent'
   workingMode?: AgentWorkingMode
   /** A working program's own percentage, 0 to 100: the ring fills to it instead of turning. */
   progress?: number

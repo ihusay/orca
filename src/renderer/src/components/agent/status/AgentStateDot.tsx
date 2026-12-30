@@ -38,6 +38,8 @@ type Props = {
   progress?: number
   /** Unread completion uses a blue CircleCheck and announces unread; read completions settle to a neutral Check. */
   unread?: boolean
+  /** A read completion under a day old: its Check is green instead of grey. */
+  recent?: boolean
 }
 
 type ProgressRing = { tone: AgentProgressRingTone; percent: number }
@@ -76,7 +78,8 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   title,
   tooltipSide,
   progress,
-  unread = false
+  unread = false,
+  recent = false
 }: Props): React.JSX.Element {
   const t = useTranslate()
   const { box, inner, spinnerPx, icon } = SIZES[size]
@@ -132,7 +135,10 @@ export const AgentStateDot = React.memo(function AgentStateDot({
         {unread ? (
           <CircleCheck className={cn('text-unread', icon)} aria-hidden="true" />
         ) : (
-          <Check className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
+          <Check
+            className={cn(recent ? 'text-agent-working' : 'text-muted-foreground/75', icon)}
+            aria-hidden="true"
+          />
         )}
       </span>
     )
