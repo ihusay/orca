@@ -1,6 +1,7 @@
-import { Eye, EyeOff, Pencil, Pin, PinOff, RefreshCw, X } from 'lucide-react-native'
+import { Eye, EyeOff, Pin, PinOff, X } from 'lucide-react-native'
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
 import type { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { sessionTitleActions } from '../../session/title/session-title-actions'
 import type { HostSessionTarget } from '../workspace-actions/use-host-session-menu'
 
 /** The rows of a session's menu; each flag says whether its owner takes that action from here. */
@@ -37,27 +38,7 @@ export function sessionMenuActions(args: {
           }
         ]
       : []),
-    ...(args.renames
-      ? [
-          {
-            id: 'rename',
-            label: t('session.terminalActionSheetActions.rename', 'Rename'),
-            icon: Pencil,
-            skipAutoClose: true,
-            onPress: args.onRename
-          }
-        ]
-      : []),
-    ...(args.regenerates
-      ? [
-          {
-            id: 'regenerateTitle',
-            label: t('session.regenerateTitle.label', 'Regenerate title'),
-            icon: RefreshCw,
-            onPress: args.onRegenerate
-          }
-        ]
-      : []),
+    ...sessionTitleActions(t, args, { rename: args.onRename, regenerate: args.onRegenerate }),
     ...(args.reads
       ? [
           {

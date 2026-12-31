@@ -1,17 +1,17 @@
 import { ArrowUpRight, Copy, Eye, EyeOff, Folder, Trash2, X } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
 import { Alert } from 'react-native'
-import { ActionSheetModal, type ActionSheetAction } from '../components/sheets/ActionSheetModal'
+import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { useTransientToast } from '../components/feedback/TransientToast'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { threadMenuActions } from './threads/thread-row-actions'
-import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
 import { rowThreadSubject } from './threads/thread-subject'
 import { useReopenThread } from './threads/use-reopen-thread'
 import { useThreadActions } from './threads/use-thread-actions'
+import { AgentRowSheet, type HeldAgentRow } from './AgentRowSheet'
 import type { AgentActivityChange, AgentListRow } from './agent-list-rows'
 import type { AgentListRowHandlers } from './MobileAgentListRows'
 import { failToast } from '../components/feedback/fail-toast'
@@ -21,21 +21,36 @@ import { failToast } from '../components/feedback/fail-toast'
  * the desktop's read and clear. Shared by Feed and Agents.
  */
 export function useAgentListRowActions(
-  {
+  data: Pick<
+    MobileHomeData,
+    | 'sortedHosts'
+    | 'allClients'
+    | 'applyAgentActivity'
+    | 'changeThread'
+    | 'agentList'
+    | 'hostStates'
+    | 'refetchWrittenAgents'
+  >,
+  /** Threads is in front, so a thread that takes a while to reopen may still open over it. */
+  focused: boolean
+) {
+  const {
     sortedHosts: hosts,
     allClients: clients,
     applyAgentActivity: applyActivity,
     changeThread
-  }: Pick<MobileHomeData, 'sortedHosts' | 'allClients' | 'applyAgentActivity' | 'changeThread'>,
-  /** Threads is in front, so a thread that takes a while to reopen may still open over it. */
-  focused: boolean
-) {
+  } = data
   const t = useMobileTranslation()
   const openMobileSession = useOpenMobileSession()
   const clipboard = useClipboardWriter()
   const { message, action, showToast, showActionToast } = useTransientToast()
   const threads = useThreadActions(clients, changeThread, showActionToast)
-  const [held, setHeld] = useState<{ row: AgentListRow; asThread: boolean } | null>(null)
+  const [held, setHeld] = useState<HeldAgentRow | null>(null)
+  // Only its own: a late close must not put away the sheet of a row held since.
+  const closeSheet = useCallback(
+    (closed: HeldAgentRow) => setHeld((current) => (current === closed ? null : current)),
+    []
+  )
 
   const open = useCallback(
     (row: AgentListRow, withPane: boolean) =>
@@ -98,7 +113,8 @@ export function useAgentListRowActions(
         opened(row)
         open(row, true)
       },
-      onLongPress: (row, asThread = false) => setHeld({ row, asThread }),
+      onLongPress: (row, asThread = false) =>
+        setHeld({ row, asThread, host: hosts.find(({ id }) => id === row.hostId) ?? null }),
       // Only rows the desktop gave a verdict for; the phone never invents read state.
       onSetRead: (rows, read) =>
         change(
@@ -112,17 +128,17 @@ export function useAgentListRowActions(
         ),
       thread: threads.handlers
     }),
-    [applyActivity, change, open, opened, reopen, threads.handlers]
+    [applyActivity, change, hosts, open, opened, reopen, threads.handlers]
   )
 
-  const target = held?.row
-  const title = target?.title
-  // Without its Markdown marks, as the row has it.
-  const heldTitle = held?.asThread ? markdownPreviewLine(held.row.title) || title : title
-  const offlineHint = target?.offline
-    ? t('agents.actions.offlineHint', 'Its desktop is offline.')
-    : undefined
-  const actions = (row: AgentListRow): ActionSheetAction[] => {
+  const actions = (
+    row: AgentListRow,
+    asThread: boolean,
+    titleActions: readonly ActionSheetAction[] = []
+  ): ActionSheetAction[] => {
+    const offlineHint = row.offline
+      ? t('agents.actions.offlineHint', 'Its desktop is offline.')
+      : undefined
     const openRows: ActionSheetAction[] = [
       {
         id: 'open',
@@ -162,13 +178,13 @@ export function useAgentListRowActions(
       icon: Copy,
       closeBeforePress: true,
       onPress: () => {
-        void clipboard.writeText(title ?? '').then(
+        void clipboard.writeText(row.title).then(
           () => showToast(t('agents.actions.copied', 'Copied')),
           () => Alert.alert(t('agents.actions.copyFailed', 'Couldn’t copy the title'))
         )
       }
     }
-    const subject = held?.asThread ? rowThreadSubject(row) : null
+    const subject = asThread ? rowThreadSubject(row) : null
     if (subject) {
       const inGroup = (group: string, rows: ActionSheetAction[]) =>
         rows.map((action) => ({ ...action, group }))
@@ -177,6 +193,7 @@ export function useAgentListRowActions(
           ...(row.place === 'open' ? read : []),
           ...threadMenuActions(subject, handlers.thread, t, row.offline)
         ]),
+        ...inGroup('title', [...titleActions]),
         ...inGroup('open', [...openRows, copy]),
         ...inGroup('delete', [
           {
@@ -210,13 +227,12 @@ export function useAgentListRowActions(
   }
   const sheet = (
     <>
-      <ActionSheetModal
-        visible={held !== null}
-        title={heldTitle}
-        titleLines={held?.asThread ? 3 : undefined}
-        message={target?.entry.workspaceName}
-        actions={target ? actions(target) : []}
-        onClose={() => setHeld(null)}
+      <AgentRowSheet
+        held={held}
+        data={data}
+        actions={actions}
+        showToast={showToast}
+        onClose={closeSheet}
       />
       {threads.sheets}
     </>

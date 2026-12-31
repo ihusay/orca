@@ -27,7 +27,6 @@ export function useHostSessionActions({
   const sessionMenu = useHostSessionMenu({
     ...host,
     hidden,
-    fetchWorktrees,
     readWorktreesNow,
     showToast
   })
