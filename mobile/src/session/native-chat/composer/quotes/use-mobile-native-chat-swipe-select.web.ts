@@ -14,8 +14,50 @@ const DOMINANCE = 1.5
 const LONG_PRESS_MS = 400
 // A touch this near a selection's ends is after its handles.
 const HANDLE_REACH = 28
+// A finger down this long before the swipe is resting, as a thumb holding the phone does. The two of
+// a pinch land closer together.
+const RESTING_MS = 250
+// It also stays about where it was.
+const RESTING_REACH = 6
 // Text chosen by a swipe is selectable while it stays chosen (mobile-web-app-page-styles.mjs).
 const SELECTABLE_ATTRIBUTE = 'data-orca-swipe-select'
+
+// When each finger landed, by its id, which browsers reuse.
+const landedAt = new Map<number, number>()
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      for (const { identifier } of event.changedTouches) {
+        landedAt.set(identifier, event.timeStamp)
+      }
+    },
+    { capture: true, passive: true }
+  )
+}
+
+const findTouch = (touches: TouchList, id: number): Touch | undefined =>
+  Array.from(touches).find(({ identifier }) => identifier === id)
+
+/** The finger that just landed, if any others are only resting. */
+function swipingTouch(event: TouchEvent): Touch | null {
+  const touch = event.changedTouches[0]
+  return touch &&
+    event.changedTouches.length === 1 &&
+    Array.from(event.touches).every(
+      ({ identifier }) =>
+        identifier === touch.identifier ||
+        event.timeStamp - (landedAt.get(identifier) ?? event.timeStamp) >= RESTING_MS
+    )
+    ? touch
+    : null
+}
+
+const stillResting = (resting: readonly Touch[], touches: TouchList): boolean =>
+  resting.every(({ identifier, clientX, clientY }) => {
+    const now = findTouch(touches, identifier)
+    return !now || Math.hypot(now.clientX - clientX, now.clientY - clientY) < RESTING_REACH
+  })
 
 const selected = (): Selection | null => {
   const selection = document.getSelection()
@@ -58,17 +100,27 @@ export function useMobileNativeChatSwipeSelect(
     if (!(node instanceof HTMLElement) || swipe === null) {
       return
     }
-    let start: { x: number; y: number; at: number; target: HTMLElement } | null = null
+    let start: {
+      id: number
+      x: number
+      y: number
+      at: number
+      target: HTMLElement
+      resting: Touch[]
+    } | null = null
     // The words the swipe began on and last reached, in the reply's text as it was then.
     let painted: { from: SwipeWords; to: SwipeWords; text: string } | null = null
     let press: { x: number; y: number; at: number } | null = null
     // The last move handled: one that reaches both the target and the reply counts once.
     let handled: TouchEvent | null = null
     const onStart = (event: TouchEvent) => {
+      // Another finger landing changes nothing once this one is choosing.
+      if (painted && start && findTouch(event.touches, start.id)) {
+        return
+      }
       finish()
-      const touch = event.touches[0]
+      const touch = swipingTouch(event)
       if (
-        event.touches.length !== 1 ||
         !touch ||
         !(event.target instanceof HTMLElement) ||
         nearHandles(touch.clientX, touch.clientY)
@@ -76,7 +128,16 @@ export function useMobileNativeChatSwipeSelect(
         return
       }
       const { target } = event
-      start = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, target }
+      start = {
+        id: touch.identifier,
+        x: touch.clientX,
+        y: touch.clientY,
+        at: event.timeStamp,
+        target,
+        resting: Array.from(event.touches).filter(
+          ({ identifier }) => identifier !== touch.identifier
+        )
+      }
       // A streaming reply can replace the touched word, and then its events no longer reach the reply.
       if (target !== node) {
         target.addEventListener('touchmove', onMove, { passive: false })
@@ -97,19 +158,21 @@ export function useMobileNativeChatSwipeSelect(
       )
     }
     const onMove = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      const touch = start && findTouch(event.touches, start.id)
       if (!start || !touch || event === handled) {
         return
       }
       handled = event
-      // Once painting, a move the page can't hold still paints.
-      if (event.touches.length !== 1 || (!painted && !event.cancelable)) {
+      // A move the page can't hold still is a scroll, except beside a resting finger, where none can be.
+      if (!painted && !event.cancelable && start.resting.length === 0) {
         onCancel()
         return
       }
       const { clientX: x, clientY: y } = touch
       if (!painted) {
-        const began = begins(x - start.x, y - start.y, event.timeStamp)
+        const began = stillResting(start.resting, event.touches)
+          ? begins(x - start.x, y - start.y, event.timeStamp)
+          : false
         if (began === null) {
           return
         }
@@ -126,8 +189,6 @@ export function useMobileNativeChatSwipeSelect(
         swipeSelecting.current = true
         // This press is no tap, wherever it ends.
         press = null
-        // A second finger anywhere is a pinch, not a choice.
-        document.addEventListener('touchstart', onCancel, { capture: true, passive: true })
         document.addEventListener('selectionchange', release)
         document.addEventListener('pointerdown', onPress, { capture: true })
         document.addEventListener('pointerup', onLift, { capture: true })
@@ -155,7 +216,10 @@ export function useMobileNativeChatSwipeSelect(
         }
       }
     }
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
+      if (start && findTouch(event.touches, start.id)) {
+        return
+      }
       follow()
       if (painted) {
         selectWords(node, painted.from, painted.to)
@@ -170,7 +234,6 @@ export function useMobileNativeChatSwipeSelect(
       start?.target.removeEventListener('touchcancel', onCancel)
       start = null
       handled = null
-      document.removeEventListener('touchstart', onCancel, { capture: true })
       if (painted) {
         painted = null
         swipeSelecting.current = false
