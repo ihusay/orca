@@ -1,6 +1,7 @@
 import { cloudSessionFetch } from '../network/main-session-fetch'
 import { resampleToRate } from './stt-audio-resample'
 import { assertTeamAllowsCloudVoice } from './voice-team-policy'
+import { usableOpenAiKeywords } from './openai-transcription-keywords'
 import type { CloudTranscriptionTarget } from './cloud-transcription-target'
 import {
   CLOUD_TRANSCRIPTION_SAMPLE_RATE,
@@ -102,11 +103,6 @@ function languageField(model: string): string {
   return /^gpt-(live-)?transcribe/.test(model) ? 'languages[]' : 'language'
 }
 
-// OpenAI rejects the whole request when any keyword holds one of these.
-const KEYWORD_FORBIDDEN_CHARACTERS = /[<>\r\n]/
-// OpenAI's multipart parser caps total form parts near 1,000; leave room for model, languages[], and file.
-const MAX_OPENAI_KEYWORDS = 900
-
 export class OpenAiTranscriptionSession {
   private chunks: Float32Array[] = []
   private audioSamples = 0
@@ -137,7 +133,7 @@ export class OpenAiTranscriptionSession {
     return this.audioSamples === MAX_CLOUD_AUDIO_SAMPLES
   }
 
-  async finish(): Promise<string> {
+  async finish(waitedMs = 0): Promise<string> {
     if (this.chunks.length === 0) {
       return ''
     }
@@ -154,26 +150,21 @@ export class OpenAiTranscriptionSession {
       if (this.language) {
         form.append(languageField(target.model), this.language)
       }
-      let appended = 0
-      if (includeKeywords && target.supportsKeywords) {
-        for (const term of this.vocabulary) {
-          if (appended >= MAX_OPENAI_KEYWORDS) {
-            break
-          }
-          const trimmed = term.trim()
-          if (trimmed && !KEYWORD_FORBIDDEN_CHARACTERS.test(term)) {
-            form.append('keywords[]', trimmed)
-            appended += 1
-          }
-        }
+      const keywords =
+        includeKeywords && target.supportsKeywords ? usableOpenAiKeywords(this.vocabulary) : []
+      for (const keyword of keywords) {
+        form.append('keywords[]', keyword)
       }
       // A named WAV blob satisfies multipart uploads without temporary files.
       form.append('file', wavBlob, 'dictation.wav')
-      return { form, hasKeywords: appended > 0 }
+      return { form, hasKeywords: keywords.length > 0 }
     }
 
     const initial = buildForm(true)
-    const timeout = AbortSignal.timeout(cloudTranscriptionTimeoutMs(this.audioSamples))
+    const timeout = AbortSignal.timeout(
+      // Whole milliseconds only, and never negative: both throw.
+      Math.max(1, Math.floor(cloudTranscriptionTimeoutMs(this.audioSamples) - waitedMs))
+    )
     try {
       return await upload(
         target,
