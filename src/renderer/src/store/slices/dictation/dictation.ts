@@ -14,14 +14,19 @@ export const NO_DICTATION_LIVE_TEXT: DictationLiveText = {
   speechPending: false
 }
 
+/** Dictated words still on their way to the composer draft under `scopeKey`. */
+export type DictationPreview = { scopeKey: string; text: string }
+
 export type DictationSlice = {
   dictationState: DictationState
   /** The current session's words so far; committed ones have already been inserted. */
   liveText: DictationLiveText
+  dictationPreview: DictationPreview | null
   activeModelId: string | null
   modelStates: SpeechModelState[]
   setDictationState: (state: DictationState) => void
   setLiveText: (text: DictationLiveText) => void
+  setDictationPreview: (preview: DictationPreview | null) => void
   setActiveModelId: (id: string | null) => void
   setModelStates: (states: SpeechModelState[]) => void
   refreshModelStates: () => Promise<void>
@@ -61,11 +66,13 @@ export const createDictationSlice: StateCreator<AppState, [], [], DictationSlice
   return {
     dictationState: 'idle',
     liveText: NO_DICTATION_LIVE_TEXT,
+    dictationPreview: null,
     activeModelId: null,
     modelStates: [],
 
     setDictationState: (state) => set({ dictationState: state }),
     setLiveText: (liveText) => set({ liveText }),
+    setDictationPreview: (dictationPreview) => set({ dictationPreview }),
     setActiveModelId: (id) => set({ activeModelId: id }),
     setModelStates,
 

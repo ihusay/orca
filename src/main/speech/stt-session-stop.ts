@@ -56,9 +56,8 @@ async function stopCloudSession(
   }
   try {
     const text = await cloud.finish()
-    if (text) {
-      session.sink({ type: 'final', text })
-    }
+    // Sent even when empty, or words shown while speaking and since taken back would land.
+    session.sink({ type: 'final', text })
   } catch (error) {
     session.sink({ type: 'error', error: errorMessage(error) })
   } finally {
@@ -189,6 +188,16 @@ function notifyUnloaded(engine: SttEngine): void {
   }
 }
 
+/** Ends a cloud dictation its provider refused while the user was still speaking. */
+export function failCloudSession(state: SttSessionState, session: SttSession, error: string): void {
+  if (state.sessions.get(session.owner) !== session) {
+    return
+  }
+  releaseSttSession(state, session)
+  session.sink({ type: 'error', error })
+  session.sink({ type: 'stopped' })
+}
+
 /** Ends every live session on a dead or hung process; stopping ones report through their own stop. */
 export function failSttEngine(state: SttSessionState, engine: SttEngine, error: string): void {
   if (state.engine !== engine) {
@@ -261,12 +270,14 @@ export async function teardownIdleSttEngine(
 /** Ends the speech process even mid-dictation; its sessions are dropped, so a late stop does not wait on it. */
 export async function shutDownSttEngine(state: SttSessionState): Promise<void> {
   state.shutDown = true
+  for (const session of state.sessions.values()) {
+    session.cloud?.cancel()
+  }
+  // Also those still starting, which then notice they were dropped.
+  state.sessions.clear()
   const engine = state.engine
   if (!engine) {
     return
-  }
-  for (const session of sttEngineUsers(state, engine)) {
-    state.sessions.delete(session.owner)
   }
   await teardownSttEngine(state, engine)
 }

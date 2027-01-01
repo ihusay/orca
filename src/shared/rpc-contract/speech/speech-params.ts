@@ -1,6 +1,10 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalString, requiredString } from '../rpc-param-primitives'
+import {
+  MAX_DICTATION_TERMS,
+  MAX_DICTATION_TERM_LENGTH
+} from '../../speech/dictation/dictation-dictionary'
 
 const AUDIO_BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/
 
@@ -101,5 +105,47 @@ export const OPENAI_SPEECH_KEY_MAX_LENGTH = 1024
 export const OpenAiSpeechKeySet = lazyZodSchema(() =>
   z.object({
     apiKey: z.string().trim().min(1).max(OPENAI_SPEECH_KEY_MAX_LENGTH)
+  })
+)
+
+const DictationTermText = lazyZodSchema(() =>
+  z.string().trim().min(1).max(MAX_DICTATION_TERM_LENGTH)
+)
+
+export const SpeechTermsAdd = lazyZodSchema(() =>
+  z.object({
+    terms: z
+      .array(z.object({ term: DictationTermText, heardAs: DictationTermText.optional() }))
+      .min(1)
+      .max(MAX_DICTATION_TERMS)
+  })
+)
+
+/**
+ * `on` names the agent the user agreed to, and whether they saw that it runs a custom command; the host
+ * refuses if either is no longer so.
+ */
+export const SpeechAiCleanupSet = lazyZodSchema(() =>
+  z.discriminatedUnion('on', [
+    z.object({
+      on: z.literal(true),
+      agentId: requiredString('Missing agent ID'),
+      customCommand: z.boolean().optional()
+    }),
+    z.object({ on: z.literal(false) })
+  ])
+)
+
+/** Removes every entry spelled this way, whatever it replaces. */
+export const SpeechTermsRemove = lazyZodSchema(() =>
+  z.object({ terms: z.array(DictationTermText).min(1).max(MAX_DICTATION_TERMS) })
+)
+
+export const CompatibleSpeechServerSet = lazyZodSchema(() =>
+  z.object({
+    baseUrl: z.string().trim().min(1).max(2048),
+    model: z.string().trim().min(1).max(256),
+    /** Omitted keeps the key saved for the same address, if any. */
+    apiKey: z.string().trim().max(OPENAI_SPEECH_KEY_MAX_LENGTH).optional()
   })
 )
