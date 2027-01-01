@@ -179,10 +179,15 @@ export function useMobileDictation(options: UseMobileDictationOptions): UseMobil
     // Speech is held from the tap, so a stop before the host answers finishes once it does.
     if (statusRef.current === 'starting') {
       stopWhenStartedRef.current = true
+      if (audioPhaseRef.current === 'holding') {
+        // The mic is open already: nothing said after the stop may be heard.
+        applyStatus('processing')
+        void capture.end()
+      }
     } else if (statusRef.current === 'recording') {
       await finishDictation(dictationSessionErrorMessage('no-speech'))
     }
-  }, [finishDictation])
+  }, [applyStatus, capture, finishDictation])
 
   const start = useCallback(
     async (startClient?: RpcClient | null, setupIfHost = false) => {
@@ -195,7 +200,7 @@ export function useMobileDictation(options: UseMobileDictationOptions): UseMobil
         !enabledRef.current ||
         activeIdRef.current
       ) {
-        return
+        return false
       }
       setError(null)
       // A new dictation replaces a failed one's kept recording.
@@ -203,6 +208,7 @@ export function useMobileDictation(options: UseMobileDictationOptions): UseMobil
       recordingRef.current.clear()
       meter.forgetSpeech()
       await startMobileDictation(run, capture, setupIfHost)
+      return activeIdRef.current !== null
     },
     [capture, meter, run, setKeptFailure]
   )

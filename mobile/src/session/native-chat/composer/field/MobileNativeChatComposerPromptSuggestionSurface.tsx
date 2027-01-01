@@ -20,6 +20,8 @@ type Props = Omit<
   | 'onAcceptSuggestion'
 > & {
   collapsed: boolean
+  /** The pill around it takes taps and holds, so the field lets them through. */
+  passesTouches: boolean
   fieldPlaceholder: string
   promptSuggestion: string | null | undefined
   onAcceptSuggestion: (suggestion: string) => void
@@ -28,6 +30,7 @@ type Props = Omit<
 // Keeps one stable tree so suggestions arriving or clearing never remount the TextInput.
 export function MobileNativeChatComposerPromptSuggestionSurface({
   collapsed,
+  passesTouches,
   fieldPlaceholder,
   promptSuggestion: rawPromptSuggestion,
   onAcceptSuggestion,
@@ -78,29 +81,31 @@ export function MobileNativeChatComposerPromptSuggestionSurface({
         enableContextMenu
       >
         <View style={styles.surface}>
-          <MobileNativeChatComposerField
-            {...fieldProps}
-            dictationPreview={dictationPreview}
-            // The pill or ghost overlay draws its own prompt; an empty field sizes to its placeholder.
-            placeholder={collapsed || showsGhost ? undefined : fieldPlaceholder}
-            minHeight={ghostHeight}
-            onAcceptSuggestion={showsGhost ? acceptCurrent : undefined}
-            accessibilityLabel={
-              showsGhost ? promptSuggestion : collapsed ? fieldPlaceholder : undefined
-            }
-            accessibilityHint={
-              showsGhost
-                ? t('chat.composer.promptSuggestionHint', 'Swipe right to accept suggestion')
-                : undefined
-            }
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.accentBlue}
-            multiline
-            // Why: never revoke `editable` — iOS resigns first responder on a focused
-            // field, so a transient lock would yank the keyboard mid-typing (#10681).
-            // The lock gates sending; the draft survives and rides the next send.
-            textAlignVertical="top"
-          />
+          <View pointerEvents={passesTouches ? 'none' : 'auto'}>
+            <MobileNativeChatComposerField
+              {...fieldProps}
+              dictationPreview={dictationPreview}
+              // The pill or ghost overlay draws its own prompt; an empty field sizes to its placeholder.
+              placeholder={collapsed || showsGhost ? undefined : fieldPlaceholder}
+              minHeight={ghostHeight}
+              onAcceptSuggestion={showsGhost ? acceptCurrent : undefined}
+              accessibilityLabel={
+                showsGhost ? promptSuggestion : collapsed ? fieldPlaceholder : undefined
+              }
+              accessibilityHint={
+                showsGhost
+                  ? t('chat.composer.promptSuggestionHint', 'Swipe right to accept suggestion')
+                  : undefined
+              }
+              placeholderTextColor={colors.textMuted}
+              selectionColor={colors.accentBlue}
+              multiline
+              // Why: never revoke `editable` — iOS resigns first responder on a focused
+              // field, so a transient lock would yank the keyboard mid-typing (#10681).
+              // The lock gates sending; the draft survives and rides the next send.
+              textAlignVertical="top"
+            />
+          </View>
           {showsGhost ? (
             <MobileNativeChatPromptSuggestionGhost
               suggestion={promptSuggestion}

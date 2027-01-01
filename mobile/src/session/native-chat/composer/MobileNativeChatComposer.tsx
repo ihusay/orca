@@ -45,6 +45,9 @@ import {
   MobileNativeChatDictationLeading,
   useMobileNativeChatDictationFailed
 } from './dictation/MobileNativeChatDictationLeading'
+import { MobileNativeChatHoldToTalkLayer } from './dictation/MobileNativeChatHoldToTalkLayer'
+import { MobileNativeChatHoldToTalkPanel } from './dictation/MobileNativeChatHoldToTalkPanel'
+import { useMobileNativeChatHoldToTalk } from './dictation/use-mobile-native-chat-hold-to-talk'
 import { useMobileNativeChatComposerCollapse } from './field/use-mobile-native-chat-composer-collapse'
 import { useMobileNativeChatSteerChordPreview } from './field/use-mobile-native-chat-steer-chord-preview'
 import { useMobileNativeChatComposerGoalMode } from './commands/use-mobile-native-chat-composer-goal-mode'
@@ -192,7 +195,8 @@ export function MobileNativeChatComposer({
     draftScopeKey,
     value,
     insertDictation,
-    placeCaret: menu.placeCaret
+    placeCaret: menu.placeCaret,
+    onInserted: (draft, partial) => holdToTalk.noteInserted(draft, partial)
   })
   const delivery = useMobileNativeChatComposerSend({
     sendSurfaceId,
@@ -268,24 +272,41 @@ export function MobileNativeChatComposer({
     draftScopeKey,
     !editSession && !readOnly
   )
-  const composerIdle =
-    !editSession &&
-    value === '' &&
-    attachmentCount === 0 &&
-    !isAttaching &&
-    !micLive &&
-    suggestions.length === 0
-  // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
-  const collapsed =
-    composerIdle &&
+  const empty =
+    !editSession && value === '' && attachmentCount === 0 && !isAttaching && suggestions.length === 0
+  const composerIdle = empty && !micLive
+  // Empty and left alone, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
+  const resting =
+    empty &&
     !focused &&
     !dictationFailed &&
     !draftUnsaved &&
     pickerState[0] == null &&
     !mobileNativeChatContextNearLimit(modes.context.usage)
+  const holdToTalk = useMobileNativeChatHoldToTalk({
+    enabled:
+      resting && !micLive && editable && !disabled && !offline && !sendDisabled && mic !== null,
+    draftScopeKey,
+    value,
+    micActive,
+    onMicPressIn,
+    onMicPressOut,
+    micStarting: micStarting === true,
+    micProcessing: micProcessing === true,
+    focusField: () => fieldRef.current?.focus(),
+    send: () => void handleSend()
+  })
+  const collapsed = resting && (!micLive || holdToTalk.underway)
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
+  const askAnything = t('chat.composer.askAnything', 'Ask anything')
+  const restingPlaceholder = goal.placeholder ?? placeholder ?? askAnything
+  // Only the plain prompt gives way; one that says something keeps saying it.
   const fieldPlaceholder =
-    goal.placeholder ?? placeholder ?? t('chat.composer.askAnything', 'Ask anything')
+    holdToTalk.phase === 'short'
+      ? t('dictation.hold.short', 'Too short. Hold to talk')
+      : holdToTalk.offered && restingPlaceholder === askAnything
+        ? t('dictation.hold.placeholder', 'Ask, or hold to talk')
+        : restingPlaceholder
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const queuesAlt = !editSession && followUp?.offersChoice === true && followUp.action === 'steer'
@@ -311,6 +332,14 @@ export function MobileNativeChatComposer({
         onOpenBotChats={menu.openBotChats}
         nestedScrollEnabled={editSession ? true : undefined}
       />
+      {holdToTalk.underway && holdToTalk.phase ? (
+        <MobileNativeChatHoldToTalkLayer anchorRef={groupRef}>
+          <MobileNativeChatHoldToTalkPanel
+            phase={holdToTalk.phase}
+            text={dictation.preview?.text ?? ''}
+          />
+        </MobileNativeChatHoldToTalkLayer>
+      ) : null}
       <View style={styles.composerInset} testID="native-chat-composer-inset">
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
@@ -336,10 +365,16 @@ export function MobileNativeChatComposer({
               onRemoveImage={readOnly || editSession?.locked ? undefined : onRemoveAttachment}
               onRemoveFile={readOnly || editSession?.locked ? undefined : structured?.onRemoveFile}
             />
-            <Animated.View style={[collapse.field, collapse.fade]}>
-              {collapsed && editable ? <InputFocusBackdrop inputRef={fieldRef} /> : null}
+            <Animated.View
+              style={[collapse.field, collapse.fade, holdToTalk.takesTouches && styles.holdToTalk]}
+              {...holdToTalk.responder}
+            >
+              {collapsed && editable && !holdToTalk.takesTouches ? (
+                <InputFocusBackdrop inputRef={fieldRef} />
+              ) : null}
               <MobileNativeChatComposerPromptSuggestionSurface
                 ref={fieldRef}
+                passesTouches={holdToTalk.takesTouches}
                 {...{ collapsed, fieldPlaceholder, mentionBots, draftScopeKey, onWebPaste }}
                 promptSuggestion={composerPromptSuggestion}
                 onAcceptSuggestion={menu.acceptSuggestion}
@@ -366,7 +401,9 @@ export function MobileNativeChatComposer({
                 {...fieldFocusProps}
                 // Controlled only transiently right after an autocomplete insert.
                 selection={menu.pendingSelection ?? undefined}
-                dictationPreview={shownDictationPreview(dictation.preview)}
+                dictationPreview={
+                  holdToTalk.underway ? null : shownDictationPreview(dictation.preview)
+                }
                 onSelectionChange={(e) => {
                   dictation.readSelection(menu.dictationAnchor(e))
                   menu.onSelectionChange(e.nativeEvent.selection)
@@ -379,7 +416,9 @@ export function MobileNativeChatComposer({
               testID="native-chat-composer-actions"
             >
               <MobileNativeChatDictationLeading
-                {...{ micActive, micStarting, micProcessing, cancelRef }}
+                micActive={micActive && !holdToTalk.underway}
+                micProcessing={micProcessing === true && !holdToTalk.underway}
+                {...{ micStarting, cancelRef }}
               >
                 <MobileNativeChatComposerAttachButton
                   onAttachImage={onAttachImage}

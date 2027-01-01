@@ -48,7 +48,8 @@ export type MobileDictationScreen = {
   // The one "shown" rule (mobile-dictation-shown.ts): true while the in-place controls stand for the dictation.
   readonly shown: () => boolean
   // The starting screen inserts where it started (cursor, live input); false when it cannot, so the host inserts instead.
-  readonly insert: (text: string) => boolean
+  // Partial: a failure's words so far, never to be sent unchecked.
+  readonly insert: (text: string, partial: boolean) => boolean
   // Setup refusals open its setup sheet; other failures toast on it.
   readonly reportFailure: (err: Error) => void
   readonly toast: (message: string) => void
@@ -59,7 +60,8 @@ export type MobileDictationScreen = {
 // Stable across the dictation's ticks: screens read the live dictation through subscribe, so a word heard re-renders only who shows it.
 export type MobileDictationHost = {
   readonly owner: MobileDictationOwner | null
-  readonly start: (owner: MobileDictationOwner) => Promise<void>
+  // Whether it is running once the start settles.
+  readonly start: (owner: MobileDictationOwner) => Promise<boolean>
   // Stop with the selection tick, as every stop button does.
   readonly stop: () => void
   // Say something to the screen reader; a screen's own toast is not read on the page.

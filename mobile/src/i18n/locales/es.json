@@ -3153,6 +3153,13 @@
       "stopped": "Dictado detenido",
       "label": "Dictado en {{target}}, {{duration}}",
       "hint": "Toca dos veces para volver"
+    },
+    "hold": {
+      "placeholder": "Escribe o mantén para hablar",
+      "send": "Suelta para enviar, desliza arriba para cancelar",
+      "releaseToCancel": "Suelta para cancelar",
+      "finishing": "Terminando…",
+      "short": "Demasiado corto. Mantén pulsado para hablar"
     }
   },
   "files": {
