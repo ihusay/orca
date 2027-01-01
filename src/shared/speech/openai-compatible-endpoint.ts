@@ -26,6 +26,15 @@ export function openAiCompatibleTranscriptionUrl(baseUrl: string): string {
   return url.toString()
 }
 
+/** The realtime socket beside the transcriptions endpoint `openAiCompatibleTranscriptionUrl` returned. */
+export function openAiCompatibleLiveUrl(transcriptionUrl: string): string {
+  const url = new URL(transcriptionUrl)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  url.pathname = `${url.pathname.slice(0, -TRANSCRIPTION_PATH.length)}/realtime`
+  url.searchParams.set('intent', 'transcription')
+  return url.toString()
+}
+
 /** Whether a saved key may be reused: both base URLs must reach the same valid endpoint. */
 export function isSameOpenAiCompatibleEndpoint(savedBaseUrl: string, baseUrl: string): boolean {
   try {

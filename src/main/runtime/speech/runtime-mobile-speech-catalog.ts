@@ -1,4 +1,12 @@
-import type { OpenAiSpeechKeyStatus } from '#shared/rpc-contract/speech/speech-rpc-results'
+import type {
+  CompatibleSpeechServerStatus,
+  OpenAiSpeechKeyStatus,
+  SpeechTermsState
+} from '#shared/rpc-contract/speech/speech-rpc-results'
+import {
+  normalizeDictationTerms,
+  type DictationTerm
+} from '#shared/speech/dictation/dictation-dictionary'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
 import type {
@@ -25,13 +33,29 @@ import {
   getSpeechModelDeletionErrorCode
 } from '../../speech/speech-model-deletion'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
-import { hostDictationTerms } from './runtime-dictation-terms'
+import {
+  dictationCleanupChange,
+  dictationCleanupState,
+  type DictationCleanupChange
+} from './runtime-dictation-cleanup'
+import {
+  addPersonalTerms,
+  hostDictationTerms,
+  removePersonalTerms
+} from './runtime-dictation-terms'
 import {
   clearOpenAiSpeechApiKey,
   getOpenAiSpeechApiKeyProtection,
   hasOpenAiSpeechApiKey
 } from '../../speech/openai-api-key-store'
-import { saveVerifiedOpenAiSpeechApiKey } from '../../speech/openai-api-key-verification'
+import {
+  saveVerifiedOpenAiCompatibleSpeechProvider,
+  saveVerifiedOpenAiSpeechApiKey
+} from '../../speech/openai-api-key-verification'
+import {
+  clearOpenAiCompatibleSpeechProvider,
+  summarizeOpenAiCompatibleSpeechProvider
+} from '../../speech/openai-compatible-speech-provider-store'
 
 export class RuntimeMobileSpeechCatalog {
   constructor(private readonly getStore: () => RuntimeStore | null) {}
@@ -95,6 +119,7 @@ export class RuntimeMobileSpeechCatalog {
       // The phone has no Whisper prompt to bias, and its text pass would only join the name; keeping the
       // hint out also spares a phone page from before hints, which would treat the name as a full term.
       dictationTerms: hostDictationTerms(store, worktreeId).filter((entry) => !entry.hint),
+      ...(cloudBlocked ? {} : { aiCleanup: dictationCleanupState(settings) }),
       models
     }
   }
@@ -185,6 +210,60 @@ export class RuntimeMobileSpeechCatalog {
   async clearOpenAiKey(): Promise<OpenAiSpeechKeyStatus> {
     await clearOpenAiSpeechApiKey()
     return this.openAiKeyStatus()
+  }
+
+  async compatibleServer(): Promise<CompatibleSpeechServerStatus> {
+    return { server: await summarizeOpenAiCompatibleSpeechProvider() }
+  }
+
+  async setCompatibleServer(input: {
+    baseUrl: string
+    model: string
+    apiKey?: string
+  }): Promise<CompatibleSpeechServerStatus> {
+    await saveVerifiedOpenAiCompatibleSpeechProvider({ ...input, apiKey: input.apiKey ?? '' })
+    return this.compatibleServer()
+  }
+
+  async clearCompatibleServer(): Promise<CompatibleSpeechServerStatus> {
+    await clearOpenAiCompatibleSpeechProvider()
+    return this.compatibleServer()
+  }
+
+  async setAiCleanup(change: DictationCleanupChange): Promise<RuntimeSpeechSetupState> {
+    const store = this.requireWritableStore()
+    const settings = store.getSettings()
+    const voice = settings.voice ?? getDefaultVoiceSettings()
+    store.updateSettings?.(
+      { voice: { ...voice, ...dictationCleanupChange(settings, change) } },
+      { notifyListeners: true }
+    )
+    return this.list()
+  }
+
+  /** The personal terms, which every project and chat on this host gets. */
+  async terms(): Promise<SpeechTermsState> {
+    return { terms: this.savedTerms() }
+  }
+
+  async addTerms(added: readonly DictationTerm[]): Promise<SpeechTermsState> {
+    return this.saveTerms(addPersonalTerms(this.savedTerms(), added))
+  }
+
+  async removeTerms(removed: readonly string[]): Promise<SpeechTermsState> {
+    return this.saveTerms(removePersonalTerms(this.savedTerms(), removed))
+  }
+
+  // Read and written in one step, so two callers at once can't drop each other's terms.
+  private savedTerms(): DictationTerm[] {
+    return normalizeDictationTerms(this.requireStore().getSettings().voice?.dictationTerms) ?? []
+  }
+
+  private saveTerms(dictationTerms: DictationTerm[]): SpeechTermsState {
+    const store = this.requireWritableStore()
+    const voice = store.getSettings().voice ?? getDefaultVoiceSettings()
+    store.updateSettings?.({ voice: { ...voice, dictationTerms } }, { notifyListeners: true })
+    return { terms: this.savedTerms() }
   }
 
   private requireStore(): RuntimeStore {
