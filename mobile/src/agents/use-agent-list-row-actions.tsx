@@ -193,8 +193,8 @@ export function useAgentListRowActions(
           ...(row.place === 'open' ? read : []),
           ...threadMenuActions(subject, handlers.thread, t, row.offline)
         ]),
-        ...inGroup('title', [...titleActions]),
-        ...inGroup('open', [...openRows, copy]),
+        ...inGroup('title', [...titleActions, copy]),
+        ...inGroup('open', openRows),
         ...inGroup('delete', [
           {
             id: 'delete',
