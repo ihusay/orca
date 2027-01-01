@@ -4,6 +4,7 @@ import type { createPushServer } from './push-server.js'
 
 const CHALLENGE_PRUNE_INTERVAL_MS = 60_000
 const SESSION_PRUNE_INTERVAL_MS = 10 * 60_000
+const DEVICE_PRUNE_INTERVAL_MS = 60 * 60_000
 const DELIVERY_PRUNE_INTERVAL_MS = 60_000
 const HEAD_REPAIR_INTERVAL_MS = 1000
 
@@ -57,13 +58,13 @@ export function startPushBackground(
   config: Pick<PushConfig, 'mode'>,
   runtime: Pick<
     ReturnType<typeof createPushServer>,
-    'challenges' | 'sessions' | 'deliveryStore' | 'worker'
+    'challenges' | 'sessions' | 'devices' | 'deliveryStore' | 'worker'
   >
 ): () => Promise<void> {
   if (config.mode === 'validation') {
     return async () => {}
   }
-  const { challenges, sessions, deliveryStore, worker } = runtime
+  const { challenges, sessions, devices, deliveryStore, worker } = runtime
   const stops = [
     prune(
       'challenges',
@@ -74,6 +75,11 @@ export function startPushBackground(
       'sessions',
       unbatchedSweep(() => sessions.pruneExpired()),
       SESSION_PRUNE_INTERVAL_MS
+    ),
+    prune(
+      'devices',
+      unbatchedSweep(() => devices.pruneUnseen()),
+      DEVICE_PRUNE_INTERVAL_MS
     ),
     prune('deliveries', () => deliveryStore.prune(), DELIVERY_PRUNE_INTERVAL_MS),
     prune('delivery_heads', () => deliveryStore.repairHeads(), HEAD_REPAIR_INTERVAL_MS)

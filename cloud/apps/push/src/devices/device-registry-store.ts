@@ -12,6 +12,9 @@ import type {
 } from '@orca-cloud/cloud-database/cloud-database'
 
 const DEVICE_CAP_LOCK_PREFIX = 'orca-push-device-cap:'
+const TOTAL_DEVICE_CAP_LOCK = 'orca-push-total-device-cap'
+// How stale a row's last-seen time may get before an unchanged registration writes it.
+const SEEN_WRITE_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 type PushDeviceRegistration = {
   registrationId: string
@@ -58,8 +61,9 @@ export class PushDeviceRegistryStore {
 
   // Stable host/device registration IDs preserve desktop references across phone re-registration; only tokens rotate.
   async upsert(input: PushDeviceUpsert): Promise<PushDeviceUpsertResult> {
+    const now = this.now()
     // Lock-free is safe: one read of a live, identical row orders this call before any later change.
-    const current = await this.findByDevice(input.hostFingerprint, input.deviceId)
+    const { current, seenAt } = await this.findByDevice(input.hostFingerprint, input.deviceId)
     if (
       current &&
       !current.dead &&
@@ -67,9 +71,19 @@ export class PushDeviceRegistryStore {
       current.token === input.token &&
       current.apnsEnvironment === input.apnsEnvironment
     ) {
-      return { ok: true, registrationId: current.registrationId }
+      if (now - seenAt < SEEN_WRITE_INTERVAL_MS) {
+        return { ok: true, registrationId: current.registrationId }
+      }
+      const [touched] = await this.database.query(
+        `UPDATE push_devices SET updated_at = ?
+         WHERE registration_id = ? AND token = ? AND dead_at IS NULL AND updated_at = ?`,
+        [now, current.registrationId, current.token, seenAt]
+      )
+      if (Number(touched?.changes ?? 0) > 0) {
+        return { ok: true, registrationId: current.registrationId }
+      }
+      // Changed, died or was pruned meanwhile: register it in full below.
     }
-    const now = this.now()
     return await this.database.transaction<PushDeviceUpsertResult>(async (transaction) => {
       // deviceId is caller-chosen, so counting and inserting must not interleave
       // or a burst of new ids would walk straight past the cap.
@@ -96,6 +110,11 @@ export class PushDeviceRegistryStore {
       if (Number(countRow?.devices ?? 0) >= PUSH_LIMITS.maxDevicesPerHost) {
         return { ok: false, reason: 'too_many_devices' }
       }
+      await transaction.lockQuotaScope(TOTAL_DEVICE_CAP_LOCK)
+      const [totalRow] = await transaction.query('SELECT COUNT(*) AS devices FROM push_devices')
+      if (Number(totalRow?.devices ?? 0) >= PUSH_LIMITS.maxDevices) {
+        return { ok: false, reason: 'too_many_devices' }
+      }
       const registrationId = randomUUID()
       await transaction.query(
         `INSERT INTO push_devices
@@ -115,6 +134,13 @@ export class PushDeviceRegistryStore {
       )
       return { ok: true, registrationId }
     })
+  }
+
+  async pruneUnseen(): Promise<number> {
+    const [result] = await this.database.query('DELETE FROM push_devices WHERE updated_at < ?', [
+      this.now() - PUSH_LIMITS.deviceRetentionMs
+    ])
+    return Number(result?.changes ?? 0)
   }
 
   async deleteOwned(hostFingerprint: string, registrationId: string): Promise<boolean> {
@@ -202,14 +228,14 @@ export class PushDeviceRegistryStore {
   private async findByDevice(
     hostFingerprint: string,
     deviceId: string
-  ): Promise<PushDeviceRegistration | null> {
+  ): Promise<{ current: PushDeviceRegistration | null; seenAt: number }> {
     const [row] = await this.database.query(
       `SELECT registration_id, host_fingerprint, device_id, platform, token, apns_environment,
-              dead_at
+              dead_at, updated_at
        FROM push_devices WHERE host_fingerprint = ? AND device_id = ?`,
       [hostFingerprint, deviceId]
     )
-    return row ? toRegistration(row) : null
+    return { current: row ? toRegistration(row) : null, seenAt: Number(row?.updated_at ?? 0) }
   }
 
   async markDead(observed: PushDeviceRegistration): Promise<void> {
