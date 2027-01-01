@@ -16,7 +16,7 @@ import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
 import { FeedSkeletonRows } from './FeedSkeletonRows'
-import { FEED_WORKING_SHOWN, MobileHomeFeedAgents } from '../MobileHomeFeedAgents'
+import { FEED_SECTION_SHOWN, MobileHomeFeedAgents } from '../MobileHomeFeedAgents'
 import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
 import { useHomeBotFaces } from '../bots/use-home-bot-pins'
 import {
@@ -32,7 +32,7 @@ import { useOrderHold } from './use-list-order-hold'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 
-/** Home's first tab: the bots strip, what needs you and what's working, then the computers. */
+/** Home's first tab: the bots strip, what needs you and the sessions, then the computers. */
 export function MobileHomeFeedTab(
   props: FeedSearchProps & {
     bottomInset: number
@@ -109,7 +109,7 @@ export function MobileHomeFeedTab(
   const agentsHeight = preview.agentsHeight
   const skeletonRows = agentsHeight
     ? Math.min(MAX_SKELETON_ROWS, Math.max(1, Math.floor(agentsHeight / SIMPLE_ROW_HEIGHT)))
-    : FEED_WORKING_SHOWN
+    : FEED_SECTION_SHOWN
   const activePlaceholder = useMemo(
     () =>
       agentsDone ? null : (
@@ -193,6 +193,7 @@ export function MobileHomeFeedTab(
             >
               <MobileHomeFeedAgents
                 rows={data.activeAgents}
+                sessions={data.feedSessions}
                 pending={!agentsDone}
                 answers={data.answers}
                 placeholder={activePlaceholder}

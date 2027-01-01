@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react-native'
-import { memo, useMemo, type ReactNode } from 'react'
+import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { agentRowWorkspaceKey } from '../agents/agent-list-model'
-import { rowWorks, type AgentListRow } from '../agents/agent-list-rows'
+import { rowWorks, type AgentListRow, type FeedSessions } from '../agents/agent-list-rows'
 import { MobileAgentListRow, type AgentListRowHandlers } from '../agents/MobileAgentListRows'
 import { RowBoundary } from '../components/feedback/RowBoundary'
 import { LIST_LEADING_SLOT } from '../components/list/ListRow'
@@ -26,8 +26,8 @@ import type { HomeAnswers } from './use-home-answers'
 import { type ListOrderHold, useStillWhileHeld } from './tabs/use-list-order-hold'
 import { useOpenFeedAsk } from './use-open-feed-ask'
 
-// Enough to see what's running without pushing Computers off the first screen; Sessions has the rest.
-export const FEED_WORKING_SHOWN = 3
+// Enough of each section to act on without burying Computers; Threads has the rest.
+export const FEED_SECTION_SHOWN = 3
 const noToggle = () => {}
 const askHost = (line: FeedAskRow) =>
   line.kind === 'agent' ? line.ask.row.hostId : line.bot.pairedHostId
@@ -37,12 +37,13 @@ const askTitle = (line: FeedAskRow) =>
 
 /**
  * Feed's agents: one row per thing waiting on you, each saying what (a chat's ask, an item's question,
- * someone asking to use a bot), then what's working and where. With nothing waiting, Working leads;
- * with nothing at all, one muted line says so while a computer answers and none refused to, and as of
+ * someone asking to use a bot), then what failed, what's unread and what's working.
+ * With none of these, one muted line says so while a computer answers and none refused to, and as of
  * when once none does.
  */
 export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
   rows: readonly AgentListRow[]
+  sessions: FeedSessions
   asks: readonly FeedAsk[]
   /** What waited on computers Home gave up reaching: listed after the rest, not counted. */
   awayAsks: readonly FeedAsk[]
@@ -83,9 +84,15 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
   )
   const hostById = new Map(props.hosts.map((host) => [host.id, host]))
   // Named only when what's working really spans computers.
-  const nameDesktop = new Set(working.map((agent) => agent.hostId)).size > 1
-  const shownWorking = working.slice(0, FEED_WORKING_SHOWN)
-  const shownWorkspaces = shownWorking.map(agentRowWorkspaceKey)
+  const { failed, unread } = props.sessions
+  const sections = [
+    { key: 'failed', title: t('agents.sections.failed', 'Failed'), rows: failed },
+    { key: 'unread', title: t('activity.filter.unread', 'Unread'), rows: unread },
+    { key: 'working', title: t('agents.sections.working', 'Working'), rows: working }
+  ].filter((section) => section.rows.length > 0)
+  const shownRows = sections.flatMap((section) => section.rows.slice(0, FEED_SECTION_SHOWN))
+  const nameDesktop = new Set(shownRows.map((agent) => agent.hostId)).size > 1
+  const shownWorkspaces = shownRows.map(agentRowWorkspaceKey)
   const sharesWorkspace = (key: string) =>
     shownWorkspaces.indexOf(key) !== shownWorkspaces.lastIndexOf(key)
   const row = (agent: AgentListRow) => (
@@ -100,7 +107,12 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
       staleStateEmpty
       visibilityKey={agent.key}
       simple
-      feedLead={sharesWorkspace(agentRowWorkspaceKey(agent)) ? 'chat' : 'workspace'}
+      // Only Working reads by workspace: a settled chat is found by what it was about.
+      feedLead={
+        !working.includes(agent) || sharesWorkspace(agentRowWorkspaceKey(agent))
+          ? 'chat'
+          : 'workspace'
+      }
     />
   )
   const { openAsk, openBotLine } = useOpenFeedAsk((chat) => {
@@ -181,8 +193,20 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
   const moreAsks = hiddenAsks.length - moreAway.length + (props.unfetchedBots ?? 0)
   const showNeedsYou = shownLines.length > 0 || (totalAsks > 0 && !props.asksLoading)
   const lastAnsweredAt = Math.max(0, ...Object.values(silentSince))
-  const moreWorking = working.length - FEED_WORKING_SHOWN
-  const shown = useMemo(() => [lines, working], [lines, working])
+  const nothingPressing = working.length + failed.length + unread.length === 0
+  const calm =
+    showNeedsYou || !nothingPressing
+      ? null
+      : answering.size > 0
+        ? props.asksLoading || refused
+          ? null
+          : t('home.feed.nothingNeedsYou', 'Nothing needs you')
+        : lastAnsweredAt > 0
+          ? t('home.feed.nothingWasWaiting', 'As of {{time}}, nothing was waiting', {
+              time: readTime(lastAnsweredAt)
+            })
+          : null
+  const shown = useMemo(() => [lines, working, props.sessions], [lines, working, props.sessions])
   if (props.pending) {
     return <>{props.placeholder}</>
   }
@@ -224,35 +248,27 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
             />
           ) : null}
         </>
-      ) : working.length > 0 ? null : answering.size > 0 ? (
-        props.asksLoading || refused ? null : (
-          <Text style={styles.calm}>{t('home.feed.nothingNeedsYou', 'Nothing needs you')}</Text>
-        )
-      ) : lastAnsweredAt > 0 ? (
-        <Text style={styles.calm}>
-          {t('home.feed.nothingWasWaiting', 'As of {{time}}, nothing was waiting', {
-            time: readTime(lastAnsweredAt)
-          })}
-        </Text>
-      ) : null}
-      {working.length > 0 ? (
-        <>
+      ) : calm === null ? null : (
+        <Text style={styles.calm}>{calm}</Text>
+      )}
+      {sections.map((section, index) => (
+        <Fragment key={section.key}>
           <MobileHomeSectionHeading
             prominent
-            title={t('agents.sections.working', 'Working')}
-            first={props.first && !showNeedsYou}
+            title={section.title}
+            first={props.first && !showNeedsYou && calm === null && index === 0}
           />
-          {shownWorking.map((agent) => row(agent))}
-          {moreWorking > 0 ? (
+          {section.rows.slice(0, FEED_SECTION_SHOWN).map((agent) => row(agent))}
+          {section.rows.length > FEED_SECTION_SHOWN ? (
             <MoreRow
               label={t('home.feed.moreInSessions', '{{count}} more in Threads', {
-                count: moreWorking
+                count: section.rows.length - FEED_SECTION_SHOWN
               })}
               onPress={props.onSeeAll}
             />
           ) : null}
-        </>
-      ) : null}
+        </Fragment>
+      ))}
       <ListMoves inline data={shown} />
     </>
   )
