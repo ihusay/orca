@@ -215,7 +215,7 @@ export type MobileNativeChatTextDestination = {
   question?: string | null
   anchor: MobileDictationAnchor | null
   writer?: MobileDictationDraftWriter
-  insert: (text: string) => boolean | void
+  insert: (text: string, partial: boolean) => boolean | void
 }
 // The words heard so far, drawn in grey where the destination will put them.
 export type MobileNativeChatDictationPreview = MobileDictationPreview & {

@@ -3069,6 +3069,13 @@
       "stopped": "音声入力が停止しました",
       "label": "{{target}} への音声入力、{{duration}}",
       "hint": "ダブルタップで戻る"
+    },
+    "hold": {
+      "placeholder": "入力、または長押しで話す",
+      "send": "離して送信、上にスライドでキャンセル",
+      "releaseToCancel": "離してキャンセル",
+      "finishing": "処理中…",
+      "short": "短すぎます。押したまま話してください"
     }
   },
   "files": {
