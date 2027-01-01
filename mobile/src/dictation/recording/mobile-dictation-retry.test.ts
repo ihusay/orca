@@ -96,3 +96,22 @@ it('keeps a failed dictation available when Retry is refused for model setup', a
   await retryMobileDictationOnHost(run, client)
   expect(replayed).toEqual([[1, 0, 2, 0]])
 })
+
+it('hands over the words of a dictation that cannot be retried as partial, so a hold never sends them', () => {
+  const transcript = new MobileDictationTranscriptSoFar()
+  transcript.note('phone', 'Delete the', 1)
+  const inserted: [string, boolean | undefined][] = []
+  const run = mountFixture<MobileDictationRun>({
+    activeId: { current: 'phone' },
+    engine: { current: { kind: 'device', fallback: false, stopReading: () => {} } },
+    speech: { current: null },
+    client: { current: null },
+    keptTranscript: transcript,
+    recording: { current: new MobileDictationRecording() },
+    onTranscript: { current: (text: string, partial?: boolean) => inserted.push([text, partial]) },
+    closeDictationAudio: () => {},
+    reportError: () => {}
+  })
+  failActiveMobileDictation(run, 'phone', new Error('Recognizer failed'))
+  expect(inserted).toEqual([['Delete the', true]])
+})
