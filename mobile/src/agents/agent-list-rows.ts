@@ -513,6 +513,33 @@ export function selectActiveAgents(
     .sort(byStatusThenRecent)
 }
 
+export type FeedSessions = Readonly<{
+  failed: readonly AgentListRow[]
+  unread: readonly AgentListRow[]
+}>
+
+/** Feed's failed and unread sessions, newest first. A worker shows only when it failed. */
+export function selectFeedSessions(input: AgentListInput): FeedSessions {
+  const failed: AgentListRow[] = []
+  const unread: AgentListRow[] = []
+  const rows = input.hosts.flatMap((host) => everyRow(hostAgents(input, host.id).roots))
+  for (const row of rows) {
+    if (row.place !== 'open' || row.stale) {
+      continue
+    }
+    const group = agentStatusGroup(row.dotState)
+    if (group === 'failed') {
+      failed.push(asTopLevel(row))
+    } else if (row.depth === 0 && (group === 'done' || group === 'idle') && rowUnseen(row)) {
+      unread.push(asTopLevel(row))
+    }
+  }
+  return {
+    failed: failed.sort(newestFirst),
+    unread: unread.sort(newestFirst)
+  }
+}
+
 export function countAgentsNeedingYouByHost(
   rows: readonly AgentListRow[]
 ): Readonly<Record<string, number>> {

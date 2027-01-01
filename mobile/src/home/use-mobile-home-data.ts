@@ -9,6 +9,7 @@ import {
 import { warmUpWebShell } from './warm-up-web-shell'
 import {
   countAgentsNeedingYouByHost,
+  selectFeedSessions,
   selectWaitingAgents,
   type AgentListInput
 } from '../agents/agent-list-rows'
@@ -276,6 +277,7 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     () => countAgentsNeedingYouByHost(agentsNeedingYou),
     [agentsNeedingYou]
   )
+  const feedSessions = useMemo(() => selectFeedSessions(agentList), [agentList])
   const answers = useHomeAnswers(agentList)
   const { activeAgents, activePending } = useHomeActiveAgents(
     agentList,
@@ -356,6 +358,7 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     changeThread,
     activeAgents,
     activePending: activePending || connecting,
+    feedSessions,
     answers,
     bots,
     agentList,
