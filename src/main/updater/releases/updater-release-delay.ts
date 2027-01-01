@@ -103,7 +103,7 @@ export function mergeDatedReleaseTags(
   return [...byTag.values()].sort((left, right) => compareVersions(right.version, left.version))
 }
 
-/** Wake when a held release clears, unless the routine daily check comes first. */
+/** Wake when a held release clears, unless the routine weekly check comes first. */
 export function getDelayedUpdateWakeDelayMs(
   delayedUpdate: DelayedUpdate,
   now: number

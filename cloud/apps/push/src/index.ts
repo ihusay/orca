@@ -15,6 +15,7 @@ const {
   server,
   challenges,
   sessions,
+  devices,
   deliveryStore,
   worker,
   observability,
@@ -22,10 +23,17 @@ const {
   requestDrain
 } = createPushServer(config, database)
 
-const stopBackground = startPushBackground(config, { challenges, sessions, deliveryStore, worker })
+const stopBackground = startPushBackground(config, {
+  challenges,
+  sessions,
+  devices,
+  deliveryStore,
+  worker
+})
 observability.start()
 
-server.listen(config.port, () => {
+// Unset keeps Node's default of every interface; set it when a reverse proxy runs on the same machine.
+server.listen(config.port, process.env.ORCA_PUSH_HOST || undefined, () => {
   console.log(`[orca-push] listening on ${config.publicUrl} (port ${config.port})`)
 })
 

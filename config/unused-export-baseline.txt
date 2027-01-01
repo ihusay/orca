@@ -75,6 +75,8 @@ electron-fixture-window.ts letFixtureWindowPaint
 external-conversation-runtime-host.ts countClaudeBackgroundTasks
 filesystem-file-watch-entry.ts getFileWatchCount
 github-cache-persistence.ts _internals
+github-release-update-source.ts RETIRED_ANDROID_RELEASE_TAG_PREFIX
+github-release-update-source.ts createGithubReleaseUpdateSource
 host-app-version-store.ts loadHostAppVersion
 host-app-version-store.web.ts loadHostAppVersion
 host-copy.ts GitHostCopyCode
