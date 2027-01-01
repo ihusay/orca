@@ -11,6 +11,7 @@ import { ArrowUp, Check, CornerDownLeft, Loader2 } from 'lucide-react'
 import { isDictationPillShown } from './dictation-session-machine'
 import { dictationSeparators } from '#shared/speech/dictation/dictation-transcript-spacing'
 import { CLOUD_DICTATION_MAX_SECONDS } from '#shared/rpc-contract/speech/speech-params'
+import { useDictationShownInComposer } from './use-dictation-composer-preview'
 import { dispatchDictationControl } from './dictation-control-events'
 import { DictationGrapes } from './DictationGrapes'
 import { useDictationMeter } from './dictation-meter-store'
@@ -265,6 +266,7 @@ function DictationPill({ captureLive, anchor, failure, queued, cleanup }: Dictat
   const failedKind = dictationState === 'error' ? failure : null
   const { committed, speechPending } = liveText
   const tentative = liveText.tentative.trim()
+  const shownInComposer = useDictationShownInComposer()
   const { cleaning } = cleanup
   // While cleaning up, the pill says so; the queued send shows again once the text lands.
   const queuedStatus = cleaning
@@ -317,7 +319,7 @@ function DictationPill({ captureLive, anchor, failure, queued, cleanup }: Dictat
               )}
               <span className="truncate">{queuedStatus}</span>
             </span>
-          ) : !cleaning && (committed || tentative || speechPending) ? (
+          ) : !cleaning && !shownInComposer && (committed || tentative || speechPending) ? (
             <DictationPillWords
               committed={committed}
               tentative={tentative}

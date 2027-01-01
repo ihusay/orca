@@ -2,8 +2,7 @@ import { SPEECH_MODEL_NEEDS_UPDATE_ERROR } from '../../shared/speech/models/spee
 import { engineDictationLanguage } from '../../shared/speech/models/dictation-language'
 import type { SpeechModelManifest } from '../../shared/speech/speech-types'
 import { getCatalogModel } from './model-catalog'
-import { OpenAiTranscriptionSession } from './openai-transcription-client'
-import { resolveCloudTranscriptionTarget } from './cloud-transcription-target'
+import { createCloudSession } from './cloud-stream/create-cloud-session'
 import { assertTeamAllowsCloudVoice } from './voice-team-policy'
 import type { SttEventSink } from './stt-service'
 import {
@@ -16,6 +15,7 @@ import {
 } from './stt-session-state'
 import {
   clearSttIdleTeardownTimer,
+  failCloudSession,
   failSttEngine,
   releaseSttSession,
   teardownIdleSttEngine,
@@ -65,6 +65,9 @@ export async function startSttDictation(
     manifest.provider !== 'local'
       ? null
       : { modelId, language: engineDictationLanguage(manifest, language) }
+  if (state.shutDown) {
+    throw new Error(STT_WORKER_EXITED_ERROR)
+  }
   if (state.sessions.size >= MAX_STT_SESSIONS) {
     throw new Error('dictation_session_limit')
   }
@@ -103,11 +106,14 @@ export async function startSttDictation(
       await requireModelReady(state, modelId)
       // A cloud dictation needs no recognizer; free one nobody else uses.
       await teardownIdleSttEngine(state)
-      session.cloud = new OpenAiTranscriptionSession(
-        () => resolveCloudTranscriptionTarget(modelId),
-        engineDictationLanguage(manifest, language),
-        vocabulary
-      )
+      throwIfCanceled(state, session)
+      session.cloud = createCloudSession({
+        manifest,
+        language: engineDictationLanguage(manifest, language),
+        vocabulary,
+        onPartial: (text) => session.sink({ type: 'partial', text }),
+        onFatal: (message) => failCloudSession(state, session, message)
+      })
     }
     throwIfCanceled(state, session)
     session.phase = 'active'
