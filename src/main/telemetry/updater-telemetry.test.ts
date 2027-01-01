@@ -72,7 +72,7 @@ it('updater telemetry stamps mode, validates schema, respects consent, wires mar
   const mode = (e?: Partial<GlobalSettings>) =>
     appOpenedSettingProps(makeStore(true, e).getSettings()).automatic_update_mode
   const got = [mode(), mode({ automaticUpdateMode: 'off' }), mode({ automaticUpdates: false })]
-  expect(got).toEqual(['auto', 'off', 'notify'])
+  expect(got).toEqual(['off', 'off', 'off'])
   const bad = { ...dl('failed', 'download_error'), errorMessage: 'secret path' }
   expect([parse(bad), parse(ins('quit', 'handoff', 'none'))]).toEqual([false, true])
   await runSession(false, () => recordUpdaterOutcome(dl('failed', 'download_stalled')))

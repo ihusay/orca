@@ -36,7 +36,7 @@ on:
         type: boolean
         default: true
       android_variant:
-        description: Android variant (release keeps dev.orca.app + FCM push; preview uses dev.orca.app.preview to coexist)
+        description: Android variant (release is com.ihusay.orca + FCM push; preview uses dev.orca.app.preview to coexist)
         required: true
         type: choice
         default: release

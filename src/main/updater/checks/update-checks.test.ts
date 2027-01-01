@@ -58,13 +58,13 @@ it('blocks routine/persisted-nudge checks while downloaded but allows team polic
 })
 it('enforces retry backoff across focus and resume events until expiry or success', () => {
   vi.useFakeTimers()
-  const baseNow = 100 * 3_600_000
+  const baseNow = 1_000 * 3_600_000
   vi.setSystemTime(baseNow)
-  const { u, st, beginSpy } = makeHarness({ state: 'idle' }, baseNow - 7 * 3_600_000)
+  const { u, st, beginSpy } = makeHarness({ state: 'idle' }, baseNow - 8 * 24 * 3_600_000)
   const begin = () => (u.check.beginInBackground(), true)
   const runSpy = vi.spyOn(u.checks, 'runInBackground').mockImplementation(begin)
   u.monitors.start({ lastUpdateCheckAt: baseNow })
-  st.last = baseNow - 7 * 3_600_000
+  st.last = baseNow - 8 * 24 * 3_600_000
   const step = (ms: number, n: number, calls: number) => {
     vi.advanceTimersByTime(ms)
     for (let i = 0; i < n; i += 1) {

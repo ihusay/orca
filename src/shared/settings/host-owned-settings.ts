@@ -194,7 +194,7 @@ const HOST_OWNED_SETTINGS = {
   // Names are filtered when a chat starts (normalizeNativeChatShellEnvironmentVariables).
   nativeChatShellEnvironmentVariables: hostSetting(() => z.array(z.string()), []),
   // Launches the host starts itself (CLI, orchestration workers); desktop launches send their own.
-  agentDefaultSurface: hostSetting(() => z.enum(['chat', 'terminal']), 'terminal'),
+  agentDefaultSurface: hostSetting(() => z.enum(['chat', 'terminal']), 'chat'),
   terminalScopeHistoryByWorktree: hostSwitch(true),
   // Unbounded catalog check omitted so custom/plugin and newer-host theme IDs survive mixed versions.
   terminalThemeDark: hostSetting(

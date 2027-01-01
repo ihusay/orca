@@ -219,7 +219,7 @@ export function registerAutoUpdaterHandlers({
     clearAvailableUpdateContext()
     if (!localBuildCheck && !pinnedBuildCheck) {
       if (missingManifestFallback || publishingWindowLastGoodCheck) {
-        // Transient publishing-window results must not defer checks for a full day.
+        // Retry publishing-window results when the automatic schedule permits.
         scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
       } else {
         recordCompletedUpdateCheck()

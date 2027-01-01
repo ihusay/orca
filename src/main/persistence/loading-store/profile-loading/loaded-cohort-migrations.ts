@@ -155,7 +155,8 @@ export class LoadedCohortMigrationOperations {
       return state
     }
     const saved = isPlainRecord(savedProfile.settings) ? savedProfile.settings : undefined
-    const launchSettings = carriedChatUiLaunchSettings(
+    // ihusay fork: the load already settled the surface (Terminal moves to Chat once), so carry only the agents.
+    const { agentDefaultSurface: _surface, ...launchSettings } = carriedChatUiLaunchSettings(
       saved?.nativeChatProviders,
       audience.basis === 'chat-ui-on'
     )

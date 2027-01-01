@@ -2,7 +2,7 @@ export const AUTOMATIC_UPDATE_MODES = ['off', 'notify', 'auto'] as const
 
 export type AutomaticUpdateMode = (typeof AUTOMATIC_UPDATE_MODES)[number]
 
-export const AUTO_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+export const AUTO_UPDATE_CHECK_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 
 /** Delay until the next routine update check; a future timestamp means the clock moved back, so it is due now. */
 export function nextAutoUpdateCheckDelayMs(
@@ -43,14 +43,14 @@ export function normalizeAutomaticUpdateMode(
 ): AutomaticUpdateMode {
   const explicitMode = isAutomaticUpdateMode(mode) ? mode : null
   if (!explicitMode) {
-    return legacyAutomaticUpdates === false ? 'notify' : 'auto'
+    return legacyAutomaticUpdates === true ? 'auto' : 'off'
   }
   if (
     typeof legacyAutomaticUpdates === 'boolean' &&
     legacyAutomaticUpdates !== (explicitMode === 'auto')
   ) {
     // Older builds only write the legacy boolean, so disagreement means it was written later.
-    return legacyAutomaticUpdates ? 'auto' : 'notify'
+    return legacyAutomaticUpdates ? 'auto' : 'off'
   }
   return explicitMode
 }
