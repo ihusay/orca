@@ -7,6 +7,7 @@ import { useNavigationContainerRef, useRouter } from 'expo-router'
 import { isSignInReturn } from '../../account/sign-in-page'
 import { isConnectorReturnLink } from '../../bots/connectors/connector-return-link'
 import { loadStoredHostProfiles, withoutOtherSignIns } from '../../host-catalog/host-metadata-store'
+import { quickActionChosen } from '../../quick-actions/launch-quick-action'
 import { useOpenHostStackRoute } from '../use-open-host-stack-route'
 import {
   isAtHome,
@@ -110,7 +111,7 @@ export function LaunchPlaceRestore({ stored }: { stored: Promise<string | null> 
       const place = launchPlaceToRestore({
         place: readLaunchPlace(raw),
         now: Date.now(),
-        explicitLaunch: byNotification || namesScreen(url),
+        explicitLaunch: byNotification || quickActionChosen() || namesScreen(url),
         pairedHostIds: new Set(hosts.map((host) => host.id))
       })
       // Anything opened meanwhile is newer than the stored place.

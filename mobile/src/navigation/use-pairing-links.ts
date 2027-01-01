@@ -5,6 +5,8 @@ import { parseConnectorLinkUrl } from '#shared/connectors/connector-return-link-
 import { phoneAccount } from '../account/phone-account'
 import { extractPairingCodeFromUrl } from '../pairing/pairing'
 import { markLinkFollowed, takeLaunchLink } from './initial-launch-intent'
+import { publishQuickBot } from '../quick-actions/pending-quick-bot'
+import { parseQuickBotLink } from '../quick-actions/quick-bot-link'
 import { parseBotLinkTarget } from '../bots/links/bot-link-target'
 import { publishBotLink } from '../bots/links/pending-bot-link'
 import { deliverConnectorReturn } from '../bots/connectors/connector-return-link'
@@ -29,6 +31,11 @@ export function usePairingLinks(): void {
       if (code) {
         // Replace the camera's unmatched pair route so Back cannot reveal the router error.
         router.replace({ pathname: '/pair-confirm', params: { code } })
+        return
+      }
+      const quickBot = parseQuickBotLink(url)
+      if (quickBot) {
+        publishQuickBot(quickBot)
         return
       }
       takeSignInReturn(url)
