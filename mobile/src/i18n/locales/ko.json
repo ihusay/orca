@@ -1648,6 +1648,8 @@
       "action": "인용",
       "hint": "선택한 텍스트를 메시지에 인용으로 추가합니다",
       "placeholder": "댓글 추가(선택 사항)",
+      "holdPlaceholder": "댓글 입력 또는 길게 눌러 말하기",
+      "releaseToSave": "놓으면 저장, 위로 밀면 취소",
       "add": "인용 추가",
       "number": "인용 {{number}}",
       "single": "인용 1개",
@@ -3076,6 +3078,13 @@
       "stopped": "받아쓰기 중지됨",
       "label": "{{target}}에 받아쓰기, {{duration}}",
       "hint": "두 번 탭하여 돌아가기"
+    },
+    "hold": {
+      "placeholder": "입력하거나 길게 눌러 말하기",
+      "send": "놓으면 전송, 위로 밀면 취소",
+      "releaseToCancel": "놓으면 취소",
+      "finishing": "마무리 중…",
+      "short": "너무 짧습니다. 누른 채로 말하세요"
     }
   },
   "files": {

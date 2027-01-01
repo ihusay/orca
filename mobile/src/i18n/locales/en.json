@@ -993,6 +993,13 @@
       "stopped": "Dictation stopped",
       "label": "Dictation to {{target}}, {{duration}}",
       "hint": "Double-tap to go back"
+    },
+    "hold": {
+      "placeholder": "Ask, or hold to talk",
+      "send": "Release to send, slide up to cancel",
+      "releaseToCancel": "Release to cancel",
+      "finishing": "Finishing…",
+      "short": "Too short. Hold to talk"
     }
   },
   "home": {
@@ -4999,6 +5006,8 @@
       "action": "Quote",
       "hint": "Adds the selected text to your message as a quote",
       "placeholder": "Add a comment (optional)",
+      "holdPlaceholder": "Comment, or hold to talk",
+      "releaseToSave": "Release to save, slide up to cancel",
       "add": "Add quote",
       "number": "Quote {{number}}",
       "single": "1 quote",

@@ -261,17 +261,18 @@ export function MobileNativeChatOverlayContent({
   )
   const continueFailed = sendErrorMessage === null && continuation?.failed === true
   const chat = (
-    <MobileNativeChatRowOverlaysHost
-      conversation={{ surfaceId: sendSurfaceId, sessionId }}
-      imageSource={imageSource}
-      onOpenUrlInOrca={onOpenUrlInOrca}
-      linkOpenMode={linkOpenMode}
-      rewind={controller.nativeChatRewind}
-      rewindUnavailable={controller.nativeChatRewindUnavailable}
-      editDraft={controller.chatDraftKey ? controller.setChatComposerText : undefined}
-    >
-      <MobileMarkdownLinksContext.Provider value={markdownLinks}>
-        <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
+    // Around the overlays too: a quote's comment there takes dictation as a queued edit does.
+    <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
+      <MobileNativeChatRowOverlaysHost
+        conversation={{ surfaceId: sendSurfaceId, sessionId }}
+        imageSource={imageSource}
+        onOpenUrlInOrca={onOpenUrlInOrca}
+        linkOpenMode={linkOpenMode}
+        rewind={controller.nativeChatRewind}
+        rewindUnavailable={controller.nativeChatRewindUnavailable}
+        editDraft={controller.chatDraftKey ? controller.setChatComposerText : undefined}
+      >
+        <MobileMarkdownLinksContext.Provider value={markdownLinks}>
           <View style={styles.overlay}>
             <MobileNativeChatVisualContext.Provider value={visuals}>
               <MobileNativeChatRootItemSourceContext.Provider value={detailSource}>
@@ -395,9 +396,9 @@ export function MobileNativeChatOverlayContent({
               </MobileNativeChatRootItemSourceContext.Provider>
             </MobileNativeChatVisualContext.Provider>
           </View>
-        </MobileQueuedMessageComposerContext.Provider>
-      </MobileMarkdownLinksContext.Provider>
-    </MobileNativeChatRowOverlaysHost>
+        </MobileMarkdownLinksContext.Provider>
+      </MobileNativeChatRowOverlaysHost>
+    </MobileQueuedMessageComposerContext.Provider>
   )
   return (
     <MobileMarkdownSlackPeopleContext.Provider value={slackPeople}>

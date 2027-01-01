@@ -15,6 +15,8 @@ import { MobileNativeChatQuoteEditorContent, quoteStylesSheet } from './MobileNa
 import { quoteTabStylesSheet } from './MobileNativeChatQuoteTab'
 import type { MobileNativeChatQuotes } from './mobile-native-chat-quotes'
 
+const noop = () => {}
+
 /** How many quotes the next message carries; opens them to edit or remove. */
 export function MobileNativeChatQuotesTab({
   quotes
@@ -76,6 +78,8 @@ export function MobileNativeChatQuotesTab({
             item={editing}
             adding={false}
             onCancel={() => setEditing(null)}
+            // An edit already holds the drawer in place.
+            onHoldChange={noop}
             onSave={(item) => {
               quotes.save(item)
               setEditing(null)

@@ -215,6 +215,8 @@ export function useMobileScreenDictation(
   const dictationLeaveHold = useMobileDictationLeaveHold(dictation, leaveKeepsPage)
   const previews = useMobileDictationPreviews(destination, dictation, activeHandle)
 
+  // A held start is held whatever the mic's own mode: silence must not end it under the finger.
+  const heldStartRef = useRef(false)
   const startDictation = useCallback(() => {
     if (busyElsewhere) {
       // One dictation per phone: the pill for the other one is on screen.
@@ -258,7 +260,7 @@ export function useMobileScreenDictation(
       title: route.title,
       paneKey: route.paneKey,
       href: route.href,
-      dictationMode: scope.dictationMode,
+      dictationMode: heldStartRef.current ? 'hold' : scope.dictationMode,
       silenceSeconds,
       removeFillerWords,
       dictationTerms,
@@ -310,7 +312,9 @@ export function useMobileScreenDictation(
 
   const handleDictationPressIn = useCallback(() => {
     if (!dictation.isStarting && !dictation.isRecording && !dictation.isProcessing) {
+      heldStartRef.current = true
       startDictation()
+      heldStartRef.current = false
     }
   }, [dictation, startDictation])
 
