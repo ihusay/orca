@@ -1,0 +1,10 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.orcaquickactions.OrcaQuickActionsModule"]
+  },
+  "apple": {
+    "modules": ["OrcaQuickActionsModule"],
+    "appDelegateSubscribers": ["OrcaQuickActionsSubscriber"]
+  }
+}

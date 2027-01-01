@@ -10374,6 +10374,9 @@
         "notYet": "請先完成設定，再選擇誰可以在 Teams 中向 {{name}} 提問。",
         "noMatchDetail": "只能新增與你和 {{name}} 同在一個團隊的人。其他人會收到一則私人訊息，提示他們來找你。"
       }
+    },
+    "quickAction": {
+      "ask": "問 {{name}}"
     }
   },
   "hostMutation": {

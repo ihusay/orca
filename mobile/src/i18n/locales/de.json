@@ -10450,6 +10450,9 @@
         "notYet": "Schließe zuerst die Einrichtung ab, um auszuwählen, wer {{name}} in Teams fragen kann.",
         "noMatchDetail": "Nur Personen aus einem Team, in dem du mit {{name}} bist, können hinzugefügt werden. Alle anderen erhalten eine private Nachricht mit dem Hinweis, dich um Zugriff zu bitten."
       }
+    },
+    "quickAction": {
+      "ask": "{{name}} fragen"
     }
   },
   "hostMutation": {
