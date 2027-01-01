@@ -95,7 +95,7 @@ export async function handleSettingsSet(
   } else if ('automaticUpdates' in sanitizedArgs) {
     Object.assign(
       sanitizedArgs,
-      automaticUpdateSettingsForMode(sanitizedArgs.automaticUpdates ? 'auto' : 'notify')
+      automaticUpdateSettingsForMode(sanitizedArgs.automaticUpdates ? 'auto' : 'off')
     )
   }
   if ('computerAwakeMode' in sanitizedArgs) {
