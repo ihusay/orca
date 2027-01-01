@@ -23,7 +23,7 @@ const SAMPLE_RATE = 24_000
 const MIN_COMMIT_SAMPLES = SAMPLE_RATE / 10
 const HANDSHAKE_TIMEOUT_MS = 10_000
 const SESSION_TIMEOUT_MS = 10_000
-const PING_INTERVAL_MS = 5_000
+const QUIET_MS = 5_000
 const MAX_MESSAGE_BYTES = 1024 * 1024
 
 export type OpenAiLiveOptions = {
@@ -113,7 +113,7 @@ function openOpenAiLiveStream(
   let label = 'OpenAI'
   let uncommittedSamples = 0
   let commits = 0
-  let pingTimer: ReturnType<typeof setInterval> | undefined
+  let quietTimer: ReturnType<typeof setTimeout> | undefined
   let sessionTimer: ReturnType<typeof setTimeout> | undefined
   // Items first appear in spoken order even when their final texts do not.
   const indexByItem = new Map<string, number>()
@@ -121,7 +121,7 @@ function openOpenAiLiveStream(
 
   const shutDown = (): void => {
     done = true
-    clearInterval(pingTimer)
+    clearTimeout(quietTimer)
     clearTimeout(sessionTimer)
     socket?.terminate()
   }
@@ -247,7 +247,22 @@ function openOpenAiLiveStream(
       maxPayload: MAX_MESSAGE_BYTES
     })
     socket = ws
-    let answered = true
+    // A dropped network leaves the socket looking open; only an unanswered ping shows it.
+    const watchQuiet = (pinged = false): void => {
+      clearTimeout(quietTimer)
+      if (done) {
+        return
+      }
+      quietTimer = setTimeout(() => {
+        if (pinged) {
+          end({ action: 'retry', message: `The connection to ${label} was lost` })
+          return
+        }
+        ws.ping()
+        watchQuiet(true)
+      }, QUIET_MS)
+      quietTimer.unref?.()
+    }
     ws.on('open', () => {
       if (done) {
         return
@@ -262,25 +277,14 @@ function openOpenAiLiveStream(
         SESSION_TIMEOUT_MS
       )
       sessionTimer.unref?.()
-      // A dropped network leaves the socket looking open; only an unanswered ping shows it.
-      pingTimer = setInterval(() => {
-        if (!answered) {
-          end({ action: 'retry', message: `The connection to ${label} was lost` })
-          return
-        }
-        answered = false
-        ws.ping()
-      }, PING_INTERVAL_MS)
-      pingTimer.unref?.()
+      watchQuiet()
       // Applied before any audio that follows it, so nothing waits for the reply.
       send(sessionUpdate(model, hints))
       handlers.onOpen()
     })
-    ws.on('pong', () => {
-      answered = true
-    })
+    ws.on('pong', () => watchQuiet())
     ws.on('message', (data) => {
-      answered = true
+      watchQuiet()
       onMessage(data)
     })
     ws.on('unexpected-response', (_request, response) => {

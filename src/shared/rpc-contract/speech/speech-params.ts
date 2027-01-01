@@ -108,7 +108,9 @@ export const OpenAiSpeechKeySet = lazyZodSchema(() =>
   })
 )
 
-const DictationTermText = z.string().trim().min(1).max(MAX_DICTATION_TERM_LENGTH)
+const DictationTermText = lazyZodSchema(() =>
+  z.string().trim().min(1).max(MAX_DICTATION_TERM_LENGTH)
+)
 
 export const SpeechTermsAdd = lazyZodSchema(() =>
   z.object({
