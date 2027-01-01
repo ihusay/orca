@@ -22,6 +22,7 @@ import {
 } from '../bridge/app-page/bridge-app-page'
 import { processDeviceStore } from '../../device-store/device-store'
 import { serveDeviceStoreVerb } from '../native-capabilities/device-store-verb-server'
+import { publishQuickActions } from '../../quick-actions/publish-quick-actions'
 import { isSpeechAction, serveSpeechAct } from './serve-speech-act'
 import { isNotificationAction, serveNotificationAct } from './serve-notification-act'
 
@@ -111,6 +112,13 @@ export async function serveAppAct(
       return { done: true }
     case 'keep-launch-picture':
       app.keepLaunchPicture()
+      return { done: true }
+    case 'set-quick-actions':
+      // A page drawn behind the one in view must not replace its menu.
+      if (app.isWaiting()) {
+        return { done: false }
+      }
+      await publishQuickActions(act.items)
       return { done: true }
     case 'home-filled':
       app.filled()

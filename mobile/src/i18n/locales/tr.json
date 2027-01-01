@@ -10245,6 +10245,9 @@
         "notYet": "Teams’te {{name}} asistanına kimlerin soru sorabileceğini seçmek için önce kurulumu tamamlayın.",
         "noMatchDetail": "Yalnızca {{name}} ile ortak olduğunuz bir ekipteki kişiler eklenebilir. Diğer herkes size sormasını söyleyen özel bir not alır."
       }
+    },
+    "quickAction": {
+      "ask": "{{name}} botuna sor"
     }
   },
   "sidebar": {
