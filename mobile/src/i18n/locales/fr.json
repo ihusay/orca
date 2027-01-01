@@ -10659,6 +10659,9 @@
         "notYet": "Terminez d’abord la configuration pour choisir qui peut solliciter {{name}} dans Teams.",
         "noMatchDetail": "Seules les personnes d’une équipe que vous partagez avec {{name}} peuvent être ajoutées. Les autres reçoivent un message privé les invitant à s’adresser à vous."
       }
+    },
+    "quickAction": {
+      "ask": "Demander à {{name}}"
     }
   },
   "hostMutation": {
