@@ -3,6 +3,7 @@
 import { isSignInReturn } from '../src/account/sign-in-page'
 import { signInServiceUrl } from '../src/account/sign-in-service-url'
 import { parseBotLinkTarget } from '../src/bots/links/bot-link-target'
+import { parseQuickBotLink } from '../src/quick-actions/quick-bot-link'
 import { isConnectorReturnLink } from '../src/bots/connectors/connector-return-link'
 
 export function redirectSystemPath({ path }: { path: string | null }): string | null {
@@ -10,7 +11,10 @@ export function redirectSystemPath({ path }: { path: string | null }): string | 
   if (path !== null && signInServiceUrl !== null && isSignInReturn(path)) {
     return null
   }
-  return path !== null && (isConnectorReturnLink(path) || parseBotLinkTarget(path) !== null)
+  return path !== null &&
+    (isConnectorReturnLink(path) ||
+      parseBotLinkTarget(path) !== null ||
+      parseQuickBotLink(path) !== null)
     ? null
     : path
 }
