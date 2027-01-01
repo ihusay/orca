@@ -1,4 +1,4 @@
-import { defineMethod } from '../../core'
+import { defineMethod, type RpcContext } from '../../core'
 import {
   CompatibleSpeechServerSet,
   DictationChunk,
@@ -14,6 +14,9 @@ import {
   SpeechTermsRemove
 } from '#shared/rpc-contract/speech/speech-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+
+const speechSetup = (runtime: RpcContext['runtime']) =>
+  runtime.parts.commands.mobileSpeechOwners.loadMobileSpeech()
 
 export const SPEECH_METHODS = [
   defineMethod({
@@ -103,7 +106,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_params, { runtime }) => runtime.getCompatibleSpeechServer()
+    handler: async (_params, { runtime }) => (await speechSetup(runtime)).compatibleServer()
   }),
   defineMethod({
     name: 'speech.compatibleServer.set',
@@ -111,7 +114,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: CompatibleSpeechServerSet,
-    handler: async (params, { runtime }) => runtime.setCompatibleSpeechServer(params)
+    handler: async (params, { runtime }) => (await speechSetup(runtime)).setCompatibleServer(params)
   }),
   defineMethod({
     name: 'speech.compatibleServer.clear',
@@ -119,7 +122,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_params, { runtime }) => runtime.clearCompatibleSpeechServer()
+    handler: async (_params, { runtime }) => (await speechSetup(runtime)).clearCompatibleServer()
   }),
   // Its own method, which phones can't call: turning it on agrees to send dictated text to an agent.
   defineMethod({
@@ -128,7 +131,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: SpeechAiCleanupSet,
-    handler: async (params, { runtime }) => runtime.setDictationAiCleanup(params)
+    handler: async (params, { runtime }) => (await speechSetup(runtime)).setAiCleanup(params)
   }),
   defineMethod({
     name: 'speech.terms.list',
@@ -136,7 +139,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_params, { runtime }) => runtime.listDictationTerms()
+    handler: async (_params, { runtime }) => (await speechSetup(runtime)).terms()
   }),
   defineMethod({
     name: 'speech.terms.add',
@@ -144,7 +147,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: SpeechTermsAdd,
-    handler: async (params, { runtime }) => runtime.addDictationTerms(params.terms)
+    handler: async (params, { runtime }) => (await speechSetup(runtime)).addTerms(params.terms)
   }),
   defineMethod({
     name: 'speech.terms.remove',
@@ -152,7 +155,7 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: SpeechTermsRemove,
-    handler: async (params, { runtime }) => runtime.removeDictationTerms(params.terms)
+    handler: async (params, { runtime }) => (await speechSetup(runtime)).removeTerms(params.terms)
   }),
   defineMethod({
     name: 'speech.openAiKey.status',
