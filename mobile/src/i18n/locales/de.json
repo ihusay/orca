@@ -10650,6 +10650,9 @@
         "noMatchDetail": "Nur Personen aus einem Team, in dem du mit {{name}} bist, können hinzugefügt werden. Alle anderen erhalten eine private Nachricht mit dem Hinweis, dich um Zugriff zu bitten."
       }
     },
+    "quickAction": {
+      "ask": "{{name}} fragen"
+    },
     "delete": {
       "chats": "{{name}} und alle seine Chats werden endgültig gelöscht.",
       "chatsShared": "{{name}} und die Chats aller Personen mit ihm werden endgültig gelöscht.",

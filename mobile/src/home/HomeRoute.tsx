@@ -22,6 +22,8 @@ import { useAppInForeground } from './use-app-in-foreground'
 import { useHomePageSwap, type HomePage } from './use-home-page-swap'
 import { useHomeSparePage } from './use-home-spare-page'
 import { useNextHomePage } from './use-next-home-page'
+import { loadHostCatalog } from '../host-catalog/host-store'
+import { publishQuickActions } from '../quick-actions/publish-quick-actions'
 import { useSentTrayInView } from '../new-workspace/sent/sent-workspaces'
 import { usePageHomeOnboarding } from './use-page-home-onboarding'
 
@@ -82,6 +84,16 @@ export function HomeRoute() {
 
   // Only the app's own Home knows how to start with no computer: signing in, scanning a code.
   const unpaired = home.by === 'page' && hostIds?.length === 0
+  const noComputer = hostIds?.length === 0
+  useEffect(() => {
+    if (!noComputer) {
+      return
+    }
+    // The shown list is also empty while the sign-in is still loading; the stored one isn't.
+    void loadHostCatalog()
+      .then((stored) => (stored.length === 0 ? publishQuickActions([]) : undefined))
+      .catch(() => {})
+  }, [noComputer])
   // iOS also starts the app in the background for a push, where nothing draws.
   const inView = useAppInForeground(focused)
   // Before the first layout is reported, which is when the splash asks whether to wait for Home.

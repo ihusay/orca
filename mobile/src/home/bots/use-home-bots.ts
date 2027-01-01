@@ -40,6 +40,7 @@ import {
   keptHomeComputers,
   subscribeKeptHomeComputers
 } from './kept-home-computers'
+import { useBotQuickActions } from '../../quick-actions/use-bot-quick-actions'
 
 // A read that failed and isn't retrying ends that computer's first listing.
 const combine = (results: QueryObserverResult<HomeComputerBots>[]) => ({
@@ -298,6 +299,7 @@ export function useHomeBots(args: {
     botsCacheRef.current = botsEntry
   }, [botsEntry])
   const bots = botsEntry.result
+  useBotQuickActions(bots.rows, subscribed && hosts.length > 0 && !bots.awaiting)
   // Folds each live read into its computer's record; the record skips a read it already holds. Only a
   // shown Home folds: a hidden one's reads are frozen, and two Homes folding different reads never settle.
   useEffect(() => {

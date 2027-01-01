@@ -10445,6 +10445,9 @@
         "noMatchDetail": "只能添加与你和 {{name}} 同在一个团队的人。其他人会收到一条私密消息，提示他们来找你。"
       }
     },
+    "quickAction": {
+      "ask": "问 {{name}}"
+    },
     "delete": {
       "chats": "这将永久删除 {{name}} 及其所有聊天",
       "chatsShared": "这将永久删除 {{name}} 以及所有人与它的聊天",

@@ -10446,6 +10446,9 @@
         "noMatchDetail": "Yalnızca {{name}} ile ortak olduğunuz bir ekipteki kişiler eklenebilir. Diğer herkes size sormasını söyleyen özel bir not alır."
       }
     },
+    "quickAction": {
+      "ask": "{{name}} botuna sor"
+    },
     "delete": {
       "chats": "{{name}} ve tüm sohbetleri kalıcı olarak silinir.",
       "chatsShared": "{{name}} ve herkesin onunla sohbetleri kalıcı olarak silinir.",

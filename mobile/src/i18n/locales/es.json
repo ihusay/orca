@@ -10859,6 +10859,9 @@
         "noMatchDetail": "Solo se puede añadir a personas de un equipo que compartes con {{name}}. Los demás reciben una nota privada para que te pregunten."
       }
     },
+    "quickAction": {
+      "ask": "Preguntar a {{name}}"
+    },
     "delete": {
       "chats": "Esto elimina para siempre a {{name}} y todos sus chats.",
       "chatsShared": "Esto elimina para siempre a {{name}} y los chats de todos con él.",

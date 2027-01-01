@@ -10859,6 +10859,9 @@
         "noMatchDetail": "Seules les personnes d’une équipe que vous partagez avec {{name}} peuvent être ajoutées. Les autres reçoivent un message privé les invitant à s’adresser à vous."
       }
     },
+    "quickAction": {
+      "ask": "Demander à {{name}}"
+    },
     "delete": {
       "chats": "{{name}} et toutes ses discussions seront supprimés définitivement.",
       "chatsShared": "{{name}} et les discussions de tout le monde avec lui seront supprimés définitivement.",
