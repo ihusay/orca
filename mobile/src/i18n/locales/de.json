@@ -1296,6 +1296,8 @@
       "action": "Zitieren",
       "hint": "Fügt den markierten Text als Zitat in die Nachricht ein",
       "placeholder": "Kommentar hinzufügen (optional)",
+      "holdPlaceholder": "Kommentieren oder zum Sprechen halten",
+      "releaseToSave": "Loslassen zum Speichern, hochschieben zum Abbrechen",
       "add": "Zitat hinzufügen",
       "number": "Zitat {{number}}",
       "single": "1 Zitat",
@@ -3083,6 +3085,13 @@
       "stopped": "Diktat gestoppt",
       "label": "Diktat in {{target}}, {{duration}}",
       "hint": "Doppeltippen, um zurückzukehren"
+    },
+    "hold": {
+      "placeholder": "Fragen oder zum Sprechen halten",
+      "send": "Loslassen zum Senden, hochschieben zum Abbrechen",
+      "releaseToCancel": "Loslassen zum Abbrechen",
+      "finishing": "Wird beendet…",
+      "short": "Zu kurz. Zum Sprechen gedrückt halten"
     }
   },
   "files": {

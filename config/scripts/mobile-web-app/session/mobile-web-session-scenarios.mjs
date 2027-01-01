@@ -69,7 +69,7 @@ async function quoteIntoDraft({ page, post, settle }, reply) {
 
   const saveQuote = async (comment) => {
     await button('Quote').click()
-    await visible(page.getByPlaceholder('Add a comment (optional)')).fill(comment)
+    await visible(page.getByLabel('Add a comment (optional)')).fill(comment)
     await button('Save').click()
     await button('Save').waitFor({ state: 'detached' })
     await settle()
@@ -103,7 +103,7 @@ async function quoteIntoDraft({ page, post, settle }, reply) {
     })
   await page.mouse.click(quoted.x, quoted.y)
   await visible(page.getByText('Edit quote')).waitFor()
-  await visible(page.getByPlaceholder('Add a comment (optional)')).fill('which pod?')
+  await visible(page.getByLabel('Add a comment (optional)')).fill('which pod?')
   await button('Save').click()
   await button('Save').waitFor({ state: 'detached' })
   await settle()

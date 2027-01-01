@@ -78,11 +78,11 @@ export function useMobileDictationDestination(
   )
   // The final text goes to the chat captured at start, or the end of that chat's draft; false when that chat refused it.
   const insertInChat = useCallback(
-    (text: string): boolean => {
+    (text: string, partial: boolean): boolean => {
       const chat = chatRef.current
       chatRef.current = undefined
       if (chat) {
-        return chat.insert(text) !== false
+        return chat.insert(text, partial) !== false
       }
       const append = (current: string) => insertDictationText(current, text, null).text
       const captured = targetRef.current?.field === 'chat' ? targetRef.current : null

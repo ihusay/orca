@@ -1279,6 +1279,8 @@
       "action": "引用",
       "hint": "将所选文本作为引用添加到消息中",
       "placeholder": "添加评论（可选）",
+      "holdPlaceholder": "添加评论，或按住说话",
+      "releaseToSave": "松手保存，上移取消",
       "add": "添加引用",
       "number": "引用 {{number}}",
       "single": "1 条引用",
@@ -3010,6 +3012,13 @@
       "stopped": "听写已停止",
       "label": "听写到 {{target}}，{{duration}}",
       "hint": "轻点两下返回"
+    },
+    "hold": {
+      "placeholder": "发消息或按住说话",
+      "send": "松手发送，上移取消",
+      "releaseToCancel": "松手取消",
+      "finishing": "正在识别…",
+      "short": "说话时间太短，请按住说话"
     }
   },
   "files": {

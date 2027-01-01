@@ -1,6 +1,9 @@
 import { TouchableOpacity, type HostInstance } from 'react-native'
 import { useContext, type RefObject } from 'react'
-import { MobileDictationLiveContext } from '../../../../dictation/mobile-dictation-live-context'
+import {
+  MobileDictationLiveContext,
+  type MobileDictationPressIn
+} from '../../../../dictation/mobile-dictation-live-context'
 import { dictationControlsCopy } from '../../../../dictation/mobile-dictation-controls-copy'
 import {
   MobileDictationMicIcon,
@@ -33,7 +36,7 @@ export type MobileNativeChatMicProps = {
   /** Transcribing after stop; taps are ignored until the transcript lands. */
   micProcessing?: boolean
   dictationMode?: string
-  onMicPressIn?: () => void
+  onMicPressIn?: MobileDictationPressIn
   onMicPressOut?: () => void
 }
 

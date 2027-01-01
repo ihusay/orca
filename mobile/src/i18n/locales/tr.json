@@ -1180,6 +1180,8 @@
       "action": "Alıntıla",
       "hint": "Seçili metni mesaja alıntı olarak ekler",
       "placeholder": "Yorum ekle (isteğe bağlı)",
+      "holdPlaceholder": "Yorum yaz veya konuşmak için basılı tut",
+      "releaseToSave": "Kaydetmek için bırak, iptal için yukarı kaydır",
       "add": "Alıntı ekle",
       "number": "Alıntı {{number}}",
       "single": "1 alıntı",
@@ -3011,6 +3013,13 @@
       "stopped": "Dikte durdu",
       "label": "{{target}} için dikte, {{duration}}",
       "hint": "Geri dönmek için iki kez dokunun"
+    },
+    "hold": {
+      "placeholder": "Yaz veya konuşmak için basılı tut",
+      "send": "Göndermek için bırak, iptal için yukarı kaydır",
+      "releaseToCancel": "İptal için bırak",
+      "finishing": "Bitiriliyor…",
+      "short": "Çok kısa. Konuşmak için basılı tut"
     }
   },
   "files": {

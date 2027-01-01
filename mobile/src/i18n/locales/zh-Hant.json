@@ -1220,6 +1220,8 @@
       "action": "引用",
       "hint": "將所選文字作為引用加入訊息",
       "placeholder": "新增評論（選填）",
+      "holdPlaceholder": "新增評論，或按住說話",
+      "releaseToSave": "放開儲存，上移取消",
       "add": "新增引用",
       "number": "引用 {{number}}",
       "single": "1 則引用",
@@ -3007,6 +3009,13 @@
       "stopped": "聽寫已停止",
       "label": "聽寫到 {{target}}，{{duration}}",
       "hint": "點兩下返回"
+    },
+    "hold": {
+      "placeholder": "傳訊息或按住說話",
+      "send": "放開傳送，上移取消",
+      "releaseToCancel": "放開取消",
+      "finishing": "正在辨識…",
+      "short": "說話時間太短，請按住說話"
     }
   },
   "files": {

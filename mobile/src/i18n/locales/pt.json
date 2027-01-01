@@ -1315,6 +1315,8 @@
       "action": "Citar",
       "hint": "Adiciona o texto selecionado à mensagem como citação",
       "placeholder": "Adicionar comentário (opcional)",
+      "holdPlaceholder": "Comente ou segure para falar",
+      "releaseToSave": "Solte para salvar, deslize para cima para cancelar",
       "add": "Adicionar citação",
       "number": "Citação {{number}}",
       "single": "1 citação",
@@ -3160,6 +3162,13 @@
       "stopped": "Ditado interrompido",
       "label": "Ditado para {{target}}, {{duration}}",
       "hint": "Toque duas vezes para voltar"
+    },
+    "hold": {
+      "placeholder": "Escreva ou segure para falar",
+      "send": "Solte para enviar, deslize para cima para cancelar",
+      "releaseToCancel": "Solte para cancelar",
+      "finishing": "Finalizando…",
+      "short": "Muito curto. Segure para falar"
     }
   },
   "files": {
