@@ -34,6 +34,13 @@ if (typeof document !== 'undefined') {
     },
     { capture: true, passive: true }
   )
+  const lifted = (event: TouchEvent) => {
+    for (const { identifier } of event.changedTouches) {
+      landedAt.delete(identifier)
+    }
+  }
+  document.addEventListener('touchend', lifted, { capture: true, passive: true })
+  document.addEventListener('touchcancel', lifted, { capture: true, passive: true })
 }
 
 const findTouch = (touches: TouchList, id: number): Touch | undefined =>

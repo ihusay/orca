@@ -195,6 +195,18 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
   const showNeedsYou = shownLines.length > 0 || (totalAsks > 0 && !props.asksLoading)
   const lastAnsweredAt = Math.max(0, ...Object.values(silentSince))
   const nothingPressing = working.length + failed.length + unread.length === 0
+  const calm =
+    showNeedsYou || !nothingPressing
+      ? null
+      : answering.size > 0
+        ? props.asksLoading || refused
+          ? null
+          : t('home.feed.nothingNeedsYou', 'Nothing needs you')
+        : lastAnsweredAt > 0
+          ? t('home.feed.nothingWasWaiting', 'As of {{time}}, nothing was waiting', {
+              time: readTime(lastAnsweredAt)
+            })
+          : null
   const shown = useMemo(() => [lines, working, props.sessions], [lines, working, props.sessions])
   if (props.pending) {
     return <>{props.placeholder}</>
@@ -237,23 +249,15 @@ export const MobileHomeFeedAgents = memo(function MobileHomeFeedAgents(live: {
             />
           ) : null}
         </>
-      ) : !nothingPressing ? null : answering.size > 0 ? (
-        props.asksLoading || refused ? null : (
-          <Text style={styles.calm}>{t('home.feed.nothingNeedsYou', 'Nothing needs you')}</Text>
-        )
-      ) : lastAnsweredAt > 0 ? (
-        <Text style={styles.calm}>
-          {t('home.feed.nothingWasWaiting', 'As of {{time}}, nothing was waiting', {
-            time: readTime(lastAnsweredAt)
-          })}
-        </Text>
-      ) : null}
+      ) : calm === null ? null : (
+        <Text style={styles.calm}>{calm}</Text>
+      )}
       {sections.map((section, index) => (
         <Fragment key={section.key}>
           <MobileHomeSectionHeading
             prominent
             title={section.title}
-            first={props.first && !showNeedsYou && !nothingPressing && index === 0}
+            first={props.first && !showNeedsYou && calm === null && index === 0}
           />
           {section.rows.slice(0, FEED_SECTION_SHOWN).map((agent) => row(agent))}
           {section.rows.length > FEED_SECTION_SHOWN ? (

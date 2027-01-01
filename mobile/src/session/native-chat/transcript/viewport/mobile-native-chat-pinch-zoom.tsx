@@ -19,9 +19,11 @@ function createFingerTravel() {
   const moved = new Set<number>()
   return {
     down: (touches: readonly TouchData[]) => {
+      // All start over: one that scrolled before this finger landed may be resting now.
+      moved.clear()
+      starts.clear()
       for (const { id, absoluteX: x, absoluteY: y } of touches) {
         starts.set(id, { x, y })
-        moved.delete(id)
       }
     },
     move: (touches: readonly TouchData[]) => {
@@ -74,7 +76,7 @@ export function useMobileNativeChatPinchGesture(): {
             if (e.numberOfTouches === e.changedTouches.length) {
               travel.clear()
             }
-            travel.down(e.changedTouches)
+            travel.down(e.allTouches)
           })
           .onTouchesMove((e) => travel.move(e.changedTouches))
           .onTouchesUp((e) => {
