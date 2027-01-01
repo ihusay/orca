@@ -146,6 +146,19 @@ export const appActParamsSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('keep-launch-picture') }),
   // Real rows have replaced the stand-ins, so a picture of them may go.
   z.strictObject({ action: z.literal('home-filled') }),
+  // The app icon's long-press menu.
+  z.strictObject({
+    action: z.literal('set-quick-actions'),
+    items: z
+      .array(
+        z.strictObject({
+          title: z.string().min(1).max(200),
+          subtitle: z.string().max(200),
+          url: z.string().startsWith('orca://quick-bot?').max(2048)
+        })
+      )
+      .max(4)
+  }),
   // One of a paired computer's screens, on the app's own stack.
   z.strictObject({
     action: z.literal('open-computer-screen'),
