@@ -2,7 +2,10 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState }
 import { StyleSheet, View, type HostInstance, type TextInputInstance } from 'react-native'
 import { MessageBox } from '../../../../components/composer-input/MessageBox'
 import { COMPOSER_CONTROL_SIZE } from '../../../../components/composer-input/composer-input-styles'
-import { readMobileDictationAnchor } from '../../../../dictation/mobile-dictation-text-insertion'
+import {
+  insertDictationText,
+  readMobileDictationAnchor
+} from '../../../../dictation/mobile-dictation-text-insertion'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { heldPressStyle } from '../../../../platform/held-press-long-press'
 import { spacing } from '../../../../theme/mobile-theme'
@@ -25,12 +28,15 @@ export function MobileNativeChatQuoteComment({
   value,
   onChange,
   onSave,
+  isOpen,
   onHoldChange
 }: {
   quoteId: string
   value: string
   onChange: (comment: string) => void
   onSave: () => void
+  /** False once the sheet is on its way out, which may take the comment with it. */
+  isOpen: () => boolean
   /** The finger is talking, so the sheet under it must stay where it is. */
   onHoldChange: (held: boolean) => void
 }): React.JSX.Element {
@@ -43,10 +49,10 @@ export function MobileNativeChatQuoteComment({
   const cancelRef = useRef<HostInstance>(null)
   const { focused, fieldFocusProps } = useMobileComposerFocus(scope)
   const [caret, setCaret] = useState<{ start: number; end: number } | null>(null)
-  const latest = useRef({ value, onChange })
+  const latest = useRef({ value, onChange, isOpen })
   const open = useRef(false)
   useLayoutEffect(() => {
-    latest.current = { value, onChange }
+    latest.current = { value, onChange, isOpen }
   })
   useLayoutEffect(() => {
     open.current = true
@@ -54,19 +60,24 @@ export function MobileNativeChatQuoteComment({
       open.current = false
     }
   }, [])
+  const insertDictation = useCallback((insert: (draft: string) => string) => {
+    // Words for a comment closed meanwhile are refused, which keeps them on the clipboard.
+    if (!open.current || !latest.current.isOpen()) {
+      return false
+    }
+    latest.current.onChange(insert(latest.current.value))
+    return true
+  }, [])
   const dictation = useMobileNativeChatComposerDictation({
     draftScopeKey: scope,
     value,
-    insertDictation: useCallback((insert: (draft: string) => string) => {
-      // Words for a comment closed meanwhile are refused, which keeps them on the clipboard.
-      if (!open.current) {
-        return false
-      }
-      latest.current.onChange(insert(latest.current.value))
-      return true
-    }, []),
+    insertDictation,
+    // No draft is stored under this scope, so words that land off screen come here or are refused.
+    captureAway: (anchor) => ({
+      insert: (text) => insertDictation((draft) => insertDictationText(draft, text, anchor).text)
+    }),
     placeCaret: useCallback((at: number) => setCaret({ start: at, end: at }), []),
-    onInserted: (draft) => hold.noteInserted(draft)
+    onInserted: (draft, partial) => hold.noteInserted(draft, partial)
   })
   const micActive = mic?.micActive === true
   const micStarting = mic?.micStarting === true

@@ -98,10 +98,12 @@ export function useMobileBotGroupDictation({
   const live = useMobileDictationLive(dictation, screen.cancelDictation, hostId)
   // The mic makes this room's draft the target before it starts, as focusing its field does; another
   // room's field may still hold the page's focus.
-  const here = (start: () => void) => () => {
-    focusMobileNativeChatTextDestination(draft.key)
-    start()
-  }
+  const here =
+    <Started,>(start: () => Started) =>
+    (): Started => {
+      focusMobileNativeChatTextDestination(draft.key)
+      return start()
+    }
   const { handleDictationToggle, handleDictationPressIn, handleDictationPressOut } = screen
   const { isStarting, isRecording, isProcessing } = dictation
   const mic: MobileNativeChatMicProps = {

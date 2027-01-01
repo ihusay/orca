@@ -22,11 +22,11 @@ export function MobileNativeChatHoldToTalkLayer({
     if (!(root instanceof HTMLElement) || !(anchor instanceof HTMLElement)) {
       return
     }
-    const measure = () =>
-      setPlace({
-        root,
-        foot: root.getBoundingClientRect().bottom - anchor.getBoundingClientRect().top
-      })
+    const measure = () => {
+      const { top, height } = anchor.getBoundingClientRect()
+      // A composer hidden meanwhile has no place to rise from.
+      setPlace(height > 0 ? { root, foot: root.getBoundingClientRect().bottom - top } : null)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(root)

@@ -199,7 +199,7 @@ export function MobileNativeChatComposer({
     value,
     insertDictation,
     placeCaret: menu.placeCaret,
-    onInserted: (draft) => holdToTalk.noteInserted(draft)
+    onInserted: (draft, partial) => holdToTalk.noteInserted(draft, partial)
   })
   const delivery = useMobileNativeChatComposerSend({
     sendSurfaceId,
@@ -309,7 +309,8 @@ export function MobileNativeChatComposer({
     pickerState[0] == null &&
     !mobileNativeChatContextNearLimit(modes.context.usage)
   const holdToTalk = useMobileNativeChatHoldToTalk({
-    enabled: resting && !micLive && editable && !disabled && !offline && mic !== null,
+    enabled:
+      resting && !micLive && editable && !disabled && !offline && !sendDisabled && mic !== null,
     draftScopeKey,
     value,
     micActive,
@@ -363,7 +364,7 @@ export function MobileNativeChatComposer({
         onOpenBotChats={menu.openBotChats}
         nestedScrollEnabled={editSession ? true : undefined}
       />
-      {holdToTalk.underway && holdToTalk.phase && holdToTalk.phase !== 'short' ? (
+      {holdToTalk.underway && holdToTalk.phase ? (
         <MobileNativeChatHoldToTalkLayer anchorRef={groupRef}>
           <MobileNativeChatHoldToTalkPanel
             phase={holdToTalk.phase}

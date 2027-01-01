@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ChevronUp, Pencil, Quote, X } from 'lucide-react-native'
 import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
@@ -31,6 +31,12 @@ export function MobileNativeChatQuotesTab({
   const styles = useThemedStyles(stylesSheet)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<ResponseQuote | null>(null)
+  // Its own editor each time, even for a quote opened again while the last one fades.
+  const [opening, setOpening] = useState(0)
+  const editingNow = useRef(editing)
+  useLayoutEffect(() => {
+    editingNow.current = editing
+  })
   const { items } = quotes
   const count = items.length
   if (count === 0 && open) {
@@ -74,10 +80,11 @@ export function MobileNativeChatQuotesTab({
       <BottomDrawer visible={open} onClose={close} dismissible={editing === null}>
         {editing ? (
           <MobileNativeChatQuoteEditorContent
-            key={editing.id}
+            key={`${editing.id}:${opening}`}
             item={editing}
             adding={false}
             onCancel={() => setEditing(null)}
+            isOpen={() => editingNow.current !== null}
             // An edit already holds the drawer in place.
             onHoldChange={noop}
             onSave={(item) => {
@@ -100,7 +107,10 @@ export function MobileNativeChatQuotesTab({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`${t('chat.selectionQuote.edit', 'Edit quote')}, ${number}`}
-                        onPress={() => setEditing(item)}
+                        onPress={() => {
+                          setEditing(item)
+                          setOpening(opening + 1)
+                        }}
                         style={({ pressed }) => [paddedIconButton, pressed && pressedStyle]}
                       >
                         <Pencil size={16} color={colors.textSecondary} />

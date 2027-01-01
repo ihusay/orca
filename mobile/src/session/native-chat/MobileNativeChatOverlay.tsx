@@ -2,6 +2,7 @@ import { MobileNativeChatLiveSheetProvider } from './input/live-rail/mobile-nati
 import { MobileNativeChatLaunchedTasksProvider } from './transcript/tool-results/mobile-native-chat-launched-tasks'
 import type { ChatAccountSignIn } from '../../accounts/sign-in/use-chat-account-sign-in'
 import { chatPeopleSeed, slackPeopleOf } from '#shared/connectors/slack-mention-tokens'
+import type { MobileDictationPressIn } from '../../dictation/mobile-dictation-live-context'
 import { MobileQueuedMessageComposerContext } from './input/queued-messages/mobile-queued-message-composer-context'
 import { MobileMarkdownSlackPeopleContext } from '../../components/markdown/parsing/mobile-markdown-mentions'
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
@@ -59,7 +60,7 @@ export type MobileNativeChatOverlayProps = {
   micStarting: boolean
   micProcessing: boolean
   dictationMode: string | undefined
-  onMicPressIn: () => void
+  onMicPressIn: MobileDictationPressIn
   onMicPressOut: () => void
   inputLockReason: MobileNativeChatInputLockReason | null
   sendErrorMessage: string | null

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text } from 'react-native'
 import type { ResponseQuote } from '#shared/native-chat/input/quotes/response-quotes'
 import { MobileNativeChatQuoteComment } from './MobileNativeChatQuoteComment'
@@ -16,6 +16,7 @@ export function MobileNativeChatQuoteEditorContent({
   onSave,
   onRemove,
   onCancel,
+  isOpen,
   onHoldChange
 }: {
   item: ResponseQuote
@@ -24,13 +25,24 @@ export function MobileNativeChatQuoteEditorContent({
   /** Absent where the quote is removed elsewhere. */
   onRemove?: () => void
   onCancel: () => void
+  /** False from when it closes: it stays drawn while the drawer slides away. */
+  isOpen: () => boolean
   /** The comment is being spoken with the finger down, so the drawer must not follow it. */
   onHoldChange: (held: boolean) => void
 }): React.JSX.Element {
   const t = useMobileTranslation()
   const styles = useThemedStyles(quoteStylesSheet)
   const [comment, setComment] = useState(item.comment)
-  const save = () => onSave({ ...item, comment })
+  const left = useRef(false)
+  const stillOpen = () => !left.current && isOpen()
+  /** The first way out wins: words still landing must not save what was cancelled or removed. */
+  const leave = (by: () => void) => {
+    if (stillOpen()) {
+      left.current = true
+      by()
+    }
+  }
+  const save = () => leave(() => onSave({ ...item, comment }))
   return (
     <>
       <SheetHeader
@@ -39,7 +51,7 @@ export function MobileNativeChatQuoteEditorContent({
             ? t('chat.selectionQuote.add', 'Add quote')
             : t('chat.selectionQuote.edit', 'Edit quote')
         }
-        leading={{ label: t('common.cancel', 'Cancel'), onPress: onCancel }}
+        leading={{ label: t('common.cancel', 'Cancel'), onPress: () => leave(onCancel) }}
         trailing={{
           label: t('common.save', 'Save'),
           onPress: save
@@ -53,12 +65,13 @@ export function MobileNativeChatQuoteEditorContent({
         value={comment}
         onChange={setComment}
         onSave={save}
+        isOpen={stillOpen}
         onHoldChange={onHoldChange}
       />
       {onRemove ? (
         <Pressable
           accessibilityRole="button"
-          onPress={onRemove}
+          onPress={() => leave(onRemove)}
           style={({ pressed }) => [styles.remove, pressed && pressedStyle]}
         >
           <Text style={styles.removeLabel}>{t('chat.selectionQuote.remove', 'Remove quote')}</Text>
@@ -86,9 +99,18 @@ export function MobileNativeChatQuoteEditor({
     adding: !quotes.items.some(({ id }) => id === next.id)
   })
   const [held, setHeld] = useState(false)
+  const openItem = useRef(item)
+  useLayoutEffect(() => {
+    openItem.current = item
+  })
   const [shown, setShown] = useState(() => (item ? open(item) : null))
-  if (item && item !== shown?.item) {
-    setShown(open(item))
+  // Opened again while it slides away, it starts over.
+  const [opening, setOpening] = useState({ item, count: 0 })
+  if (item !== opening.item) {
+    setOpening({ item, count: opening.count + (item ? 1 : 0) })
+    if (item) {
+      setShown(open(item))
+    }
   }
   return (
     <BottomDrawer
@@ -99,10 +121,11 @@ export function MobileNativeChatQuoteEditor({
     >
       {shown ? (
         <MobileNativeChatQuoteEditorContent
-          key={shown.item.id}
+          key={`${shown.item.id}:${opening.count}`}
           item={shown.item}
           adding={shown.adding}
           onCancel={onClose}
+          isOpen={() => openItem.current !== null}
           onHoldChange={setHeld}
           onSave={(saved) => {
             quotes.save(saved)

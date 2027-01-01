@@ -1,10 +1,10 @@
 import { useContext, useEffect, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { MobileDictationLiveContext } from '../../../../dictation/mobile-dictation-live-context'
 import type { MobileDictationMeter } from '../../../../dictation/recording/mobile-dictation-meter'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { spacing, typography } from '../../../../theme/mobile-theme'
+import { pressedStyle, spacing, typography } from '../../../../theme/mobile-theme'
 import { COMPOSER_INSET_TOP } from '../field/mobile-native-chat-composer-styles'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -57,12 +57,21 @@ export function MobileNativeChatHoldToTalkPanel({
       </Text>
       <View
         style={[styles.foot, { height: foot }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden={phase !== 'finishing'}
+        importantForAccessibility={phase === 'finishing' ? 'auto' : 'no-hide-descendants'}
       >
         <View style={styles.wave} testID="native-chat-hold-to-talk-wave">
           {phase === 'finishing' ? (
-            <ActivityIndicator size="small" color={colors.onAccent} />
+            <>
+              <ActivityIndicator size="small" color={colors.onAccent} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={live?.cancel}
+                style={({ pressed }) => [styles.drop, pressed && pressedStyle]}
+              >
+                <Text style={styles.dropLabel}>{t('common.cancel', 'Cancel')}</Text>
+              </Pressable>
+            </>
           ) : live ? (
             <WaveBars meter={live.meter} />
           ) : null}
@@ -127,5 +136,14 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center',
     gap: 3
   },
+  // Where the composer keeps its own cancel, away from the finger that just let go.
+  drop: {
+    position: 'absolute',
+    left: spacing.lg,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md
+  },
+  dropLabel: { color: colors.onAccent, fontSize: typography.bodySize, fontWeight: '600' },
   bar: { width: 3, borderRadius: 1.5, backgroundColor: colors.onAccent }
 }))

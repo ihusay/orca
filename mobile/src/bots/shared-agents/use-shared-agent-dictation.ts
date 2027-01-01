@@ -3,6 +3,7 @@
 import type { MobileSessionGroups } from '../../session/mobile-session-groups'
 import { useRef, useState } from 'react'
 import type { MobileScreenDictationScope } from '../../session/mobile-screen-dictation-scope'
+import { useMobileDictationLive } from '../../dictation/use-mobile-dictation-live'
 import { useMobileScreenDictation } from '../../session/use-mobile-screen-dictation'
 import { HOST_SESSION_ROUTE } from '../../navigation/host-stack-navigation'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
@@ -60,6 +61,8 @@ export function useSharedAgentDictation(args: {
   })
   const live = dictation.dictation
   return {
+    live: useMobileDictationLive(live, dictation.cancelDictation, args.hostId),
+    preview: dictation.chatDictationPreview,
     mic: {
       onMicPress: enabled ? dictation.handleDictationToggle : undefined,
       micActive: live.isStarting || live.isRecording,

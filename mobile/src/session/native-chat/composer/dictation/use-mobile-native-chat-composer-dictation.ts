@@ -46,7 +46,7 @@ export function useMobileNativeChatComposerDictation({
   captureAway?: (anchor: MobileDictationAnchor | null) => MobileDictationDraftWriter
   placeCaret: (at: number) => void
   /** The words are in the draft this composer shows, which now reads `draft`. */
-  onInserted?: (draft: string) => void
+  onInserted?: (draft: string, partial: boolean) => void
 }) {
   // Dictation lands on the selection the field had when it started, so taps elsewhere while talking don't move it.
   const selectionRef = useRef<MobileDictationAnchor | null>(null)
@@ -84,7 +84,7 @@ export function useMobileNativeChatComposerDictation({
         question,
         anchor,
         writer,
-        insert: (text) => {
+        insert: (text, partial) => {
           // A reopened item can share the same session while its original editor is gone.
           if (writer && shownScopeRef.current !== draftScopeKey) {
             return writer.insert(text)
@@ -104,7 +104,7 @@ export function useMobileNativeChatComposerDictation({
           ) {
             selectionRef.current = { start: landed.caret, end: landed.caret, text: landed.text }
             placeCaret(landed.caret)
-            noteInserted.current?.(landed.text)
+            noteInserted.current?.(landed.text, partial)
           }
           return inserted
         }
