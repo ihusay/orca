@@ -214,6 +214,17 @@ export type RuntimeSpeechModelSummary = {
   progress: number | null
 }
 
+/** AI cleanup on the host, which also runs it for what a paired phone or browser dictates. */
+export type RuntimeDictationCleanupState = {
+  on: boolean
+  /** The agent text would go to; null when none is usable. Turning cleanup on sends it back as consent. */
+  agentId: string | null
+  /** The user already agreed to send this agent text, so turning it on needs no new question. */
+  agreed: boolean
+  /** A replaced command can send text anywhere, so clients don't name the agent's company. */
+  commandOverridden: boolean
+}
+
 export type RuntimeSpeechSetupState = {
   enabled: boolean
   selectedModelId: string
@@ -226,6 +237,8 @@ export type RuntimeSpeechSetupState = {
   stopAfterSilenceSeconds?: number | null
   /** ...and spell these terms, repo terms first; absent from older hosts. */
   dictationTerms?: DictationTerm[]
+  /** Absent from older hosts, and while the team blocks sending speech text out. */
+  aiCleanup?: RuntimeDictationCleanupState
   models: RuntimeSpeechModelSummary[]
 }
 

@@ -215,6 +215,17 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     streaming: true
   },
   {
+    id: 'openai-gpt-live-transcribe',
+    label: 'GPT Live Transcribe',
+    type: 'openai',
+    provider: 'openai',
+    language: 'multilingual',
+    dictationLanguages: DICTATION_LANGUAGES,
+    languages: DICTATION_LANGUAGES,
+    sampleRate: 16000,
+    streaming: true
+  },
+  {
     id: 'openai-gpt-transcribe',
     label: 'GPT Transcribe',
     type: 'openai',
