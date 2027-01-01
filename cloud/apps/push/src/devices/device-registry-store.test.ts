@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
+import { PUSH_LIMITS } from '@orca-cloud/push-contract/push-limits'
 import { cleanupDurablePushFixtures, fixture } from '../delivery/durable-push-store.test-fixture.js'
 import { PushDeviceRegistryStore, type PushDeviceUpsert } from './device-registry-store.js'
 
@@ -26,7 +27,7 @@ async function registered() {
     ])
     return Number(row?.updated_at)
   }
-  return { devices, registrationId: first.registrationId, updatedAt }
+  return { db, advance, devices, registrationId: first.registrationId, updatedAt }
 }
 
 it('leaves the row untouched when a live device registers the same details', async () => {
@@ -61,4 +62,32 @@ it('revives a dead device that registers the same details', async () => {
   expect(await devices.findById(registrationId)).toMatchObject({ dead: true })
   expect(await devices.upsert(phone)).toEqual({ ok: true, registrationId })
   expect(await devices.findById(registrationId)).toMatchObject({ token: 'token-1', dead: false })
+})
+
+const DAY = 24 * 60 * 60_000
+
+it('forgets a phone 30 days after it last registered, even with the same details', async () => {
+  const { advance, devices, registrationId } = await registered()
+  advance(20 * DAY)
+  expect(await devices.upsert(phone)).toEqual({ ok: true, registrationId })
+  advance(20 * DAY)
+  expect(await devices.pruneUnseen()).toBe(0)
+  advance(11 * DAY)
+  expect(await devices.pruneUnseen()).toBe(1)
+  expect(await devices.findById(registrationId)).toBeNull()
+})
+
+it('refuses new phones once the gateway is full, and keeps serving the ones it has', async () => {
+  const { db, devices, registrationId } = await registered()
+  await db.query(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+     INSERT INTO push_devices
+     SELECT 'r' || i, 'h' || i, 'd', 'ios', 't', NULL, NULL, 1000000, 1000000 FROM n`,
+    [PUSH_LIMITS.maxDevices - 1]
+  )
+  expect(await devices.upsert({ ...phone, hostFingerprint: 'new' })).toEqual({
+    ok: false,
+    reason: 'too_many_devices'
+  })
+  expect(await devices.upsert({ ...phone, token: 'token-2' })).toEqual({ ok: true, registrationId })
 })

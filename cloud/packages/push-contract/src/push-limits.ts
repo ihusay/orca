@@ -4,6 +4,10 @@ export const PUSH_LIMITS = {
   maxRegistrationIdsPerSend: 20,
   // Bound writes through caller-chosen deviceId to phone-scale use per host.
   maxDevicesPerHost: 64,
+  // Anyone can make a host key, so the whole table needs a bound too. A phone already listed keeps working at the cap.
+  maxDevices: 20_000,
+  // Well past the 7 days after which a host itself forgets a phone that stopped registering.
+  deviceRetentionMs: 30 * 24 * 60 * 60 * 1000,
   maxHttpBodyBytes: 16 * 1024,
   hostEventsPerWindow: 300,
   eventQuotaWindowMs: 15 * 60 * 1000,
