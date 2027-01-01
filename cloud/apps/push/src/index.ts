@@ -15,6 +15,7 @@ const {
   server,
   challenges,
   sessions,
+  devices,
   deliveryStore,
   worker,
   observability,
@@ -22,7 +23,13 @@ const {
   requestDrain
 } = createPushServer(config, database)
 
-const stopBackground = startPushBackground(config, { challenges, sessions, deliveryStore, worker })
+const stopBackground = startPushBackground(config, {
+  challenges,
+  sessions,
+  devices,
+  deliveryStore,
+  worker
+})
 observability.start()
 
 // Unset keeps Node's default of every interface; set it when a reverse proxy runs on the same machine.
