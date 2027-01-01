@@ -1,13 +1,17 @@
 import { defineMethod } from '../../core'
 import {
+  CompatibleSpeechServerSet,
   DictationChunk,
   DictationHandle,
   DictationSetup,
   DictationStart,
   OpenAiSpeechKeySet,
+  SpeechAiCleanupSet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  SpeechTermsAdd,
+  SpeechTermsRemove
 } from '#shared/rpc-contract/speech/speech-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 
@@ -92,6 +96,63 @@ export const SPEECH_METHODS = [
     params: DictationHandle,
     handler: async (params, { runtime, clientId }) =>
       runtime.cancelMobileDictation({ ...params, clientId })
+  }),
+  defineMethod({
+    name: 'speech.compatibleServer.status',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_params, { runtime }) => runtime.getCompatibleSpeechServer()
+  }),
+  defineMethod({
+    name: 'speech.compatibleServer.set',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: CompatibleSpeechServerSet,
+    handler: async (params, { runtime }) => runtime.setCompatibleSpeechServer(params)
+  }),
+  defineMethod({
+    name: 'speech.compatibleServer.clear',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_params, { runtime }) => runtime.clearCompatibleSpeechServer()
+  }),
+  // Its own method, which phones can't call: turning it on agrees to send dictated text to an agent.
+  defineMethod({
+    name: 'speech.aiCleanup.set',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: SpeechAiCleanupSet,
+    handler: async (params, { runtime }) => runtime.setDictationAiCleanup(params)
+  }),
+  defineMethod({
+    name: 'speech.terms.list',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_params, { runtime }) => runtime.listDictationTerms()
+  }),
+  defineMethod({
+    name: 'speech.terms.add',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: SpeechTermsAdd,
+    handler: async (params, { runtime }) => runtime.addDictationTerms(params.terms)
+  }),
+  defineMethod({
+    name: 'speech.terms.remove',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: SpeechTermsRemove,
+    handler: async (params, { runtime }) => runtime.removeDictationTerms(params.terms)
   }),
   defineMethod({
     name: 'speech.openAiKey.status',

@@ -6,6 +6,7 @@ import { nativeChatPromptPills } from './native-chat-prompt-document'
 import { NativeChatSideChat } from './native-chat-side-chat-node'
 import { NativeChatSource } from './native-chat-source-node'
 import { NativeChatUnkernedRunDecorations } from './native-chat-unkerned-run-decorations'
+import { NativeChatDictationPreview } from './native-chat-dictation-preview'
 import { NativeChatHardBreakParagraphs } from './native-chat-hard-break-paragraphs'
 import { NativeChatImeCommitSelection } from './native-chat-ime-commit-selection'
 import { NativeChatComposerMarkdown } from './markdown/native-chat-composer-markdown'
@@ -44,6 +45,7 @@ export function nativeChatPromptExtensions(): Extensions {
         translate('components.native-chat.sideChat.placeholder', 'Ask a side question')
     }),
     NativeChatUnkernedRunDecorations,
+    NativeChatDictationPreview,
     NativeChatHardBreakParagraphs,
     NativeChatImeCommitSelection,
     NativeChatComposerMarkdown,

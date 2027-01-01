@@ -22,6 +22,13 @@ export type RuntimeServiceCommandSurface = {
   getOpenAiSpeechKeyStatus: RuntimeMobileSpeechCatalog['openAiKeyStatus']
   setOpenAiSpeechKey: RuntimeMobileSpeechCatalog['setOpenAiKey']
   clearOpenAiSpeechKey: RuntimeMobileSpeechCatalog['clearOpenAiKey']
+  getCompatibleSpeechServer: RuntimeMobileSpeechCatalog['compatibleServer']
+  setCompatibleSpeechServer: RuntimeMobileSpeechCatalog['setCompatibleServer']
+  clearCompatibleSpeechServer: RuntimeMobileSpeechCatalog['clearCompatibleServer']
+  setDictationAiCleanup: RuntimeMobileSpeechCatalog['setAiCleanup']
+  listDictationTerms: RuntimeMobileSpeechCatalog['terms']
+  addDictationTerms: RuntimeMobileSpeechCatalog['addTerms']
+  removeDictationTerms: RuntimeMobileSpeechCatalog['removeTerms']
   startMobileDictation: RuntimeMobileDictationController['start']
   feedMobileDictation: RuntimeMobileDictationController['feed']
   finishMobileDictation: RuntimeMobileDictationController['finish']
@@ -75,6 +82,19 @@ export function installRuntimeServiceCommandSurface(
       speechOwners.loadMobileSpeech().then((speech) => speech.setOpenAiKey(apiKey)),
     clearOpenAiSpeechKey: () =>
       speechOwners.loadMobileSpeech().then((speech) => speech.clearOpenAiKey()),
+    getCompatibleSpeechServer: () =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.compatibleServer()),
+    setCompatibleSpeechServer: (input) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.setCompatibleServer(input)),
+    clearCompatibleSpeechServer: () =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.clearCompatibleServer()),
+    setDictationAiCleanup: (change) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.setAiCleanup(change)),
+    listDictationTerms: () => speechOwners.loadMobileSpeech().then((speech) => speech.terms()),
+    addDictationTerms: (terms) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.addTerms(terms)),
+    removeDictationTerms: (terms) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.removeTerms(terms)),
     startMobileDictation: (params) =>
       speechOwners.loadMobileDictation().then((dictation) => dictation.start(params)),
     feedMobileDictation: (params) => {
