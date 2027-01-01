@@ -22,10 +22,12 @@ export type SpeechRpcResults = {
     audioLimitReached?: true
   } & Partial<DictationTranscriptSnapshot>
   'speech.dictation.finish': { dictationId: string; text: string }
+  'speech.dictation.setup': RuntimeSpeechSetupState
   'speech.aiCleanup.set': RuntimeSpeechSetupState
   'speech.compatibleServer.clear': CompatibleSpeechServerStatus
   'speech.compatibleServer.set': CompatibleSpeechServerStatus
   'speech.compatibleServer.status': CompatibleSpeechServerStatus
+  'speech.models.list': RuntimeSpeechSetupState
   'speech.openAiKey.clear': OpenAiSpeechKeyStatus
   'speech.openAiKey.set': OpenAiSpeechKeyStatus
   'speech.openAiKey.status': OpenAiSpeechKeyStatus

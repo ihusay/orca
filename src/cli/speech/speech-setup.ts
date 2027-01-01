@@ -11,10 +11,10 @@ type Cleanup = NonNullable<RuntimeSpeechSetupState['aiCleanup']>
 const CLEANUP_UNAVAILABLE =
   'This Orca server does not offer AI cleanup here: it needs a newer Orca, or your team blocks it.'
 
-const readSetup = (client: Client) => client.call<RuntimeSpeechSetupState>('speech.models.list', {})
+const readSetup = (client: Client) => client.call('speech.models.list', {})
 
 const selectModel = (client: Client, modelId: string) =>
-  client.call<RuntimeSpeechSetupState>('speech.dictation.setup', { enabled: true, modelId })
+  client.call('speech.dictation.setup', { enabled: true, modelId })
 
 function requireCleanup(setup: RuntimeSpeechSetupState): Cleanup {
   if (!setup.aiCleanup) {
