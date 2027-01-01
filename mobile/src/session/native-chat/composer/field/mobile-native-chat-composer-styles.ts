@@ -1,4 +1,5 @@
 import { GLASS_ON, glassSurface } from '../../../../components/glass/glass-surface'
+import { heldPressStyle } from '../../../../platform/held-press-long-press'
 import { spacing } from '../../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../../theme/themed-styles'
 import {
@@ -58,6 +59,8 @@ export const mobileNativeChatComposerStylesSheet = themedStyleSheet((colors, sch
     // Over the action row, whose leading side would otherwise take the field's taps.
     zIndex: 1
   },
+  // A held finger must neither pan the page nor select text, or the browser takes the touch away.
+  holdToTalk: { ...heldPressStyle, userSelect: 'none' },
   pillPlaceholder: {
     position: 'absolute',
     top: 0,

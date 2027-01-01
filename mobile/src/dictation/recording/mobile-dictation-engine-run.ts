@@ -47,7 +47,7 @@ export type MobileDictationRun = {
   readonly recording: RefObject<MobileDictationRecording>
   readonly sendHeldAudio: RefObject<() => void>
   readonly finish: RefObject<(emptyTranscriptMessage: string) => Promise<void>>
-  readonly onTranscript: RefObject<(text: string) => void>
+  readonly onTranscript: RefObject<(text: string, partial?: boolean) => void>
   readonly onAudioLimitReached: RefObject<(() => void) | undefined>
   readonly worktreeId: RefObject<string | undefined>
   readonly keptTranscript: MobileDictationTranscriptSoFar
@@ -299,6 +299,11 @@ export async function startMobileDictation(
   if (engine.kind === 'device') {
     commitMobileDictationOnDevice(run, dictationId, engine.fallback)
   } else if (client) {
+    // Stopped before the mic opened, so it must not go on listening until the host answers.
+    if (run.stopWhenStarted.current) {
+      run.applyStatus('processing')
+      void capture.end()
+    }
     await startMobileDictationOnHost(run, client, dictationId, generation)
   }
 }

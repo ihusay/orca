@@ -1,5 +1,6 @@
 import type { NativeChatSkillDiscoverySnapshot } from '#shared/native-chat/input/composer/native-chat-picker-items'
 import { createContext } from 'react'
+import type { MobileDictationPressIn } from '../../../../dictation/mobile-dictation-live-context'
 import type { MobileNativeChatStructuredComposer } from '../../composer/commands/mobile-native-chat-structured-composer'
 
 export const MobileQueuedMessageComposerContext = createContext<{
@@ -18,6 +19,6 @@ export const MobileQueuedMessageComposerContext = createContext<{
   micStarting: boolean
   micProcessing: boolean
   dictationMode: string | undefined
-  onMicPressIn: () => void
+  onMicPressIn: MobileDictationPressIn
   onMicPressOut: () => void
 } | null>(null)

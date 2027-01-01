@@ -14,5 +14,8 @@ export type MobileDictationLive = {
   readonly retry: () => void
 }
 
+/** A held mic's press: false when it starts nothing, else whether the start it asked for is running. */
+export type MobileDictationPressIn = () => Promise<boolean> | false | void
+
 // The chat mic sits several composers deep (overlay, queued edits); it reads the live dictation from here.
 export const MobileDictationLiveContext = createContext<MobileDictationLive | null>(null)

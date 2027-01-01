@@ -993,6 +993,13 @@
       "stopped": "Dictation stopped",
       "label": "Dictation to {{target}}, {{duration}}",
       "hint": "Double-tap to go back"
+    },
+    "hold": {
+      "placeholder": "Ask, or hold to talk",
+      "send": "Release to send, slide up to cancel",
+      "releaseToCancel": "Release to cancel",
+      "finishing": "Finishing…",
+      "short": "Too short. Hold to talk"
     }
   },
   "home": {
