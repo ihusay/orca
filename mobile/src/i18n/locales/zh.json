@@ -3040,6 +3040,13 @@
       "stopped": "听写已停止",
       "label": "听写到 {{target}}，{{duration}}",
       "hint": "轻点两下返回"
+    },
+    "hold": {
+      "placeholder": "发消息或按住说话",
+      "send": "松手发送，上移取消",
+      "releaseToCancel": "松手取消",
+      "finishing": "正在识别…",
+      "short": "说话时间太短，请按住说话"
     }
   },
   "files": {

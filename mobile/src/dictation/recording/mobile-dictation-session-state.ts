@@ -13,7 +13,8 @@ export type MobileDictationKeptFailure = { message: string; offline: boolean }
 export type UseMobileDictationOptions = {
   client: RpcClient | null
   enabled: boolean
-  onTranscript: (text: string) => void
+  /** Partial: only the words so far, from a dictation that failed. */
+  onTranscript: (text: string, partial?: boolean) => void
   // kept: the recording is kept for Retry, so the failure shows in place rather than as a toast.
   onError?: (error: Error, outcome: { kept: boolean }) => void
   // The computer's filler switch, for text the phone recognizes itself; unknown means on.
@@ -40,7 +41,7 @@ export type UseMobileDictationResult = {
   engine: MobileDictationEngineShown | null
   // client: the starting session's client, when one hook serves several sessions.
   // setupIfHost: ask for computer setup, before the mic opens, if the computer would transcribe.
-  start: (client?: RpcClient | null, setupIfHost?: boolean) => Promise<void>
+  start: (client?: RpcClient | null, setupIfHost?: boolean) => Promise<boolean>
   stop: () => Promise<void>
   retry: () => Promise<void>
   cancel: () => Promise<void>

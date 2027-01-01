@@ -123,9 +123,9 @@ export function useMobileScreenDictation(
   const startedAtRef = useRef(0)
   const destination = useMobileDictationDestination(nativeChatController, underway)
   // Chat dictation is inserted locally; a terminal's words are typed into it live, while it is the active one.
-  const insertHere = (text: string): boolean => {
+  const insertHere = (text: string, partial: boolean): boolean => {
     if (destination.landsInChat(showNativeChatRef.current)) {
-      if (destination.insertInChat(text)) {
+      if (destination.insertInChat(text, partial)) {
         host.announce(dictationAnnounceCopy.inserted())
       } else {
         keepUndeliveredDictation(text)
@@ -181,7 +181,7 @@ export function useMobileScreenDictation(
         instance,
         sessionKey,
         shown: () => screenRef.current.shown,
-        insert: (text) => screenRef.current.insert(text),
+        insert: (text, partial) => screenRef.current.insert(text, partial),
         reportFailure: (err) => screenRef.current.reportFailure(err),
         toast: (message) => screenRef.current.showToast({ message, spoken: true }),
         bringToFront: (paneKey) => {
@@ -220,21 +220,24 @@ export function useMobileScreenDictation(
   const dictationLeaveHold = useMobileDictationLeaveHold(dictation, leaveKeepsPage)
   const previews = useMobileDictationPreviews(destination, dictation, activeHandle)
 
-  const startDictation = useCallback(() => {
+  // A held start is held whatever the mic's own mode: silence must not end it under the finger.
+  const heldStartRef = useRef(false)
+  /** False when it started nothing. */
+  const startDictation = useCallback((): Promise<boolean> | false => {
     if (busyElsewhere) {
       // One dictation per phone: the pill for the other one is on screen.
       triggerError()
-      return
+      return false
     }
     if (!dictationCanStart) {
-      return
+      return false
     }
     const needsSetup = dictationNeedsSetupRef.current
     const usesHost = phoneDictation.usesHostRef.current
     if (needsSetup && usesHost) {
       // Explain setup before the OS microphone prompt: mic access cannot help until the host can transcribe.
       setShowDictationSetup(true)
-      return
+      return false
     }
     const routeContext = activeHandle ? { handle: activeHandle } : null
     dictationRouteContextRef.current = routeContext
@@ -242,7 +245,7 @@ export function useMobileScreenDictation(
     const target = destination.captureDestination(showNativeChat, activeHandle)
     route.onStart?.()
     // A refused start comes back through this screen's reportFailure while it is shown, or the host's toast.
-    void startHost({
+    return startHost({
       instance,
       sessionKey,
       client,
@@ -264,7 +267,7 @@ export function useMobileScreenDictation(
       title: route.title,
       paneKey: route.paneKey,
       href: route.href,
-      dictationMode: scope.dictationMode,
+      dictationMode: heldStartRef.current ? 'hold' : scope.dictationMode,
       silenceSeconds,
       removeFillerWords,
       dictationTerms,
@@ -314,15 +317,23 @@ export function useMobileScreenDictation(
     }
   }, [dictation, startDictation, stopDictation])
 
-  const handleDictationPressIn = useCallback(() => {
-    if (!dictation.isStarting && !dictation.isRecording && !dictation.isProcessing) {
-      startDictation()
+  // Its release may come before a render shows the dictation.
+  const heldRef = useRef(false)
+  const handleDictationPressIn = useCallback((): Promise<boolean> | false => {
+    if (dictation.isStarting || dictation.isRecording || dictation.isProcessing) {
+      return false
     }
+    heldStartRef.current = true
+    const started = startDictation()
+    heldStartRef.current = false
+    heldRef.current = started !== false
+    return started
   }, [dictation, startDictation])
 
   const handleDictationPressOut = useCallback(() => {
     // Speech is held from the press, so a release while starting finishes once the host answers.
-    if (dictation.isStarting || dictation.isRecording) {
+    if (heldRef.current || dictation.isStarting || dictation.isRecording) {
+      heldRef.current = false
       stopDictation()
     }
   }, [dictation, stopDictation])

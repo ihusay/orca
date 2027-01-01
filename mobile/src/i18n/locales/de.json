@@ -3113,6 +3113,13 @@
       "stopped": "Diktat gestoppt",
       "label": "Diktat in {{target}}, {{duration}}",
       "hint": "Doppeltippen, um zurückzukehren"
+    },
+    "hold": {
+      "placeholder": "Fragen oder zum Sprechen halten",
+      "send": "Loslassen zum Senden, hochschieben zum Abbrechen",
+      "releaseToCancel": "Loslassen zum Abbrechen",
+      "finishing": "Wird beendet…",
+      "short": "Zu kurz. Zum Sprechen gedrückt halten"
     }
   },
   "files": {

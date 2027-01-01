@@ -34,6 +34,8 @@ import { sharedAgentChatInputLock, sharedAgentChatTranscriptHeld } from './share
 import { SHARED_AGENT_CHAT_CONNECTION, useSharedAgentChat } from './use-shared-agent-chat'
 import { useSharedAgentDictation } from './use-shared-agent-dictation'
 import { MobileChatViewerAccountContext } from '../../session/native-chat/transcript/messages/MobileNativeChatUserMessageMarks'
+import { MobileDictationLiveContext } from '../../dictation/mobile-dictation-live-context'
+import { MobileNativeChatDictationPreviewContext } from '../../session/native-chat/composer/dictation/mobile-native-chat-dictation-preview-context'
 import { MobileDictationSetupSheet } from '../../dictation/setup/MobileDictationSetupSheet'
 import { useSharedAgentPage } from './use-shared-agent-page'
 import { useSharedAgentSendAgain } from './use-shared-agent-views'
@@ -162,36 +164,40 @@ export function MobileSharedAgentChat() {
           <MobileNativeChatDeliveryContext.Provider value={delivery}>
             <ChatDockHeightContext value={chatDock}>
               <MobileChatViewerAccountContext.Provider value={view.accountId ?? null}>
-                <MobileNativeChatOverlay
-                  controller={chat.controller}
-                  imageSource={{ client: page.client, worktreeId: chat.worktreeId }}
-                  worktreePath={null}
-                  connState={SHARED_AGENT_CHAT_CONNECTION}
-                  images={chat.images}
-                  structuredComposer={chat.structuredComposer}
-                  {...dictation.mic}
-                  inputLockReason={sharedAgentChatInputLock(page.live, view.holds)}
-                  sendErrorMessage={chat.sendError.message}
-                  onClearSendError={chat.sendError.clear}
-                  failedSend={chat.sendError}
-                  sendSurfaceId={chat.scopeKey ?? ''}
-                  sessionId={sessionId}
-                  getSendCompletionGeneration={chat.getSendCompletionGeneration}
-                  keyboardInset={keyboardLift}
-                  hostName={null}
-                  linkOpenMode={chat.linkOpenMode}
-                  onRunInTerminal={noop}
-                  hostOutage={
-                    page.live
-                      ? null
-                      : {
-                          ...(view.holds
-                            ? { holdsSends: true as const, tellsSends: true as const }
-                            : {}),
-                          text: sharedAgentOfflineText(t, view)
-                        }
-                  }
-                />
+                <MobileDictationLiveContext.Provider value={dictation.live}>
+                  <MobileNativeChatDictationPreviewContext.Provider value={dictation.preview}>
+                    <MobileNativeChatOverlay
+                      controller={chat.controller}
+                      imageSource={{ client: page.client, worktreeId: chat.worktreeId }}
+                      worktreePath={null}
+                      connState={SHARED_AGENT_CHAT_CONNECTION}
+                      images={chat.images}
+                      structuredComposer={chat.structuredComposer}
+                      {...dictation.mic}
+                      inputLockReason={sharedAgentChatInputLock(page.live, view.holds)}
+                      sendErrorMessage={chat.sendError.message}
+                      onClearSendError={chat.sendError.clear}
+                      failedSend={chat.sendError}
+                      sendSurfaceId={chat.scopeKey ?? ''}
+                      sessionId={sessionId}
+                      getSendCompletionGeneration={chat.getSendCompletionGeneration}
+                      keyboardInset={keyboardLift}
+                      hostName={null}
+                      linkOpenMode={chat.linkOpenMode}
+                      onRunInTerminal={noop}
+                      hostOutage={
+                        page.live
+                          ? null
+                          : {
+                              ...(view.holds
+                                ? { holdsSends: true as const, tellsSends: true as const }
+                                : {}),
+                              text: sharedAgentOfflineText(t, view)
+                            }
+                      }
+                    />
+                  </MobileNativeChatDictationPreviewContext.Provider>
+                </MobileDictationLiveContext.Provider>
               </MobileChatViewerAccountContext.Provider>
             </ChatDockHeightContext>
           </MobileNativeChatDeliveryContext.Provider>

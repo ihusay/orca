@@ -3106,6 +3106,13 @@
       "stopped": "받아쓰기 중지됨",
       "label": "{{target}}에 받아쓰기, {{duration}}",
       "hint": "두 번 탭하여 돌아가기"
+    },
+    "hold": {
+      "placeholder": "입력하거나 길게 눌러 말하기",
+      "send": "놓으면 전송, 위로 밀면 취소",
+      "releaseToCancel": "놓으면 취소",
+      "finishing": "마무리 중…",
+      "short": "너무 짧습니다. 누른 채로 말하세요"
     }
   },
   "files": {
