@@ -15,7 +15,7 @@ export function NativeChatPromptSuggestionBadge({
   return (
     <div
       dir="auto"
-      className="pointer-events-none absolute inset-x-2 inset-y-1 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block"
+      className="pointer-events-none absolute inset-x-2 inset-y-1 hidden overflow-hidden text-sm whitespace-break-spaces break-words group-has-[p.is-editor-empty:only-child]/suggestion:block group-has-[[data-dictation-preview]]/suggestion:!hidden"
     >
       <span className="invisible">{suggestion}</span>
       <button

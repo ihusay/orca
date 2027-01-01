@@ -13,6 +13,9 @@ const ACCOUNTS_AND_SETTINGS = [
   /^google\.(bot\.set|client\.\w+|default\.set|disconnect|finishSignIn|signIn\.\w+)$/,
   /^orcaAccount\.(selectOrg|signIn\.\w+|signOut)$/,
   /^settings\.(mutate|update)/,
+  // Where speech goes, with which key and words; dictating and reading the setup are work.
+  /^speech\.(aiCleanup|compatibleServer|openAiKey|terms)\.(add|clear|remove|set)$/,
+  /^speech\.(dictation\.setup|models\.delete)$/,
   /^skills\.(?!(discover|getInstallProgress|listManagedInstalls|plan\w+|preview\w+)$)/,
   /^workspaceCleanup\.applyRules$/
 ]

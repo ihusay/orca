@@ -43,6 +43,8 @@ type Scene = {
   zh?: boolean | 'zh-Hant'
   /** Override which tray rows appear (for 1-row, 2-row, 4-row stack coverage). */
   trayRows?: { tasks?: boolean; goal?: boolean; mcp?: boolean; queue?: boolean }
+  /** Dictated words showing in the message box before they land. */
+  dictating?: string
 }
 
 const mcpRow = (
@@ -175,7 +177,8 @@ function scene(
     escapeToast = false,
     endedShares = false,
     zh = false,
-    trayRows
+    trayRows,
+    dictating
   }: Scene
 ) {
   const showTasks = trayRows ? Boolean(trayRows.tasks) : !bare
@@ -183,6 +186,9 @@ function scene(
   const showMcp = trayRows ? Boolean(trayRows.mcp) : false
   const showQueue = trayRows ? Boolean(trayRows.queue) : !bare
   return defineFixture({
+    store: dictating
+      ? { dictationPreview: { scopeKey: 'fixture:dock-alignment', text: dictating } }
+      : undefined,
     // Size the pane itself so ComponentFixtureFrame's outer padding does not steal from 320/390/720.
     render: () => (
       <div style={{ width }}>
@@ -313,3 +319,7 @@ export const trayFourRows720 = scene(720, {
   stopped: false,
   trayRows: { tasks: true, goal: true, mcp: true, queue: true }
 })
+const spoken = 'Check where returnTo gets dropped, then go back to the page you came from.'
+export const dictating320 = scene(320, { usage: back, dictating: spoken })
+export const dictating390 = scene(390, { usage: back, dictating: spoken })
+export const dictating720 = scene(720, { usage: back, dictating: spoken })

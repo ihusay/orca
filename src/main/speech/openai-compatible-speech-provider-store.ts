@@ -23,8 +23,19 @@ const store = createEncryptedApiKeyFileStore({
 })
 
 export const hasOpenAiCompatibleSpeechProvider = store.has
-export const clearOpenAiCompatibleSpeechProvider = store.clear
 export const openAiCompatibleSpeechProviderEnvelopeFile = store.envelopeFile
+
+let changes = 0
+
+/** Differs once the server was set or cleared, which a dictation already under way must notice. */
+export function openAiCompatibleSpeechProviderChanges(): number {
+  return changes
+}
+
+export async function clearOpenAiCompatibleSpeechProvider(): Promise<void> {
+  changes += 1
+  await store.clear()
+}
 
 const providerSchema = lazyZodSchema(
   () =>
@@ -106,6 +117,7 @@ export async function saveOpenAiCompatibleSpeechProvider(
   provider: OpenAiCompatibleSpeechProvider,
   liveAvailable?: boolean
 ): Promise<void> {
+  changes += 1
   await store.save(
     JSON.stringify(provider),
     liveAvailable ?? (await liveElectronSyncEncryptionAvailable())

@@ -1132,14 +1132,18 @@ import {
   HostedReviewProperties
 } from './source-control/hosted-review-params'
 import {
+  CompatibleSpeechServerSet,
   DictationChunk,
   DictationHandle,
   DictationSetup,
   DictationStart,
   OpenAiSpeechKeySet,
+  SpeechAiCleanupSet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  SpeechTermsAdd,
+  SpeechTermsRemove
 } from './speech/speech-params'
 import {
   RepoAddRemote,
@@ -2695,6 +2699,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'skills.removeInstall': SkillRemoveRequestSchema,
   'skills.share': AgentSkillShareRequestSchema,
   'skills.uploadChunk': SkillUploadChunkRequestSchema,
+  'speech.aiCleanup.set': SpeechAiCleanupSet,
+  'speech.compatibleServer.clear': null,
+  'speech.compatibleServer.set': CompatibleSpeechServerSet,
+  'speech.compatibleServer.status': null,
   'speech.dictation.cancel': DictationHandle,
   'speech.dictation.chunk': DictationChunk,
   'speech.dictation.finish': DictationHandle,
@@ -2706,6 +2714,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'speech.openAiKey.clear': null,
   'speech.openAiKey.set': OpenAiSpeechKeySet,
   'speech.openAiKey.status': null,
+  'speech.terms.add': SpeechTermsAdd,
+  'speech.terms.list': null,
+  'speech.terms.remove': SpeechTermsRemove,
   'ssh.addTarget': SshTargetAdd,
   'ssh.browseDir': SshBrowseDir,
   'ssh.connect': SshConnect,

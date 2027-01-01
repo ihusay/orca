@@ -31,6 +31,7 @@ import { useHoldDictationGesture } from './use-hold-dictation-gesture'
 import { publishDictationMeter } from './dictation-meter-store'
 import { useDictationSilenceStop } from './use-dictation-silence-stop'
 import { stopAfterSilenceSeconds } from '#shared/speech/dictation/dictation-silence-stop'
+import { useDictationComposerPreview } from './use-dictation-composer-preview'
 import { useDictationSpeechEvents } from './use-dictation-speech-events'
 import { useDictationSpeechModelSetup } from './use-dictation-speech-model-setup'
 import { shouldHoldForCleanup, useDictationCleanup } from './use-dictation-cleanup'
@@ -84,6 +85,7 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
   const isIdle = useCallback(() => sessionRef.current.phase === 'idle', [])
   const { setup, setupTarget, closeSetup, hasPendingStart, invalidatePendingStart, readyToRecord } =
     useDictationSpeechModelSetup(voice, isIdle, setPillAnchor, onFirstRunEnd)
+  const refreshPreview = useDictationComposerPreview(keptRef)
   const queuedSend = useDictationQueuedSend(sessionRef, keptRef)
   const { clear: clearQueuedSend, release: releaseQueuedSend } = queuedSend
   const cleanup = useDictationCleanup(keptRef)
@@ -99,6 +101,7 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       }
       if (next.sessionId !== previous.sessionId) {
         setLiveText(NO_DICTATION_LIVE_TEXT)
+        appStoreActions.setDictationPreview(null)
       }
       if (next.phase !== previous.phase) {
         setDictationState(next.phase)
@@ -138,12 +141,15 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
         return
       }
       // Read the current preview after cleanup so a late final takes precedence.
-      const preview = useAppStore.getState().liveText.tentative.trim()
+      const { liveText } = useAppStore.getState()
+      const preview = liveText.tentative.trim()
       if (preview && keptRef.current?.target?.kind === 'composer') {
+        setLiveText({ ...liveText, tentative: '' })
         deliverRef.current?.(preview)
       } else if (!sessionRef.current.heardFinalText && getCapturedChunkCount() > 0) {
         showNoSpeechDetectedToast()
       }
+      refreshPreview()
       await releaseQueuedSend(
         run,
         stopped && !preview && !captureInterrupted.current && sessionRef.current.heardFinalText
@@ -158,7 +164,9 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       getCapturedChunkCount,
       stoppedSessions,
       releaseQueuedSend,
-      landCleanup
+      landCleanup,
+      setLiveText,
+      refreshPreview
     ]
   )
 
@@ -399,10 +407,14 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
 
   useDictationSpeechEvents({
     currentSessionId: () => sessionRef.current.sessionId,
-    onLiveText: setLiveText,
+    onLiveText: (text) => {
+      setLiveText(text)
+      refreshPreview()
+    },
     onFinal: (text) => {
       dispatch({ type: 'final-text' })
       deliverRef.current?.(text)
+      refreshPreview()
     },
     onStopped: (sessionId) => stoppedSessions.record(sessionId),
     onError: (sessionId, error) => {

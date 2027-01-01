@@ -51,6 +51,7 @@ import { nativeChatPromptExtensions } from './native-chat-prompt-extensions'
 import { bindPromptPillDrag } from './native-chat-prompt-pill-drag'
 import { discardRemovedImageReferences, ImageOrderStep } from './native-chat-image-history'
 import { reorderNativeChatImages } from '@/store/native-chat/attachments/native-chat-pending-attachment-cache'
+import { useNativeChatDictationPreview } from './native-chat-dictation-preview'
 import { mountedEditorView } from './native-chat-mounted-editor-view'
 import { createNativeChatPromptInput } from './native-chat-prompt-input-adapter'
 
@@ -163,7 +164,7 @@ function NativePromptEditor({
         spellcheck: spellcheck ? 'true' : 'false',
         // Chromium on macOS still applies system text replacements under spellcheck=false; autocorrect=off stops them.
         ...(spellcheck ? {} : { autocorrect: 'off', autocapitalize: 'off' }),
-        class: `${className ?? ''} whitespace-pre-wrap break-words [&_p]:m-0 [&_p.is-editor-empty:only-child]:before:content-[attr(data-placeholder)] [&_p.is-editor-empty:only-child]:before:text-chat-foreground-faint [&_p.is-editor-empty:only-child]:before:float-start [&_p.is-editor-empty:only-child]:before:h-0 [&_p.is-editor-empty:only-child]:before:pointer-events-none`,
+        class: `${className ?? ''} whitespace-pre-wrap break-words [&_p]:m-0 [&_p.is-editor-empty:only-child]:before:content-[attr(data-placeholder)] [&_p.is-editor-empty:only-child]:before:text-chat-foreground-faint [&_p.is-editor-empty:only-child]:before:float-start [&_p.is-editor-empty:only-child]:before:h-0 [&_p.is-editor-empty:only-child]:before:pointer-events-none data-[dictation-preview]:[&_p]:before:!content-none`,
         // An absent value drops the attribute; ProseMirror would write "undefined".
         ...Object.fromEntries(
           Object.entries(events).filter(
@@ -347,6 +348,7 @@ function NativePromptEditor({
     [editor, scopeKey, applyPosition, textPositions, readMentionHost]
   )
   useNativeChatPromptEditorHandle(inputRef, editor, input)
+  useNativeChatDictationPreview(editor, scopeKey)
   const languagePicker = useNativeChatComposerMarkdown(editor)
   useNativeChatComposerMount(scopeKey ?? '', input, isComposing, disabled)
 
