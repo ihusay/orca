@@ -6,6 +6,7 @@ import type {
   AgentWorkingMode
 } from './agent-status/contracts/agent-status-types'
 import type { AgentRowState } from './agent-status/presentation/agent-row-decay-state'
+import { statusWithCrew, type WorkerCrew } from './agent-status/presentation/worker-crew'
 
 /** Share row-state mapping across sidebar, dashboard and notes so new states cannot diverge. */
 export function agentRowDotState(
@@ -25,12 +26,19 @@ export function agentRowDotState(
   return 'idle'
 }
 
-/** Use a child’s own verdict; otherwise prefer main-agent stop/failure, including failure while subagents still work. */
-export function agentRowDisplayDotState(agent: {
+type DotStateRow = {
   state: AgentRowState
   entry: Pick<AgentStatusEntry, 'state' | 'interrupted' | 'mainAgent' | 'workingMode'>
   childRow?: Pick<AgentChildRowModel, 'displayState'>
-}): AgentDotState {
+}
+
+/** What a row shows: its own state, and its workers' while they run. */
+export function agentRowDisplayDotState(agent: DotStateRow & { crew?: WorkerCrew }): AgentDotState {
+  return statusWithCrew(agentRowOwnDotState(agent), agent.crew)
+}
+
+/** Use a child’s own verdict; otherwise prefer main-agent stop/failure, including failure while subagents still work. */
+export function agentRowOwnDotState(agent: DotStateRow): AgentDotState {
   if (agent.childRow) {
     return agent.childRow.displayState
   }

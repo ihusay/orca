@@ -18,6 +18,7 @@ import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useHostAgentCatalogRevision } from '@/runtime/native-chat/agent-catalogs/use-host-structured-agent'
+import { WorkerCount } from '@/components/agent/status/WorkerCount'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
 import { RowDoneButton } from '../../threads/unified/RowDoneButton'
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
@@ -305,6 +306,7 @@ export function ThreadAgentRow({
   childAgentCount,
   childAgentsExpanded,
   collapsedChildAgentsState,
+  collapsedSubagentCount = 0,
   onToggleChildAgents,
   sendTargetStatus,
   sendTargetDisabledReason,
@@ -322,6 +324,7 @@ export function ThreadAgentRow({
   childAgentCount?: number
   childAgentsExpanded: boolean
   collapsedChildAgentsState?: AgentDotState
+  collapsedSubagentCount?: number
   onToggleChildAgents?: () => void
   sendTargetStatus?: 'eligible' | 'disabled' | 'sending'
   sendTargetDisabledReason?: string
@@ -406,18 +409,21 @@ export function ThreadAgentRow({
               {model}
             </span>
           ) : null}
+          {agent.crew ? <WorkerCount crew={agent.crew} /> : null}
           {onToggleChildAgents ? (
             <DashboardAgentChildDisclosure
               childAgentCount={childAgentCount}
               childAgentsExpanded={childAgentsExpanded}
               onToggleChildAgents={onToggleChildAgents}
               timestamp={
-                <span className="inline-flex items-center gap-0.5 text-3xs tabular-nums">
-                  {collapsedChildAgentsState ? (
-                    <AgentStateDot state={collapsedChildAgentsState} size="sm" />
-                  ) : null}
-                  +{childAgentCount}
-                </span>
+                collapsedSubagentCount > 0 ? (
+                  <span className="inline-flex items-center gap-0.5 text-3xs tabular-nums">
+                    {collapsedChildAgentsState ? (
+                      <AgentStateDot state={collapsedChildAgentsState} size="sm" />
+                    ) : null}
+                    +{collapsedSubagentCount}
+                  </span>
+                ) : null
               }
             />
           ) : null}

@@ -86,7 +86,9 @@ export function observedWorkerPrompts(worker?: SidebarThread): string[] | undefi
 export function snoozeBaseline(thread: SidebarThread) {
   const entry = thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry
   const status = threadAgentStatus(
-    thread.waitingWorkers ? { ...thread, waitingWorkers: undefined } : thread
+    thread.waitingWorkers || thread.crew
+      ? { ...thread, waitingWorkers: undefined, crew: undefined }
+      : thread
   )
   const question = asks(thread.currentAgentState) || asks(status)
   const fault =

@@ -3,6 +3,7 @@ import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboar
 import { summaryFailuresLimited } from './worktree-card-agent-summary'
 
 const row = (state: 'done' | 'waiting', error?: string | null): DashboardAgentRow =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the summary reads only these fields.
   ({
     paneKey: `${state}:${error}`,
     state,

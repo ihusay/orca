@@ -263,6 +263,7 @@ function presentation(index: Inventory['index']) {
     }
     if (
       !row.waitingWorkers &&
+      !row.crew &&
       row.paneTitle === latest.paneTitle &&
       row.latestTimestamp === latest.latestTimestamp
     ) {

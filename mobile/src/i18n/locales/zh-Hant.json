@@ -7616,6 +7616,8 @@
       "actions": "{{title}} 的操作",
       "workers_one": "{{count}} 個工作者",
       "workers_other": "{{count}} 個工作者",
+      "workersFailed": "{{failed}} 個失敗",
+      "workersRunning": "Workers {{running}}/{{total}}",
       "unread": "未讀",
       "hideWorkers": "隱藏 {{workers}}",
       "showWorkers": "顯示 {{workers}}",

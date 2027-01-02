@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useCallback, type ReactNode } from 'react'
 import { Archive, Check, RotateCcw, ChevronRight } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
@@ -11,6 +11,8 @@ import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
+import { statusWithCrew } from '#shared/agent-status/presentation/worker-crew'
+import { useAgentPresentation } from '../workspace-card/activity/useWorktreeAgentRows'
 import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
 import { getWorktreeExecutionHostId } from '#shared/execution-host/execution-host'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
@@ -109,7 +111,12 @@ export const ThreadCard = memo(function ThreadCard({
         : pending
           ? t('threads.open', 'Open')
           : null
-  const state = activityThreadStatusId(thread)
+  const { paneKey } = thread
+  const crew = useAgentPresentation(
+    `row\0${paneKey}`,
+    useCallback((p) => (thread.saved ? undefined : p.row(paneKey)?.crew), [paneKey, thread.saved])
+  )
+  const state = statusWithCrew(activityThreadStatusId(thread), crew)
   const label =
     status ??
     (state === 'done'

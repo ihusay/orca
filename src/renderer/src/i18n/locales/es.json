@@ -39052,5 +39052,11 @@
     "notLinked": "Este {{review}} no está vinculado a este espacio de trabajo.",
     "openedAt": "Abierto el {{date}}",
     "refreshing": "Actualizando…"
+  },
+  "agents": {
+    "workerCount": {
+      "failed": "{{failed}} con error",
+      "running": "Workers: {{running}} de {{total}} en ejecución"
+    }
   }
 }

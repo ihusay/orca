@@ -17,6 +17,7 @@ export function captureProjectionState(
     : null
   captured.dashboardTotals = data.dashboardTotals
   captured.inputs = data.inputs
+  captured.crews = data.crews
   captured.remoteRows = data.remoteRows
   captured.activeAgentCount = data.activeAgentCount
   for (const [tabId, bucket] of data.terminalTypes) {
@@ -65,6 +66,9 @@ export function captureProjectionState(
   for (const [key, value] of data.rows) {
     captured.rows.set(key, value)
   }
+  for (const [key, value] of data.coordinatorByWorker) {
+    captured.coordinatorByWorker.set(key, value)
+  }
   for (const [key, value] of data.rowsForSource) {
     captured.rowsForSource.set(key, value)
   }
@@ -103,7 +107,8 @@ export function captureProjectionState(
     'acceptedByTab',
     'fallbackByTab',
     'mobileKeys',
-    'keysByHandle'
+    'keysByHandle',
+    'workersByCoordinator'
   ] as const) {
     for (const [key, value] of data[field]) {
       captured[field].set(key, new Set(value))

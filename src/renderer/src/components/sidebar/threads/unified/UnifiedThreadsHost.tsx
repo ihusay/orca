@@ -19,6 +19,8 @@ import { useThreadsEngine } from '../use-threads-engine'
 import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { canReopenThread } from './close-archived-pane'
 import { useThreadCommands } from './use-thread-commands'
+import { useAgentPresentation } from '../../workspace-card/activity/useWorktreeAgentRows'
+import type { AgentStatusProjection } from '@/store/slices/agent-status/projection/agent-status-projection'
 import { combineListedThreads, workerAttention } from './worker-attention'
 import { createDonePartition } from './done-partition'
 import { isThreadRunning } from './thread-archive-rule'
@@ -117,6 +119,8 @@ function useUnifiedThreadSources() {
 }
 
 /** Records threads and publishes them to the cards and the thread list. Draws nothing. */
+const readCrews = (projection: AgentStatusProjection) => projection.crews()
+
 export default function UnifiedThreadsHost(): null {
   const profile = useAppStoreKey('activeOrcaProfileId')
   const { engine, relayedCopies, directHosts, threadListOnly, listsEarlier } =
@@ -166,15 +170,17 @@ export default function UnifiedThreadsHost(): null {
   )
   const stableRunning = useShallow(sameRows)(running)
   const stableArchivedOpen = useShallow(sameRows)(archivedOpen)
+  const crews = useAgentPresentation('crews', readCrews)
   const rawThreads = useMemo(
     () =>
       combineListedThreads(
         threadListOnly ? attention : null,
         stableRunning,
         openThreads,
-        isBotWorkspace
+        isBotWorkspace,
+        crews
       ),
-    [threadListOnly, attention, stableRunning, openThreads, isBotWorkspace]
+    [threadListOnly, attention, stableRunning, openThreads, isBotWorkspace, crews]
   )
   const listedThreads = useShallow(sameRows)(rawThreads)
   const archivedClosed = useMemo(

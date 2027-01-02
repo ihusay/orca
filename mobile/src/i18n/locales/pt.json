@@ -7863,6 +7863,8 @@
       "workers_many": "{{count}} workers",
       "workers_one": "{{count}} worker",
       "workers_other": "{{count}} workers",
+      "workersFailed": "{{failed}} com falha",
+      "workersRunning": "Workers {{running}}/{{total}}",
       "unread": "Não lido",
       "hideWorkers": "Ocultar {{workers}}",
       "showWorkers": "Mostrar {{workers}}",

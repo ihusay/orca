@@ -39760,5 +39760,11 @@
     "notLinked": "Этот {{review}} не связан с этим рабочим пространством.",
     "openedAt": "Открыт: {{date}}",
     "refreshing": "Обновление…"
+  },
+  "agents": {
+    "workerCount": {
+      "failed": "с ошибкой: {{failed}}",
+      "running": "Исполнители: работает {{running}} из {{total}}"
+    }
   }
 }

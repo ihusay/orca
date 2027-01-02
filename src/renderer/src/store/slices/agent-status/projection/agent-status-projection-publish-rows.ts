@@ -10,6 +10,7 @@ import { EMPTY_KEYS, type PreparedRow } from './agent-status-projection-types'
 import type { AgentStatusProjectionState } from './agent-status-projection-state'
 import type { ProjectionTopology } from './agent-status-projection-topology'
 import type { ProjectionRows } from './agent-status-projection-rows'
+import { moveKey, noteRowChange } from './agent-status-projection-row-indexes'
 import { agentRowEntriesEqual } from '@/store/slices/agent-status/projection/worktree-agent-live-index-patch'
 
 function hasPaneKey(rows: readonly { paneKey: string }[], targetKey: string): boolean {
@@ -19,30 +20,6 @@ function hasPaneKey(rows: readonly { paneKey: string }[], targetKey: string): bo
     }
   }
   return false
-}
-
-/** Files `key` under `owner` in a reverse index, or nowhere. */
-function moveKey(
-  index: Map<string, Set<string>>,
-  key: string,
-  previousOwner: string | undefined,
-  owner: string | undefined
-): void {
-  if (previousOwner && previousOwner !== owner) {
-    const keys = index.get(previousOwner)
-    keys?.delete(key)
-    if (!keys?.size) {
-      index.delete(previousOwner)
-    }
-  }
-  if (owner) {
-    const keys = index.get(owner)
-    if (keys) {
-      keys.add(key)
-    } else {
-      index.set(owner, new Set([key]))
-    }
-  }
 }
 
 function setOrDelete<Value>(
@@ -55,13 +32,6 @@ function setOrDelete<Value>(
   } else {
     map.delete(key)
   }
-}
-
-function noteRowChange(data: AgentStatusProjectionState, worktreeId: string, rowKey: string): void {
-  data.getBucket(worktreeId).revision = ++data.nextRowRevision
-  data.touchedWorktrees.add(worktreeId)
-  data.notices.add(`row\0${rowKey}`)
-  data.notices.add(`list\0${worktreeId}`)
 }
 
 /** Drops the rows this source no longer shows, or shows in another workspace. */
@@ -114,9 +84,12 @@ function publishRow(
   if (
     !prior ||
     !agentRowEntriesEqual(prior.entry, row.entry) ||
-    !equal(prior, { ...row, entry: prior.entry, lineage: prior.lineage })
+    !equal(prior, { ...row, entry: prior.entry, lineage: prior.lineage, crew: prior.crew })
   ) {
-    data.rows.set(row.paneKey, prior?.lineage ? { ...row, lineage: prior.lineage } : row)
+    data.rows.set(
+      row.paneKey,
+      prior?.lineage || prior?.crew ? { ...row, lineage: prior.lineage, crew: prior.crew } : row
+    )
     noteRowChange(data, worktreeId, row.paneKey)
   }
 }

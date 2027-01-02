@@ -26,6 +26,8 @@ type AgentSeed = {
   failed?: boolean
   unread?: boolean
   prompt?: string
+  /** Dispatched by the agent at this index of the same workspace. */
+  workerOf?: number
 }
 
 export type WorkspaceSeed = {
@@ -126,6 +128,16 @@ export function seedWorkspaces(seeds: readonly WorkspaceSeed[], now: number): vo
         stateHistory: [],
         ...(agent.toolName ? { toolName: agent.toolName, toolInput: agent.toolInput } : {}),
         ...(agent.message ? { lastAssistantMessage: agent.message } : {}),
+        ...(agent.workerOf === undefined
+          ? {}
+          : {
+              orchestration: {
+                taskId: `task-${index}`,
+                dispatchId: `dispatch-${index}`,
+                dispatchStatus: 'dispatched' as const,
+                parentPaneKey: `${tabScope}-tab-${agent.workerOf}:00000000-0000-4000-8000-00000000000${agent.workerOf}`
+              }
+            }),
         ...(agent.failed
           ? { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now } }
           : {})

@@ -17,6 +17,7 @@ import {
   type AgentStatusApiRuntime
 } from './agent-status-api-handler'
 import { projectAgentStatusApiResponse } from './agent-status-api-projection'
+import { attachWorkerCrews } from '../workspaces/process-listing/runtime-worktree-agent-crews'
 import { attachRuntimeWorktreeAgentRows } from '../workspaces/process-listing/runtime-worktree-agent-rows'
 import type { AgentStatusUpdateSubscriber } from './agent-status-api-stream'
 import { STATUS_API_KEY_CONFIG_DIR, STATUS_API_KEY_FILENAME } from './agent-status-api-keys'
@@ -447,6 +448,44 @@ describe('agent-status-api-handler security and filtering', () => {
     expect(JSON.parse(revoked.data)).toEqual({ error: 'unauthorized' })
 
     controller.abort()
+  })
+
+  it('shows a finished coordinator as monitoring while its workers run', () => {
+    const now = 1_006_000
+    const project = (worker: Partial<RuntimeWorktreeAgentRow>, settled = false) => {
+      const owner = makeAgentRow({
+        paneKey: 'owner',
+        state: 'done',
+        activity: {
+          listed: true,
+          status: 'done',
+          unread: true,
+          clearable: true,
+          sortAt: 1,
+          title: ''
+        }
+      })
+      const ended = makeAgentRow({ paneKey: 'ended', parentPaneKey: 'owner', state: 'done' })
+      const other = makeAgentRow({ paneKey: 'other', parentPaneKey: 'owner', ...worker })
+      // The worker runs in another workspace.
+      attachWorkerCrews([[owner, ended], [other]], dispatches(settled), now)
+      const [item] = projectAgentStatusApiResponse(makeWorktree([owner]), { now }).agents
+      return { status: item.status, unread: item.unread, workers: item.workers }
+    }
+    const dispatches = (settled: boolean) => ({
+      ended: { dispatchStatus: 'completed' as const },
+      other: { dispatchStatus: settled ? ('completed' as const) : ('dispatched' as const) }
+    })
+    expect(project({ state: 'working' })).toEqual({
+      status: 'monitoring',
+      unread: false,
+      workers: { running: 1, total: 2, failed: 0 }
+    })
+    expect(project({ state: 'blocked' })).toMatchObject({ status: 'waiting' })
+    const own = { status: 'done_unread', unread: true, workers: null }
+    expect(project({ state: 'done' })).toEqual(own)
+    expect(project({ state: 'working' }, true)).toEqual(own)
+    expect(project({ state: 'working', restoredParent: true })).toEqual(own)
   })
 
   it('marks agents another agent dispatched, also when only the terminal of that agent is known', () => {

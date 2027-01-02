@@ -7692,6 +7692,8 @@
       "actions": "Aktionen für {{title}}",
       "workers_one": "{{count}} Worker",
       "workers_other": "{{count}} Worker",
+      "workersFailed": "{{failed}} fehlgeschlagen",
+      "workersRunning": "Worker {{running}}/{{total}}",
       "unread": "Ungelesen",
       "hideWorkers": "{{workers}} ausblenden",
       "showWorkers": "{{workers}} anzeigen",

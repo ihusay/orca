@@ -26,7 +26,11 @@ export function publishProjectionArrangement(
   state: AppState,
   topology: ProjectionTopology,
   rows: ProjectionRows,
-  { arrange, cleanup }: { arrange: Set<string>; cleanup: Set<string> }
+  {
+    arrange,
+    cleanup,
+    crewed
+  }: { arrange: Set<string>; cleanup: Set<string>; crewed: ReadonlySet<string> }
 ): void {
   const { changedTabs } = topology
   const { prepared } = rows
@@ -108,18 +112,25 @@ export function publishProjectionArrangement(
       data.notices.add(`children\0${key}`)
     }
   }
-  for (const [, next] of prepared) {
-    if (next.worktreeId && !arrange.has(next.worktreeId)) {
-      for (const row of next.rows) {
-        const parents = data.display.update(row.paneKey, row)
-        for (const parent of parents) {
-          data.notices.add(`children\0${parent}`)
-        }
-        if (!row.lineage?.parentPaneKey) {
-          data.notices.add(`groups\0${next.worktreeId}`)
-        }
-      }
+  const updateDisplay = (owner: string | undefined, key: string): void => {
+    const row = data.rows.get(key)
+    if (!owner || arrange.has(owner) || !row) {
+      return
     }
+    for (const parent of data.display.update(key, row)) {
+      data.notices.add(`children\0${parent}`)
+    }
+    if (!row.lineage?.parentPaneKey) {
+      data.notices.add(`groups\0${owner}`)
+    }
+  }
+  for (const [, next] of prepared) {
+    for (const row of next.rows) {
+      updateDisplay(next.worktreeId, row.paneKey)
+    }
+  }
+  for (const key of crewed) {
+    updateDisplay(data.ownerForSource.get(key), key)
   }
   for (const owner of cleanup) {
     const b = data.worktrees.get(owner)

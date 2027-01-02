@@ -231,6 +231,44 @@ const UNREAD_DOTS: WorkspaceSeed[] = [
   }
 ]
 
+type WorkerStates = readonly Pick<WorkspaceSeed['agents'][number], 'state' | 'failed'>[]
+const coordinator = (id: string, name: string, workers: WorkerStates): WorkspaceSeed => ({
+  id,
+  name,
+  agents: [
+    {
+      agentType: 'claude',
+      state: 'done',
+      minutesAgo: 3,
+      unread: true,
+      message: 'Sent the change to three reviewers'
+    },
+    { agentType: 'codex', state: 'done', minutesAgo: 50, message: 'Ran the suite' },
+    ...workers.map((worker) => ({
+      agentType: 'codex',
+      minutesAgo: 2,
+      message: 'Review',
+      workerOf: 0,
+      ...worker
+    }))
+  ]
+})
+
+/** A finished coordinator speaks for its workers until the last one is done. */
+const WORKERS: WorkspaceSeed[] = [
+  coordinator('wt-crew-running', 'workers-running', [
+    { state: 'done' },
+    { state: 'working' },
+    { state: 'working' }
+  ]),
+  coordinator('wt-crew-asking', 'worker-asks', [{ state: 'blocked' }, { state: 'working' }]),
+  coordinator('wt-crew-failed', 'worker-failed', [
+    { state: 'done', failed: true },
+    { state: 'working' }
+  ]),
+  coordinator('wt-crew-over', 'workers-over', [{ state: 'done' }, { state: 'done' }])
+]
+
 const FOLDER_WORKSPACE = folderWorkspaceToWorktree({
   id: 'design-notes',
   projectGroupId: 'notes',
@@ -317,6 +355,7 @@ const now = Date.now()
 const flatWorktrees = worktreesFor(FLAT, now)
 const nestedWorktrees = worktreesFor(NESTED, now)
 const unreadDotWorktrees = worktreesFor(UNREAD_DOTS, now)
+const workerWorktrees = worktreesFor(WORKERS, now)
 FOLDER_WORKSPACE.isUnread = false
 FOLDER_WORKSPACE.lastActivityAt = now - 9 * MINUTE
 
@@ -417,5 +456,25 @@ export const classicUnreadDotsExpanded = defineFixture({
 
 export const classicUnreadDotsDetailed = defineFixture({
   ...classicUnreadDotsExpanded,
+  store: { agentActivityDisplayMode: 'full' }
+})
+
+export const workers = defineFixture({
+  width: SIDEBAR_WIDTH,
+  setup: () => {
+    seedWorkspaces(WORKERS, now)
+    seedOpenCards(WORKERS.map((seed) => seed.id))
+  },
+  render: () => (
+    <SidebarFrame>
+      {WORKERS.map((seed) => (
+        <Card key={seed.id} worktree={workerWorktrees.get(seed.id)!} />
+      ))}
+    </SidebarFrame>
+  )
+})
+
+export const workersDetailed = defineFixture({
+  ...workers,
   store: { agentActivityDisplayMode: 'full' }
 })

@@ -20,6 +20,7 @@ import { cn } from '@/lib/class-names'
 import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-agent-row-view'
 import { useClaudeAgentRowView } from '@/components/dashboard/rows/use-claude-agent-row-view'
 import { useAgentSendTargetRow } from '@/components/dashboard/rows/use-agent-send-target-row'
+import { WorkerCount } from '@/components/agent/status/WorkerCount'
 import { agentRowDisplayDotState as getAgentDotState } from '#shared/agent-row-dot-state'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
@@ -144,6 +145,8 @@ type CompactAgentRowProps = {
   onSendTargetClick?: (paneKey: string) => void
   childAgentCount?: number
   childAgentsExpanded?: boolean
+  /** Sub-agents hidden under the folded row; dispatched workers are counted from `agent.crew`. */
+  collapsedSubagentCount?: number
   // Shown beside the collapsed count so hidden sub-agent work stays visible.
   collapsedChildAgentsState?: AgentDotState
   onToggleChildAgents?: () => void
@@ -169,6 +172,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   onSendTargetClick,
   childAgentCount,
   childAgentsExpanded = false,
+  collapsedSubagentCount = 0,
   collapsedChildAgentsState,
   onToggleChildAgents,
   isFocusedPane = false,
@@ -322,7 +326,13 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const rowBadges = (
     <>
       {pinned && <AgentRowPinMark />}
-      {hasChildDisclosure && !childAgentsExpanded && (
+      {agent.crew ? (
+        <WorkerCount
+          crew={agent.crew}
+          className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}
+        />
+      ) : null}
+      {collapsedSubagentCount > 0 && (
         <span
           className={cn(
             'inline-flex shrink-0 items-center gap-0.5 text-3xs tabular-nums',
@@ -332,7 +342,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           {collapsedChildAgentsState && (
             <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
           )}
-          +{childAgentCount}
+          +{collapsedSubagentCount}
         </span>
       )}
       {cacheTimer && <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} />}

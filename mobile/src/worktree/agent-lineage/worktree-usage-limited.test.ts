@@ -7,6 +7,7 @@ const NOW = 10 * AGENT_STATUS_STALE_AFTER_MS
 const OLD = NOW - 2 * AGENT_STATUS_STALE_AFTER_MS
 
 const failedRow = (updatedAt: number, error?: string): RuntimeWorktreeAgentRow =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the rule reads only these fields.
   ({
     state: 'done',
     interrupted: false,

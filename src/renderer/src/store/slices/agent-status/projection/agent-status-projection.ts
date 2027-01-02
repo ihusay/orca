@@ -10,6 +10,7 @@ import type {
   AgentStatusChangeListener
 } from '../contracts/agent-status-contract'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
+import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { WorktreeAgentActivitySummary } from '@/store/slices/agent-status/projection/worktree-agent-activity-summary'
 import type { WorktreeAttention } from '#shared/sidebar-list/sorting/smart-attention'
 import type { TabAgentPane } from '@/lib/agent-session/tab-identity/tab-agent-status-index'
@@ -36,6 +37,7 @@ import {
 } from './agent-status-projection-noop'
 import { publishProjectionTopology } from './agent-status-projection-publish-topology'
 import { publishProjectionRows } from './agent-status-projection-publish-rows'
+import { publishProjectionCrews } from './agent-status-projection-publish-crews'
 import { publishProjectionArrangement } from './agent-status-projection-publish-arrangement'
 import { notifyProjectionListeners } from './agent-status-projection-notify'
 
@@ -128,6 +130,9 @@ export class AgentStatusProjection {
   }
   row(key: string): DashboardAgentRow | undefined {
     return this.data.rows.get(key)
+  }
+  crews(): ReadonlyMap<string, WorkerCrew> {
+    return this.data.crews
   }
   rowOwnersRevision(): number {
     return this.data.rowOwnersRevision
@@ -309,7 +314,11 @@ export class AgentStatusProjection {
       publishTransitions()
       publishProjectionTopology(data, state, changes, topology, rows)
       const rowUpdates = publishProjectionRows(data, state, topology, rows)
-      publishProjectionArrangement(data, state, topology, rows, rowUpdates)
+      const crewed = publishProjectionCrews(data, rows)
+      for (const key of crewed) {
+        changed.add(key)
+      }
+      publishProjectionArrangement(data, state, topology, rows, { ...rowUpdates, crewed })
       // Membership changes can move a key across commits a reader skipped.
       this.changes.publish(
         fullResync ||

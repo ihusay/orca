@@ -5,6 +5,7 @@ import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboar
 import type { AgentRowLineageTree } from '#shared/agent-status/presentation/agent-row-lineage-tree'
 import { buildAgentRowLineageTree } from '@/lib/agent-status/presentation/agent-row-lineage-model'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
+import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
 import { classifySlotLine, slotLineAt, type SlotLineSignal } from './worktree-card-slot-signal'
 
@@ -27,6 +28,7 @@ function projectSlotAgentLine(
     state: AgentRowState
     entry: DashboardAgentRow['entry']
     childRow?: Pick<AgentChildRowModel, 'displayState'>
+    crew?: WorkerCrew
   },
   unreadCompletion: boolean
 ) {
@@ -49,7 +51,13 @@ export function buildSlotAgentSignals(
   lineageTree: AgentRowLineageTree<DashboardAgentRow> = buildAgentRowLineageTree(agents)
 ): SlotAgentSignals {
   const lines = agents.map((agent, index): SlotAgentLine => {
-    const { dotState, kind } = projectSlotAgentLine(agent, unread[index] ?? false)
+    const { dotState, kind } = projectSlotAgentLine(
+      // A worker listed here asks for itself; counting its coordinator too would make one question two.
+      agent.crew?.needsYou && lineageTree.childrenByParentPaneKey.has(agent.paneKey)
+        ? { ...agent, crew: { ...agent.crew, needsYou: false } }
+        : agent,
+      unread[index] ?? false
+    )
     const leadState = agent.entry.mainAgent?.state
     const countedByChild =
       dotState === 'waiting' &&

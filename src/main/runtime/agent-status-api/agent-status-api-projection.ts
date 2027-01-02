@@ -1,5 +1,6 @@
 import { hostname } from 'node:os'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
+import { finishWaitsForCrew } from '#shared/agent-status/presentation/worker-crew'
 import { resolveAgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 import { structuredAgentSessionIdFromTabId } from '#shared/agent-session/view/structured-agent-session-tab-id'
 import type {
@@ -70,6 +71,8 @@ export type AgentStatusApiItem = {
   updatedAt: number
   unread: boolean
   isWorker: boolean
+  /** Its dispatched workers, while any still runs: `running` of `total`. */
+  workers: { running: number; total: number; failed: number } | null
 }
 
 export type AgentStatusApiResponse = {
@@ -100,7 +103,7 @@ export function resolveAgentStatusApiState(
   now: number
 ): { status: AgentStatusApiState; unread: boolean } {
   const rowState = resolveAgentRowState(row, now, row.hasLivePty === true)
-  const dotState = agentRowDisplayDotState({ state: rowState, entry: row })
+  const dotState = agentRowDisplayDotState({ state: rowState, entry: row, crew: row.crew })
   const unread = row.activity?.unread === true
   const cleared = row.activity?.listed === false && row.activity.unread !== true
 
@@ -113,7 +116,10 @@ export function resolveAgentStatusApiState(
     case 'working':
       return { status: 'working', unread }
     case 'monitoring':
-      return { status: 'monitoring', unread }
+      return {
+        status: 'monitoring',
+        unread: unread && !finishWaitsForCrew(dotState, row.crew)
+      }
     case 'failed':
       return { status: 'failed', unread }
     case 'unconfirmed':
@@ -180,6 +186,7 @@ export function projectAgentStatusApiResponse(
     const repo =
       worktree.repo && worktree.workspaceKind !== 'folder-workspace' ? worktree.repo : null
     for (const row of worktree.agents) {
+      const { crew } = row
       const { status, unread } = resolveAgentStatusApiState(row, now)
       if (!states.has(status)) {
         continue
@@ -199,7 +206,8 @@ export function projectAgentStatusApiResponse(
         stateStartedAt: row.stateStartedAt,
         updatedAt: row.updatedAt,
         unread,
-        isWorker: row.reportsToCoordinator === true
+        isWorker: row.reportsToCoordinator === true,
+        workers: crew ? { running: crew.running, total: crew.total, failed: crew.failed } : null
       })
     }
   }
