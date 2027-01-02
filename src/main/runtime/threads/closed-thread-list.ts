@@ -3,8 +3,10 @@ import { isAiVaultAgent } from '#shared/ai-vault/contracts/ai-vault-types'
 import type { RuntimeWorktreePsSummary } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import {
+  choiceHolds,
   closedThreadDoneAt,
   threadKey,
+  type ThreadChoice,
   type ThreadIdentity,
   type ThreadRecord
 } from '#shared/threads/thread-record'
@@ -24,6 +26,18 @@ export const loosePath = (workspace: string): string =>
 
 export function canReopen({ chat, provider, agent }: ThreadIdentity): boolean {
   return Boolean(chat || (provider && isAiVaultAgent(agent)))
+}
+
+/** The delete that closed a pane is told of its end late; only a thread opened again since is not deleted. */
+export function cameBack(
+  { chat, pane }: ThreadRecord,
+  deleted: ThreadChoice,
+  row: { paneKey: string; stateStartedAt: number },
+  turn: number | undefined
+): boolean {
+  return chat
+    ? !choiceHolds(deleted, turn) || row.stateStartedAt > deleted.at
+    : pane !== row.paneKey
 }
 
 /** Bots' chats and archived workspaces keep their threads to themselves. */

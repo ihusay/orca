@@ -66,6 +66,7 @@ const NAMES_ANY_CALLER: ReadonlySet<string> = new Set([
 ])
 
 const NAMES_CHAT_OR_TERMINAL: ReadonlySet<string> = new Set([
+  'agent.done',
   'automation.cancelRun',
   'automation.create',
   'automation.delete',
@@ -138,7 +139,7 @@ export class OrchestrationRequestEvidence {
       }
     }
     // An item read names its chat, or its worker's terminal, so it reaches only what that caller may;
-    // a saved automation, so it is kept for whom that caller works.
+    // a saved automation, so it is kept for whom that caller works. An agent marks only itself done.
     if (NAMES_CHAT_OR_TERMINAL.has(method) && !request.remote) {
       const evidence = { ...this.remoteRead.orchestrationCompatibilityEvidence, ...this.chatCaller }
       return Object.keys(evidence).length > 0

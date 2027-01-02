@@ -59,6 +59,21 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['agent', 'done'],
+    summary: 'Mark the calling agent done and close its tab once its turn and background work end',
+    rootHelp: { section: 'Agents', summary: 'Mark yourself done; your tab closes after this turn' },
+    usage: 'orca agent done [--json]',
+    allowedFlags: [...GLOBAL_FLAGS],
+    notes: [
+      'For an agent whose work is finished for good, when the person asked it to close. It takes no ID: an agent can only mark itself done.',
+      'Run it last. It returns at once; a few seconds after the turn and its background work end, the thread moves to Done and its tab closes. The conversation is kept and reopens from Done, if Orca can resume that agent; otherwise a terminal stays open.',
+      'It is called off when a message arrives, when the agent asks the person something, when the turn fails or is stopped, or when the tab cannot close.',
+      'While background tasks or workers on this server still run, it waits for them. A result that wakes the agent starts a new turn, which calls it off; run it again then. Workers on another server are not waited for.',
+      'A terminal is marked done but stays open when it runs anything besides the agent, and always on Windows. Agents in SSH and WSL terminals cannot use this. Workers end with worker_done instead.'
+    ],
+    examples: ['orca agent done']
+  },
+  {
     path: ['agent', 'send'],
     summary: 'Send a message to a chat agent, by its Orca session ID',
     rootHelp: { section: 'Agents' },

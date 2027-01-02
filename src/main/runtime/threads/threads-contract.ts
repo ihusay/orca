@@ -38,6 +38,8 @@ export type Threads = {
   placedAt(source: RuntimeWorktreeAgentSource): number
   listClosed(revision?: string): Promise<ThreadsListResult>
   change(request: ThreadsChangeRequest): Promise<ThreadsChangeResult>
+  /** The agent in this pane finished for good: marks its thread done once its turn ends. False without a thread. */
+  doneAfterTurn(paneKey: string): boolean
 
   /** What this host keeps of every thread, after taking in what a desktop kept. */
   sync(request: ThreadsSyncRequest): ThreadsSyncResult

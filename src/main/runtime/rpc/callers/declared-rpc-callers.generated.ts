@@ -187,6 +187,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'acpRegistry.list': CALLERS_0,
   'acpRegistry.probe': CALLERS_0,
   'acpRegistry.removeRuntime': CALLERS_0,
+  'agent.done': CALLERS_0,
   'agent.launch': CALLERS_4,
   'agent.launchReplay': CALLERS_4,
   'agent.list': CALLERS_5,

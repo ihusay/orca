@@ -68,6 +68,7 @@ const NEEDS_RUNNING_AGENT: ReadonlySet<string> = new Set([
 
 /** Non-orchestration methods whose authority depends on the calling session, so it is verified for them too. */
 const SESSION_CALLER_METHODS: ReadonlySet<string> = new Set([
+  'agent.done',
   'automation.create',
   'automation.update',
   'bots.connectors',

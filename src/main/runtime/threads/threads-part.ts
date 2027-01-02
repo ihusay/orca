@@ -6,6 +6,7 @@ import type {
 import type { ThreadsSyncResult } from '#shared/threads/thread-sync-wire'
 import { syncWithDesktop } from './desktop-thread-reports'
 import { closeThreadPane } from './close-thread-pane'
+import { doneAfterTurnOf } from './done-after-turn'
 import { activityMarkRegistryForStore } from '../client/activity-marks/activity-mark-registry'
 import { threadsAskedByWorker, workerQuestions } from './worker-questions'
 import { ThreadChanges, type LocatedThread } from './thread-changes'
@@ -14,13 +15,11 @@ import type { AgentStatusIpcPayload } from '#shared/agent-status/contracts/agent
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
 import {
-  choiceHolds,
   lastLook,
   findThreadRecord,
   threadKey,
   threadTurn,
   threadWorkspace,
-  type ThreadChoice,
   type ThreadIdentity,
   type ThreadRecord
 } from '#shared/threads/thread-record'
@@ -44,7 +43,7 @@ import {
   createRuntimeWorktreePsSummaryLookup
 } from '../workspaces/process-listing/runtime-worktree-summary-paths'
 import { adoptingChatLookup } from './adopted-terminal-threads'
-import { closedThreads, closedThreadTitles, loosePath } from './closed-thread-list'
+import { cameBack, closedThreads, closedThreadTitles, loosePath } from './closed-thread-list'
 import { openThreadState, placedAt, runningPanes, withChatFacts } from './open-thread-states'
 import { ThreadRecordStore } from './thread-record-store'
 import {
@@ -81,9 +80,14 @@ export class ThreadsPart implements Threads {
   private readonly news = new Map<string, ReadonlyMap<string, number>>()
 
   private readonly changes: ThreadChanges
+  private readonly agentsDone: ReturnType<typeof doneAfterTurnOf>
 
   constructor(private readonly deps: ThreadsDeps) {
     this.store = new ThreadRecordStore(deps.host)
+    this.agentsDone = doneAfterTurnOf(deps, {
+      locate: (id) => this.locate(id),
+      change: (request) => this.change(request)
+    })
     this.changes = new ThreadChanges({
       store: this.store,
       locate: (id) => this.locate(id),
@@ -140,6 +144,7 @@ export class ThreadsPart implements Threads {
   }
 
   agentRowChanged(row: AgentStatusIpcPayload): void {
+    this.agentsDone.rowChanged(row)
     const thread = threadOfRow(row)
     if (!this.deps.host.store || !thread) {
       return
@@ -318,6 +323,7 @@ export class ThreadsPart implements Threads {
     this.openLooks.delete(row.paneKey)
     this.lastSeen.delete(row.paneKey)
     this.news.delete(row.paneKey)
+    this.agentsDone.rowEnded(row.paneKey)
   }
 
   async listClosed(revision?: string): Promise<ThreadsListResult> {
@@ -386,6 +392,10 @@ export class ThreadsPart implements Threads {
 
   change(request: ThreadsChangeRequest): Promise<ThreadsChangeResult> {
     return this.changes.change(request)
+  }
+
+  doneAfterTurn(paneKey: string): boolean {
+    return this.agentsDone.ask(paneKey)
   }
 
   /** Finds a thread by its id: an open one also by its pane, or by a workspace its tab has moved from. */
@@ -514,7 +524,7 @@ export class ThreadsPart implements Threads {
     const record = findThreadRecord(this.store.records(), identity)
     const prior = record?.choice
     const deleted = prior?.state === 'deleted'
-    if (record && deleted && !this.cameBack(record, prior, row, turn)) {
+    if (record && deleted && !cameBack(record, prior, row, turn)) {
       return
     }
     const unchanged = this.closedLook(record, row)
@@ -532,18 +542,6 @@ export class ThreadsPart implements Threads {
         ...(midTurn ? { midTurn } : {})
       }
     })
-  }
-
-  /** The delete that closed a pane is told of its end late; only a thread opened again since is not deleted. */
-  private cameBack(
-    { chat, pane }: ThreadRecord,
-    deleted: ThreadChoice,
-    row: LastRow,
-    turn: number | undefined
-  ): boolean {
-    return chat
-      ? !choiceHolds(deleted, turn) || row.stateStartedAt > deleted.at
-      : pane !== row.paneKey
   }
 
   private noteSeen(row: NamedRow): void {

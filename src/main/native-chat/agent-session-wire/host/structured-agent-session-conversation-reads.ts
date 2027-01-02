@@ -1,3 +1,4 @@
+import { isUnsettledQueuedMessage } from '../../agent-session-journal/queued-messages/queued-message-table'
 import type { StructuredAgentSessionIdleSweep } from '../termination/structured-agent-session-idle-sweep'
 import { optionCatalogAgent } from '../../../../shared/agent-session/options/option-catalog-agent'
 import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
@@ -186,6 +187,9 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
         signal
       )
     },
+    /** A message that waits to be sent, held or not. */
+    hasQueuedMessage: async (id: string) =>
+      (await (await journalOf(id)).queuedMessages.list()).some(isUnsettledQueuedMessage),
     queuedSendAnswer: async (id: string, messageId: string) =>
       queuedSendAnswer(await journalOf(id), messageId),
     mailObservation: async (attempt: JournalMailAttempt) =>

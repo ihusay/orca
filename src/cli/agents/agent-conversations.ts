@@ -78,6 +78,15 @@ export const AGENT_CONVERSATION_HANDLERS: Record<string, CommandHandler> = {
       ...(limit !== undefined ? { limit } : {})
     })
     printResult(result, json, formatAgentRead)
+  },
+  'agent done': async ({ client, json }) => {
+    const result = await callAgentMethod(client, 'agent.done', {})
+    printResult(
+      result,
+      json,
+      () =>
+        'Orca marks this agent done once this turn and its background work end, and closes its tab where it can. A new message, a question or a failed turn calls that off. See `orca agent done --help` for tabs that stay open.'
+    )
   }
 }
 
@@ -100,7 +109,7 @@ async function callAgentMethod(
     if (isMethodMissing(error, HOSTS_BEFORE.v1_4_262)) {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        'This Orca host has no agent commands yet. Update Orca on that host to use agent commands.'
+        'This Orca host does not have this agent command yet. Update Orca on that host to use it.'
       )
     }
     // Chat reads answer with bare wire codes; say what they mean.

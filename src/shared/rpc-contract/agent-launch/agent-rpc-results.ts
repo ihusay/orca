@@ -8,6 +8,7 @@ import type {
 import type { AgentLaunchResult } from '../../agent-launch/contracts/agent-launch-intent'
 
 export type AgentRpcResults = {
+  'agent.done': { whenTurnEnds: true }
   'agent.launch': AgentLaunchResult
   'agent.launchReplay': AgentLaunchResult
   'agent.list': AgentListResult

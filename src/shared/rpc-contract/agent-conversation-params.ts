@@ -22,6 +22,9 @@ export const AgentShowParams = lazyZodSchema(() =>
   })
 )
 
+/** Names no agent: an agent only ever marks itself done. */
+export const AgentDoneParams = lazyZodSchema(() => z.object({}))
+
 export const AgentReadParams = lazyZodSchema(() =>
   z.object({
     id: requiredString('Missing agent ID'),
