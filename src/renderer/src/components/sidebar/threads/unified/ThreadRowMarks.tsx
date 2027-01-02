@@ -1,6 +1,5 @@
 import { Terminal } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { WorkerCount } from '@/components/agent/status/WorkerCount'
 import { getWorktreeExecutionHostId } from '#shared/execution-host/execution-host'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../thread-record'
@@ -37,7 +36,6 @@ export function ThreadRowMarks({
       {view.reviews && repo && worktree.branch ? (
         <ThreadReviewMark worktree={worktree} repo={repo} />
       ) : null}
-      {thread.crew && view.status ? <WorkerCount crew={thread.crew} /> : null}
       {view.agentIcon ? (
         <span aria-hidden className="flex h-5 w-3.5 shrink-0 items-center justify-center">
           <ThreadAgentIcon thread={thread} />

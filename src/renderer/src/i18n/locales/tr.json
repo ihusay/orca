@@ -38352,11 +38352,5 @@
     "notLinked": "Bu {{review}} bu çalışma alanına bağlı değil.",
     "openedAt": "Açıldı: {{date}}",
     "refreshing": "Yenileniyor…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}} başarısız",
-      "running": "Alt ajanlar: {{total}} içinden {{running}} çalışıyor"
-    }
   }
 }

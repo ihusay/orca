@@ -38329,11 +38329,5 @@
     "notLinked": "이 {{review}}은 이 워크스페이스에 연결되어 있지 않습니다.",
     "openedAt": "{{date}}에 열림",
     "refreshing": "새로고침 중…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}}개 실패",
-      "running": "워커 {{total}}개 중 {{running}}개 실행 중"
-    }
   }
 }

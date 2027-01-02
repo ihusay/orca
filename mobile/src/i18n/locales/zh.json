@@ -10487,8 +10487,6 @@
       "actions": "{{title}} 的操作",
       "workers_one": "{{count}} 个工作者",
       "workers_other": "{{count}} 个工作者",
-      "workersFailed": "{{failed}} 个失败",
-      "workersRunning": "Workers {{running}}/{{total}}",
       "unread": "未读",
       "hideWorkers": "隐藏 {{workers}}",
       "showWorkers": "显示 {{workers}}",

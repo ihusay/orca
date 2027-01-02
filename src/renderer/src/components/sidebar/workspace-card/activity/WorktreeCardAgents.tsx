@@ -5,8 +5,6 @@ import { Collapse } from '@/components/ui/collapse'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useNow } from '@/lib/window-activity/use-now'
-import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
-import { finishWaitsForCrew } from '#shared/agent-status/presentation/worker-crew'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
 import { useHostRootKeys } from './use-worktree-agent-host-roots'
 import { useUnarchivedAgentKeys } from '../../threads/unified/unarchived-agent-rows'
@@ -307,15 +305,6 @@ const AgentBranch = React.memo(function AgentBranch({
     `children\0${paneKey}`,
     useCallback((p) => p.display.children(paneKey), [paneKey])
   )
-  const subagentCount = useAgentPresentation(
-    `children\0${paneKey}`,
-    useCallback(
-      (p) =>
-        p.display.children(paneKey).keys.filter((key) => p.row(key)?.rowSource === 'subagent')
-          .length,
-      [paneKey]
-    )
-  )
   const focusedDescendant = useAgentPresentation(
     `children\0${paneKey}`,
     useCallback(
@@ -367,15 +356,11 @@ const AgentBranch = React.memo(function AgentBranch({
     executionHostId: context.hostId,
     showModel: context.showAgentModels,
     elsewhereLabel,
-    isUnvisited:
-      isAgentRowUnvisited(row, acknowledgedAt) &&
-      !finishWaitsForCrew(agentRowDisplayDotState(row), row.crew),
+    isUnvisited: isAgentRowUnvisited(row, acknowledgedAt),
     onActivate: context.onActivate,
     childAgentCount: hasChildren ? children.keys.length : undefined,
     childAgentsExpanded: expanded,
-    // Workers have their own count; this one is for the sub-agents a folded row hides.
-    collapsedSubagentCount: expanded || row.crew ? 0 : subagentCount,
-    collapsedChildAgentsState: children.signal,
+    collapsedChildAgentsState: hasChildren && !expanded ? children.signal : undefined,
     onToggleChildAgents:
       hasChildren && !context.targets ? () => context.toggleLineage(paneKey) : undefined,
     isFocusedPane: paneKey === context.focusedPaneKey || (!expanded && focusedDescendant),

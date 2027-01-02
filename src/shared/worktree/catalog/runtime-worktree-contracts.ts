@@ -1,4 +1,3 @@
-import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { ThreadState } from '../../threads/thread-wire'
 import type { StructuredAgentSessionBotRequest } from '../../agent-session/requests/structured-agent-session-bot-request'
 import type { DictationTerm } from '../../speech/dictation/dictation-dictionary'
@@ -41,8 +40,6 @@ export type RuntimeWorktreeAgentRow = {
   restoredParent?: true
   /** A dispatched worker: another agent takes its results. Old hosts omit it. */
   reportsToCoordinator?: true
-  /** Its own dispatched workers, in any workspace, while one still runs. Old hosts omit it. */
-  crew?: WorkerCrew
   state: AgentStatusState
   workingMode?: AgentWorkingMode
   agentType: AgentType | null

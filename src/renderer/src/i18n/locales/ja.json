@@ -38309,11 +38309,5 @@
     "notLinked": "この {{review}} はこのワークスペースにリンクされていません。",
     "openedAt": "{{date}} にオープン",
     "refreshing": "更新中…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}} 件失敗",
-      "running": "ワーカー {{total}} 件中 {{running}} 件が実行中"
-    }
   }
 }

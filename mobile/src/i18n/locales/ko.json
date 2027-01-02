@@ -7691,8 +7691,6 @@
       "actions": "{{title}} 관련 작업",
       "workers_one": "워커 {{count}}개",
       "workers_other": "워커 {{count}}개",
-      "workersFailed": "{{failed}}개 실패",
-      "workersRunning": "워커 {{running}}/{{total}}",
       "unread": "읽지 않음",
       "hideWorkers": "{{workers}} 숨기기",
       "showWorkers": "{{workers}} 표시",

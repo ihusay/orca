@@ -114,14 +114,7 @@ function resolveSubtreeBadge(
   childrenByParentPaneKey: ReadonlyMap<string, readonly DashboardAgentRow[]> | undefined
 ): AgentMarkBadge {
   let badge = lookupRowBadge(root, index, signalLines, getSignalByPaneKey)
-  if (root.crew?.needsYou) {
-    return 'needs'
-  }
-  // A crew already speaks through its coordinator; only sub-agents still add to the mark.
-  const children = childrenByParentPaneKey?.get(root.paneKey)
-  const directChildren = root.crew
-    ? children?.filter((child) => child.rowSource === 'subagent')
-    : children
+  const directChildren = childrenByParentPaneKey?.get(root.paneKey)
   if (!directChildren?.length) {
     return badge
   }

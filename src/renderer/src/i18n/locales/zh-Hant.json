@@ -38337,11 +38337,5 @@
     "notLinked": "這個 {{review}} 未連結至這個工作區。",
     "openedAt": "建立於 {{date}}",
     "refreshing": "重新整理中…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}} 個失敗",
-      "running": "{{total}} 個 Worker，{{running}} 個仍在執行"
-    }
   }
 }

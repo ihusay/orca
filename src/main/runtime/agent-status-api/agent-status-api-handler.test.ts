@@ -17,8 +17,8 @@ import {
   type AgentStatusApiRuntime
 } from './agent-status-api-handler'
 import { projectAgentStatusApiResponse } from './agent-status-api-projection'
-import { attachWorkerCrews } from '../workspaces/process-listing/runtime-worktree-agent-crews'
 import { attachRuntimeWorktreeAgentRows } from '../workspaces/process-listing/runtime-worktree-agent-rows'
+import type { AgentDispatches } from './agent-status-api-workers'
 import type { AgentStatusUpdateSubscriber } from './agent-status-api-stream'
 import { STATUS_API_KEY_CONFIG_DIR, STATUS_API_KEY_FILENAME } from './agent-status-api-keys'
 
@@ -96,6 +96,7 @@ async function startServer(options: {
   env?: NodeJS.ProcessEnv
   ps: RuntimeWorktreePsResult | (() => RuntimeWorktreePsResult)
   now?: () => number
+  dispatches?: AgentStatusApiRuntime['agentDispatches']
   subscribeUpdates?: AgentStatusUpdateSubscriber
   onWorktreeRowsChanged?: AgentStatusApiRuntime['onWorktreeRowsChanged']
   sseDebounceMs?: number
@@ -109,6 +110,7 @@ async function startServer(options: {
       expect(psOptions?.agentInventory).toBe(true)
       return typeof options.ps === 'function' ? options.ps() : options.ps
     },
+    agentDispatches: options.dispatches ?? (() => undefined),
     onWorktreeRowsChanged: options.onWorktreeRowsChanged ?? (() => () => {})
   }
   const handler = withAgentStatusApi(
@@ -450,54 +452,55 @@ describe('agent-status-api-handler security and filtering', () => {
     controller.abort()
   })
 
-  it('shows a finished coordinator as monitoring while its workers run', () => {
-    const now = 1_006_000
-    const project = (worker: Partial<RuntimeWorktreeAgentRow>, settled = false) => {
-      const owner = makeAgentRow({
-        paneKey: 'owner',
-        state: 'done',
-        activity: {
-          listed: true,
-          status: 'done',
-          unread: true,
-          clearable: true,
-          sortAt: 1,
-          title: ''
-        }
-      })
-      const ended = makeAgentRow({ paneKey: 'ended', parentPaneKey: 'owner', state: 'done' })
-      const other = makeAgentRow({ paneKey: 'other', parentPaneKey: 'owner', ...worker })
-      // The worker runs in another workspace.
-      attachWorkerCrews([[owner, ended], [other]], dispatches(settled), now)
-      const [item] = projectAgentStatusApiResponse(makeWorktree([owner]), { now }).agents
-      return { status: item.status, unread: item.unread, workers: item.workers }
+  it('sends an agent the state of its workers, with an approval that only the dispatch knows of', async () => {
+    const userDataPath = mkdtempSync(join(tmpdir(), 'agent-status-workers-'))
+    tempDirs.push(userDataPath)
+    const dispatches: AgentDispatches = {
+      worker: { attention: { categories: ['approval'], requiresAction: true } }
     }
-    const dispatches = (settled: boolean) => ({
-      ended: { dispatchStatus: 'completed' as const },
-      other: { dispatchStatus: settled ? ('completed' as const) : ('dispatched' as const) }
+    let answered = false
+    const { baseUrl } = await startServer({
+      userDataPath,
+      env: { ORCA_STATUS_API_KEY: 'test-status-key-0123456789abcdef' },
+      dispatches: () => (answered ? {} : dispatches),
+      ps: makeWorktree([
+        makeAgentRow({ paneKey: 'owner', state: 'done' }),
+        makeAgentRow({ paneKey: 'worker', parentPaneKey: 'owner', state: 'done' })
+      ])
     })
-    expect(project({ state: 'working' })).toEqual({
-      status: 'monitoring',
-      unread: false,
-      workers: { running: 1, total: 2, failed: 0 }
+    const owner = async () => {
+      const response = await fetch(`${baseUrl}${AGENT_STATUS_API_PATH}?states=waiting,done_read`, {
+        headers: { Authorization: 'Bearer test-status-key-0123456789abcdef' }
+      })
+      const { agents } = z
+        .object({ agents: z.array(z.object({ id: z.string() }).passthrough()) })
+        .parse(await response.json())
+      return agents.find(({ id }) => id === 'owner')
+    }
+    expect(await owner()).toMatchObject({
+      status: 'waiting',
+      workers: { running: 1, total: 1, failed: 0 }
     })
-    expect(project({ state: 'blocked' })).toMatchObject({ status: 'waiting' })
-    const own = { status: 'done_unread', unread: true, workers: null }
-    expect(project({ state: 'done' })).toEqual(own)
-    expect(project({ state: 'working' }, true)).toEqual(own)
-    expect(project({ state: 'working', restoredParent: true })).toEqual(own)
+    answered = true
+    expect(await owner()).toMatchObject({ status: 'done_read', workers: null })
   })
 
   it('marks agents another agent dispatched, also when only the terminal of that agent is known', () => {
     const worktree = makeWorktree([]).worktrees[0]!
+    const dispatches = {
+      'by-pane': { parentPaneKey: 'own', dispatchStatus: 'dispatched' as const },
+      'by-handle': { parentTerminalHandle: 'term-1' },
+      'by-gone-handle': { parentTerminalHandle: 'term-2' }
+    }
     attachRuntimeWorktreeAgentRows({
       summaries: new Map([['w', worktree]]),
       rowSources: new Map(
-        ['own', 'by-pane', 'by-handle'].map((paneKey) => [
+        ['own', 'by-pane', 'by-handle', 'by-gone-handle'].map((paneKey) => [
           paneKey,
           {
             paneKey,
             tabId: paneKey,
+            ...(paneKey === 'own' ? { terminalHandle: 'term-1' } : {}),
             worktreeId: 'repo::/work',
             status: {
               agentType: 'claude',
@@ -522,20 +525,19 @@ describe('agent-status-api-handler security and filtering', () => {
         ])
       ),
       terminalTitleEvidenceByRow: new Map(),
-      orchestrationByPaneKey: {
-        'by-pane': { parentPaneKey: 'own' },
-        'by-handle': { parentTerminalHandle: 'term-1' }
-      },
+      orchestrationByPaneKey: dispatches,
       getSummary: () => worktree
     })
     const { agents } = projectAgentStatusApiResponse(
       { ...makeWorktree([]), worktrees: [worktree] },
-      { now: 1_006_000 }
+      { now: 1_006_000, dispatches }
     )
     expect(Object.fromEntries(agents.map(({ id, isWorker }) => [id, isWorker]))).toEqual({
       own: false,
       'by-pane': true,
-      'by-handle': true
+      'by-handle': true,
+      // Its coordinator isn't listed, so nobody else shows its work.
+      'by-gone-handle': false
     })
   })
 

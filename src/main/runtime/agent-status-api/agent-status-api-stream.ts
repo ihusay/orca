@@ -10,6 +10,7 @@ import {
   projectAgentStatusApiResponse,
   type AgentStatusApiState
 } from './agent-status-api-projection'
+import type { AgentDispatches } from './agent-status-api-workers'
 
 const MAX_SSE_CLIENTS = 16
 const DEFAULT_DEBOUNCE_MS = 250
@@ -53,6 +54,7 @@ export type AgentStatusSseStreamOptions = {
   states: ReadonlySet<AgentStatusApiState>
   now: () => number
   host?: string
+  dispatches: () => AgentDispatches | undefined
   subscribeUpdates: AgentStatusUpdateSubscriber
   debounceMs?: number
   heartbeatMs?: number
@@ -152,7 +154,8 @@ export class AgentStatusSseHub {
         const payload = projectAgentStatusApiResponse(ps, {
           now: options.now(),
           states: options.states,
-          host: options.host
+          host: options.host,
+          dispatches: options.dispatches()
         })
         const digest = agentsFingerprint(payload.agents)
         if (digest !== lastDigest) {

@@ -10905,8 +10905,6 @@
       "actions": "Действия для {{title}}",
       "workers_one": "{{count}} исполнитель",
       "workers_other": "{{count}} исполнителя",
-      "workersFailed": "с ошибкой: {{failed}}",
-      "workersRunning": "Исполнители {{running}}/{{total}}",
       "workers_few": "{{count}} исполнителя",
       "workers_many": "{{count}} исполнителей",
       "unread": "Не прочитано",

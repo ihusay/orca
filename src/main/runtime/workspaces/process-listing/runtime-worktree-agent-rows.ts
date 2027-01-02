@@ -5,7 +5,6 @@ import {
   isFreshNonDoneAgentStatus,
   isAgentStatusFresh
 } from '#shared/agent-status/contracts/agent-status-freshness'
-import { attachWorkerCrews } from './runtime-worktree-agent-crews'
 import { windowlessAgentListVerdict } from './runtime-windowless-agent-verdict'
 
 import { runtimeWorktreeAgentRowForked } from './runtime-worktree-agent-row-fork'
@@ -17,7 +16,6 @@ import type {
   AgentListPublication,
   AgentListVerdict
 } from '#shared/agent-status/presentation/agent-list-status'
-import type { AgentStatusOrchestrationContext } from '#shared/agent-status/contracts/agent-status-types'
 import type { AgentListFallbackMarks } from '../../client/agent-list-verdict-mirror'
 import { mergeWorktreeSummaryStatus } from './runtime-worktree-status-projection'
 import {
@@ -47,7 +45,6 @@ type OrchestrationDisplay = {
   parentPaneKey?: string | null
   restoredParentPaneKey?: string
   parentTerminalHandle?: string
-  dispatchStatus?: AgentStatusOrchestrationContext['dispatchStatus']
 }
 
 /** A terminal agent by its handle; a chat by its Orca session address. */
@@ -256,7 +253,6 @@ export function attachRuntimeWorktreeAgentRows(args: {
     }
   }
   appendEmptyChatTypes()
-  attachWorkerCrews(rowsBySummary.values(), args.orchestrationByPaneKey, now)
   for (const [summary, rows] of rowsBySummary) {
     rows.sort((a, b) => a.stateStartedAt - b.stateStartedAt)
     summary.agents = rows

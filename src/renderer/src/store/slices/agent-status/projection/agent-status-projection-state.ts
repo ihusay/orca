@@ -1,4 +1,3 @@
-import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import type {
   AgentStatusChange,
   AgentStatusChangeListener
@@ -112,11 +111,6 @@ export class AgentStatusProjectionState {
   readonly mobileOwners = new Map<string, string>()
   readonly mobileOutputs = new Map<string, ReadonlyMap<string, AgentStatusEntry>>()
   readonly rows = new Map<string, DashboardAgentRow>()
-  /** Dispatched workers by the agent they report to, across workspaces. */
-  readonly workersByCoordinator = new Map<string, Set<string>>()
-  readonly coordinatorByWorker = new Map<string, string>()
-  /** Agents whose workers still run; replaced whenever one changes. */
-  crews: ReadonlyMap<string, WorkerCrew> = new Map()
   readonly rowsForSource = new Map<string, readonly string[]>()
   readonly ownerForSource = new Map<string, string>()
   readonly fallbackRows = new Map<string, DashboardAgentRow>()

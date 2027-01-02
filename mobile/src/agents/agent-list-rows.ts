@@ -4,7 +4,6 @@ import {
   agentListStatusNeedsYou,
   type AgentListVerdict
 } from '#shared/agent-status/presentation/agent-list-status'
-import { statusWithCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { RuntimeWorktreeAgentRow } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import type { ConnectionState } from '../transport/connection/connection-state'
@@ -219,11 +218,7 @@ export function hostAgents(input: AgentListInput, hostId: string): HostAgents {
       entry,
       title,
       forked: agent.conversationForked === true && title === agent.conversationName?.trim(),
-      dotState: !live
-        ? 'idle'
-        : verdict
-          ? statusWithCrew(verdict.status, agent.crew)
-          : agentDotState(agent, input.now),
+      dotState: !live ? 'idle' : verdict ? verdict.status : agentDotState(agent, input.now),
       timeAt,
       placedAt: agent.placedAt ?? agent.thread?.at ?? timeAt,
       stale: !live,
@@ -443,17 +438,6 @@ export function rowNeedsYou(row: AgentListRow): boolean {
   return row.place === 'open' && !row.stale && agentStatusGroup(row.dotState) === 'needs-you'
 }
 
-/** It needs the user only because a worker does, and that worker has a row of its own. */
-function asksForWorker(row: AgentListRow, now: number): boolean {
-  const { agent } = row.entry
-  return (
-    agent.crew?.needsYou === true &&
-    !agentListStatusNeedsYou(
-      listedAgentVerdict(agent)?.status ?? agentDotState({ ...agent, crew: undefined }, now)
-    )
-  )
-}
-
 /** The row's group, for a kept copy as of `readAt`. */
 function lastReadGroup(row: AgentListRow, readAt: number): AgentStatusGroup {
   const { agent } = row.entry
@@ -501,10 +485,7 @@ export function selectWaitingAgents(input: AgentListInput): AgentListRow[] {
   return input.hosts
     .flatMap((host) => everyRow(hostAgents(input, host.id).roots))
     .filter(
-      (row) =>
-        row.place === 'open' &&
-        lastReadGroup(row, lastReadAt(input, row)) === 'needs-you' &&
-        !asksForWorker(row, input.now)
+      (row) => row.place === 'open' && lastReadGroup(row, lastReadAt(input, row)) === 'needs-you'
     )
     .map(asTopLevel)
     .sort(byStatusThenRecent)
@@ -525,7 +506,6 @@ export function selectActiveAgents(
       return (
         row.place === 'open' &&
         (group === 'needs-you' || group === 'working') &&
-        !asksForWorker(row, input.now) &&
         (!row.stale || reaching(row.hostId))
       )
     })

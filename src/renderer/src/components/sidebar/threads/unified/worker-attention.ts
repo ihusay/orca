@@ -3,7 +3,6 @@ import {
   isRestoredLineage,
   type AgentStatusOrchestrationContext
 } from '#shared/agent-status/contracts/agent-status-types'
-import { sameCrew, type WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import { shallow } from '@/store/shallow'
 import type { AgentPaneThread } from '../../../activity/threads/activity-thread-types'
 import type { SidebarThread, WorkerRequests } from '../thread-record'
@@ -35,21 +34,6 @@ export function withWaitingWorkers(
   }
   const row = { ...thread, waitingWorkers: workers, waitingWorkerRequests: requests }
   decorated.set(thread, row)
-  return row
-}
-
-const crewed = new WeakMap<SidebarThread, SidebarThread>()
-
-function withCrew(thread: SidebarThread, crew: WorkerCrew | undefined): SidebarThread {
-  if (!crew) {
-    return thread
-  }
-  const previous = crewed.get(thread)
-  if (previous && sameCrew(previous.crew, crew)) {
-    return previous
-  }
-  const row = { ...thread, crew }
-  crewed.set(thread, row)
   return row
 }
 
@@ -189,13 +173,12 @@ export function combineListedThreads(
   attention: ReturnType<typeof workerAttention> | null,
   running: readonly SidebarThread[],
   openThreads: readonly SidebarThread[],
-  isBotWorkspace: (worktree: SidebarThread['worktree']) => boolean,
-  crews: ReadonlyMap<string, WorkerCrew>
+  isBotWorkspace: (worktree: SidebarThread['worktree']) => boolean
 ): readonly SidebarThread[] {
   if (!attention) {
     return noThreads
   }
-  if (!running.length && !attention.unowned.length && !attention.waiting.size && !crews.size) {
+  if (!running.length && !attention.unowned.length && !attention.waiting.size) {
     return openThreads
   }
   return [
@@ -204,9 +187,6 @@ export function combineListedThreads(
     ...attention.unowned.filter((thread) => !isBotWorkspace(thread.worktree))
   ].map((thread) => {
     const group = attention.waiting.get(thread.paneKey)
-    return withCrew(
-      group ? withWaitingWorkers(thread, group.workers, group.requests) : thread,
-      crews.get(thread.paneKey)
-    )
+    return group ? withWaitingWorkers(thread, group.workers, group.requests) : thread
   })
 }

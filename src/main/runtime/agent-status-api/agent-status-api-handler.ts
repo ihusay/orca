@@ -2,6 +2,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 import type { RuntimeWorktreePsResult } from '#shared/worktree/catalog/runtime-worktree-contracts'
 import type { MarkStore } from '../client/activity-marks/activity-mark-registry'
 import { classifyNetworkSource } from '../rpc/transports/websocket/source-admission/network-source-class'
+import type { AgentDispatches } from './agent-status-api-workers'
 import { extractStatusApiKeyFromHeaders, StatusApiKeyVerifier } from './agent-status-api-keys'
 import {
   parseRequestedAgentStates,
@@ -30,6 +31,8 @@ export type AgentStatusApiRuntime = {
     options?: { agentInventory?: boolean; hostReadMarks?: boolean }
   ): Promise<RuntimeWorktreePsResult>
   requireStore?: () => Partial<MarkStore> | null | undefined
+  /** Required too: approvals, failed tasks and coordinators known by terminal alone are only in here. */
+  agentDispatches: () => AgentDispatches | undefined
   /** Required, so a host that stops passing it fails to compile instead of streaming late. */
   onWorktreeRowsChanged: (listener: () => void) => () => void
 }
@@ -246,6 +249,7 @@ export function withAgentStatusApi(
             states,
             now,
             host: options.host,
+            dispatches: options.runtime.agentDispatches,
             subscribeUpdates,
             debounceMs: options.sseDebounceMs,
             heartbeatMs: options.sseHeartbeatMs,
@@ -262,7 +266,8 @@ export function withAgentStatusApi(
       const payload = projectAgentStatusApiResponse(ps, {
         now: now(),
         states,
-        host: options.host
+        host: options.host,
+        dispatches: options.runtime.agentDispatches()
       })
       writeJson(response, 200, payload, headOnly)
     }

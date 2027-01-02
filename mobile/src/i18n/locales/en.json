@@ -10503,8 +10503,6 @@
       "actions": "Actions for {{title}}",
       "workers_one": "{{count}} worker",
       "workers_other": "{{count}} workers",
-      "workersFailed": "{{failed}} failed",
-      "workersRunning": "Workers {{running}}/{{total}}",
       "unread": "Unread",
       "hideWorkers": "Hide {{workers}}",
       "showWorkers": "Show {{workers}}",

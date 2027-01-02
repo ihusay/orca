@@ -31,8 +31,6 @@ import {
   flattenSingleLine,
   resolveSimpleChatLines
 } from '../worktree/row-presentation/simple-row-chat-lines'
-import { finishWaitsForCrew } from '#shared/agent-status/presentation/worker-crew'
-import { workerCountLabel, workerFailedLabel } from './worker-count-label'
 import { WorktreePill } from '../worktree/row-presentation/WorktreePill'
 
 /** A Simple session row's text: the name with the agent's mark, then where and when, then its workers. */
@@ -58,15 +56,12 @@ export function MobileAgentSimpleRowContent(props: {
   const styles = useThemedStyles(stylesSheet)
   const { row } = props
   const count = row.workers.length
-  const crew = row.stale ? undefined : row.entry.agent.crew
-  const failedWorkers = crew && workerFailedLabel(crew, t)
   const workers =
     props.workersOpen === undefined
       ? null
       : {
-          label: crew
-            ? workerCountLabel(crew, t)
-            : count === 1
+          label:
+            count === 1
               ? t('agents.list.workers_one', '{{count}} worker', { count })
               : t('agents.list.workers_other', '{{count}} workers', { count }),
           open: props.workersOpen,
@@ -107,10 +102,7 @@ export function MobileAgentSimpleRowContent(props: {
         : t('agents.sections.needYouCount_other', '{{count}} need you', { count: needYouCount })
   const pullRequest = props.slot && row.depth === 0 ? row.entry.pullRequest : undefined
   const limited = row.dotState === 'failed' && agentTurnHitUsageLimit(agent.mainAgent?.failure)
-  const tone =
-    row.unread === true && !row.stale && !finishWaitsForCrew(row.dotState, crew)
-      ? unreadTone(row.dotState, limited)
-      : null
+  const tone = row.unread === true && !row.stale ? unreadTone(row.dotState, limited) : null
   const weight = titleTone(row, props.slot)
   const titleStyle = [
     styles.title,
@@ -163,8 +155,7 @@ export function MobileAgentSimpleRowContent(props: {
   const { first, second } = rowEnds(props.slot, slot, mark, styles.end)
   // Keep the text parent mounted on Android when a reconnect clears stale opacity (RN #60018).
   // Nothing to say under the name: it sits in the middle, the mark and age stacked beside it.
-  const inlineCrew = crew && !workers ? crew : undefined
-  if (!where && !workers && !inlineCrew) {
+  if (!where && !workers) {
     return (
       <View
         collapsable={Platform.OS !== 'android'}
@@ -184,7 +175,7 @@ export function MobileAgentSimpleRowContent(props: {
         {title}
         {first}
       </View>
-      {where || second || inlineCrew ? (
+      {where || second ? (
         <View style={[styles.whereLine, props.slot && styles.whereLineMarked]}>
           {lines.detail ? (
             <Text
@@ -203,18 +194,6 @@ export function MobileAgentSimpleRowContent(props: {
               {lines.detail ? `\u00A0· ${lines.place}` : lines.place}
             </Text>
           ) : null}
-          {inlineCrew ? (
-            <Text style={[styles.where, styles.inlineCrew]} numberOfLines={1}>
-              {where ? '\u00A0· ' : ''}
-              {workerCountLabel(inlineCrew, t)}
-              {failedWorkers ? (
-                <>
-                  {' · '}
-                  <Text style={styles.failedWorkers}>{failedWorkers}</Text>
-                </>
-              ) : null}
-            </Text>
-          ) : null}
           {second}
         </View>
       ) : null}
@@ -231,12 +210,6 @@ export function MobileAgentSimpleRowContent(props: {
         >
           <Text style={styles.workersText} numberOfLines={1}>
             {workers.label}
-            {failedWorkers ? (
-              <>
-                {' · '}
-                <Text style={styles.failedWorkers}>{failedWorkers}</Text>
-              </>
-            ) : null}
             {needYou ? (
               <>
                 {' · '}
@@ -366,9 +339,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   workersPressed: { opacity: 0.6 },
   workersText: { ...type.rowSubtitle, flexShrink: 1, color: colors.textMuted },
-  needYou: { color: colors.agentQuestionText },
-  inlineCrew: { flexShrink: 0 },
-  failedWorkers: { color: colors.statusRed }
+  needYou: { color: colors.agentQuestionText }
 }))
 
 /** 'chat' when another shown row has the same workspace, whose name then tells neither apart. */

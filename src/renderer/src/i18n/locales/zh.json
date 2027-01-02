@@ -38355,11 +38355,5 @@
     "notLinked": "此 {{review}} 未关联到此工作区",
     "openedAt": "创建于 {{date}}",
     "refreshing": "正在刷新…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}} 个失败",
-      "running": "{{total}} 个 Worker，{{running}} 个还在运行"
-    }
   }
 }

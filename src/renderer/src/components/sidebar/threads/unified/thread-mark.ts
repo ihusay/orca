@@ -6,7 +6,6 @@ import {
   activityThreadHitUsageLimit,
   activityThreadStatusId
 } from '../../../activity/threads/activity-thread-presentation'
-import { finishWaitsForCrew, statusWithCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { ThreadRecords } from './thread-sort'
 import type { SidebarThread } from '../thread-record'
 
@@ -25,9 +24,7 @@ export function threadAgentStatus(thread: SidebarThread): AgentListStatus | 'clo
   if (thread.saved) {
     return 'closed'
   }
-  return threadStarted(thread)
-    ? statusWithCrew(activityThreadStatusId(thread), thread.crew)
-    : 'open'
+  return threadStarted(thread) ? activityThreadStatusId(thread) : 'open'
 }
 
 /** What a thread says about itself; a read finish and a closed thread say nothing. */
@@ -46,17 +43,13 @@ export function threadMark(thread: SidebarThread): ThreadMark | undefined {
     : state
 }
 
-/** The one mark a row has room for: news comes before background tasks and the user's own Stop.
- *  A turn that left workers running is not the end yet, so its finish waits for theirs. */
+/** The one mark a row has room for: news comes before background tasks and the user's own Stop. */
 export function threadCornerMark(
   thread: SidebarThread,
   mark = threadMark(thread)
 ): ThreadMark | undefined {
   return thread.unread &&
-    (!mark ||
-      mark === 'done' ||
-      (mark === 'monitoring' && !finishWaitsForCrew(mark, thread.crew)) ||
-      mark === 'interrupted')
+    (!mark || mark === 'done' || mark === 'monitoring' || mark === 'interrupted')
     ? 'unread'
     : mark
 }

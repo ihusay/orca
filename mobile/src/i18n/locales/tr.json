@@ -10504,8 +10504,6 @@
       "actions": "{{title}} için işlemler",
       "workers_one": "{{count}} alt ajan",
       "workers_other": "{{count}} alt ajan",
-      "workersFailed": "{{failed}} başarısız",
-      "workersRunning": "Alt ajanlar {{running}}/{{total}}",
       "unread": "Okunmadı",
       "hideWorkers": "Gizle: {{workers}}",
       "showWorkers": "Göster: {{workers}}",

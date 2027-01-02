@@ -1,7 +1,6 @@
 import type { AgentStatusEntry, AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import type { AgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
-import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { AgentChildRowModel } from '#shared/agent-status/presentation/agent-child-row-model'
 
 export type DashboardAgentRow = {
@@ -20,8 +19,6 @@ export type DashboardAgentRow = {
   startedAt: number
   /** Subagent rows only: what the row shows, decided once for every surface. */
   childRow?: AgentChildRowModel
-  /** Its dispatched workers, wherever they run, while any still does. */
-  crew?: WorkerCrew
   lineage?: {
     depth: 0 | 1
     parentPaneKey?: string

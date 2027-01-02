@@ -51,8 +51,6 @@ import {
   simpleSessionLines,
   type FeedRowLead
 } from './MobileAgentSimpleRowContent'
-import { workerCountLabel, workerFailedLabel } from './worker-count-label'
-import { finishWaitsForCrew } from '#shared/agent-status/presentation/worker-crew'
 import { agentListPreview } from './agent-list-row-text'
 import { markdownPreviewLine } from '../components/markdown/parsing/markdown-preview-line'
 
@@ -214,10 +212,8 @@ function AgentListRowContent(props: AgentListRowProps) {
     .filter((name, at, names) => name && names.indexOf(name) === at)
     .join(' · ')
   const workerCount = row.workers.length
-  const crew = row.stale ? undefined : agent.crew
-  const workersLabel = crew
-    ? [workerCountLabel(crew, t), workerFailedLabel(crew, t)].filter(Boolean).join(' · ')
-    : workerCount === 1
+  const workersLabel =
+    workerCount === 1
       ? t('agents.list.workers_one', '{{count}} worker', { count: workerCount })
       : t('agents.list.workers_other', '{{count}} workers', { count: workerCount })
   // The row is one accessibility element, so screen readers reach the workers toggle through it.
@@ -252,11 +248,8 @@ function AgentListRowContent(props: AgentListRowProps) {
   const lines = props.simple
     ? simpleSessionLines(row, props.footer, computer, props.feedLead, origin)
     : null
-  const lone = !!lines && props.workersOpen === undefined && !crew && !lines.detail && !lines.place
-  const tone =
-    unread && !row.stale && !finishWaitsForCrew(row.dotState, crew)
-      ? unreadTone(row.dotState, limited)
-      : null
+  const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
+  const tone = unread && !row.stale ? unreadTone(row.dotState, limited) : null
   // A finish's own icon says unread; a stopped or unconfirmed one has no unread form.
   const showUnreadDot = tone === 'done' && row.dotState !== 'done'
   // Idle says nothing new; on Threads neither does an agent out of contact.
@@ -422,7 +415,7 @@ function AgentListRowContent(props: AgentListRowProps) {
                 spokenPreview,
                 spokenPlace || null,
                 age,
-                workersAction || crew ? workersLabel : null
+                workersAction ? workersLabel : null
               ]
                 .filter(Boolean)
                 .join(', ')

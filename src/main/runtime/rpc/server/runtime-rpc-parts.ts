@@ -149,6 +149,7 @@ export function createRuntimeRpcParts({
         runtime: {
           getWorktreePs: (...query) => runtime.parts.overview.getWorktreePs(...query),
           requireStore: () => runtime.parts.host.requireStore(),
+          agentDispatches: () => runtime.parts.bots.agentOrchestrationByPaneKey(),
           onWorktreeRowsChanged: (listener) =>
             runtime.parts.events.clientEvents.on(
               (event) => {

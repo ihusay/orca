@@ -7685,8 +7685,6 @@
       "actions": "「{{title}}」の操作",
       "workers_one": "{{count}} 件のワーカー",
       "workers_other": "{{count}} 件のワーカー",
-      "workersFailed": "{{failed}} 件失敗",
-      "workersRunning": "ワーカー {{running}}/{{total}}",
       "unread": "未読",
       "hideWorkers": "{{workers}} を非表示",
       "showWorkers": "{{workers}} を表示",

@@ -1,4 +1,3 @@
-import type { WorkerCrew } from '#shared/agent-status/presentation/worker-crew'
 import { settledThreadKey } from './thread-keys'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 import {
@@ -91,8 +90,6 @@ export type SavedThread = {
 export type SidebarThread = AgentPaneThread & {
   waitingWorkers?: readonly AgentPaneThread[]
   waitingWorkerRequests?: readonly WorkerRequests[]
-  /** Its dispatched workers, while any still runs. */
-  crew?: WorkerCrew
   saved?: SavedThread
   untitledChat?: boolean
   /** The pane has no name for its resumed session yet; a saved one is better. */

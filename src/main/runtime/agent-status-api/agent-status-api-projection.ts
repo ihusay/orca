@@ -1,11 +1,15 @@
 import { hostname } from 'node:os'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
-import { finishWaitsForCrew } from '#shared/agent-status/presentation/worker-crew'
 import { resolveAgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 import { structuredAgentSessionIdFromTabId } from '#shared/agent-session/view/structured-agent-session-tab-id'
+import {
+  readAgentWorkers,
+  type AgentDispatches,
+  type WorkerCount
+} from './agent-status-api-workers'
 import type {
   RuntimeWorktreeAgentRow,
-  RuntimeWorktreePsResult
+  RuntimeWorktreePsSummary
 } from '#shared/worktree/catalog/runtime-worktree-contracts'
 
 export const AGENT_STATUS_API_STATES = [
@@ -52,6 +56,13 @@ const STATUS_RANK: Record<AgentStatusApiState, number> = {
   idle: 10
 }
 
+const USES_TOOL: ReadonlySet<AgentStatusApiState> = new Set([
+  'waiting',
+  'blocked',
+  'working',
+  'monitoring'
+])
+
 const INPUT_SUMMARY_MAX_CHARS = 240
 const ASSISTANT_SUMMARY_MAX_CHARS = 200
 
@@ -70,9 +81,10 @@ export type AgentStatusApiItem = {
   stateStartedAt: number
   updatedAt: number
   unread: boolean
+  /** Another agent dispatched it. False while it works, asks or failed and the topmost agent isn't sent. */
   isWorker: boolean
-  /** Its dispatched workers, while any still runs: `running` of `total`. */
-  workers: { running: number; total: number; failed: number } | null
+  /** Every worker below it, while any still runs: `running` of `total`. `status` already includes them. */
+  workers: WorkerCount | null
 }
 
 export type AgentStatusApiResponse = {
@@ -103,7 +115,7 @@ export function resolveAgentStatusApiState(
   now: number
 ): { status: AgentStatusApiState; unread: boolean } {
   const rowState = resolveAgentRowState(row, now, row.hasLivePty === true)
-  const dotState = agentRowDisplayDotState({ state: rowState, entry: row, crew: row.crew })
+  const dotState = agentRowDisplayDotState({ state: rowState, entry: row })
   const unread = row.activity?.unread === true
   const cleared = row.activity?.listed === false && row.activity.unread !== true
 
@@ -116,10 +128,7 @@ export function resolveAgentStatusApiState(
     case 'working':
       return { status: 'working', unread }
     case 'monitoring':
-      return {
-        status: 'monitoring',
-        unread: unread && !finishWaitsForCrew(dotState, row.crew)
-      }
+      return { status: 'monitoring', unread }
     case 'failed':
       return { status: 'failed', unread }
     case 'unconfirmed':
@@ -170,24 +179,39 @@ function resolveSessionName(row: RuntimeWorktreeAgentRow, workspace: string): st
 }
 
 export function projectAgentStatusApiResponse(
-  ps: RuntimeWorktreePsResult,
+  ps: {
+    worktrees: readonly Pick<
+      RuntimeWorktreePsSummary,
+      'worktreeId' | 'repo' | 'displayName' | 'workspaceKind' | 'agents'
+    >[]
+  },
   options: {
     now?: number
     states?: ReadonlySet<AgentStatusApiState>
     host?: string
+    /** Who dispatched whom, and how each dispatch stands. */
+    dispatches?: AgentDispatches
   } = {}
 ): AgentStatusApiResponse {
   const now = options.now ?? Date.now()
   const states = options.states ?? DEFAULT_AGENT_STATUS_API_STATES
   const agents: AgentStatusApiItem[] = []
+  const withWorkers = readAgentWorkers(
+    ps.worktrees.flatMap((worktree) => worktree.agents),
+    {
+      dispatches: options.dispatches,
+      ownStatus: (row) => resolveAgentStatusApiState(row, now).status,
+      isSent: (status) => states.has(status)
+    }
+  )
 
   for (const worktree of ps.worktrees) {
     const workspace = worktree.displayName || worktree.repo || worktree.worktreeId
     const repo =
       worktree.repo && worktree.workspaceKind !== 'folder-workspace' ? worktree.repo : null
     for (const row of worktree.agents) {
-      const { crew } = row
-      const { status, unread } = resolveAgentStatusApiState(row, now)
+      const own = resolveAgentStatusApiState(row, now)
+      const { own: says, status, since, workers, isWorker } = withWorkers(row)
       if (!states.has(status)) {
         continue
       }
@@ -202,12 +226,17 @@ export function projectAgentStatusApiResponse(
         sessionName: resolveSessionName(row, workspace),
         lastInputSummary: summarizeText(row.prompt, INPUT_SUMMARY_MAX_CHARS),
         lastAssistantSummary: summarizeText(row.lastAssistantMessage, ASSISTANT_SUMMARY_MAX_CHARS),
-        toolName: row.toolName ?? null,
-        stateStartedAt: row.stateStartedAt,
+        // A stopped agent's row keeps its last tool, and a worker's question is not about this one.
+        toolName:
+          USES_TOOL.has(own.status) && (status !== 'waiting' || says === 'waiting')
+            ? (row.toolName ?? null)
+            : null,
+        stateStartedAt: since,
         updatedAt: row.updatedAt,
-        unread,
-        isWorker: row.reportsToCoordinator === true,
-        workers: crew ? { running: crew.running, total: crew.total, failed: crew.failed } : null
+        // Its finish is news once its workers are done too.
+        unread: own.unread && status === own.status,
+        isWorker,
+        workers
       })
     }
   }

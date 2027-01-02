@@ -46,7 +46,6 @@ import {
 import { agentToolDisplayName } from '../../../../shared/agent-status/presentation/agent-tool-preview'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getAgentRowPrimaryText } from '../../../../shared/agent-status/presentation/agent-row-primary-text'
-import { statusWithCrew } from '../../../../shared/agent-status/presentation/worker-crew'
 import { AgentRowPinMark } from './rows/AgentRowPinMark'
 import { RetitlingTitle } from '@/components/native-chat/naming/RetitlingTitle'
 import { useAgentRowConversationNaming } from './rows/use-agent-row-conversation-name'
@@ -55,7 +54,6 @@ import { agentChildRowMessageLine } from '@/lib/agent-status/presentation/agent-
 import { agentNoUpdateText } from '@/lib/agent-status/presentation/agent-no-update-text'
 import { getIntlLocaleForCopy } from '@/i18n/i18n'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { WorkerCount } from '@/components/agent/status/WorkerCount'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { RowDismissKind } from '@/components/sidebar/threads/unified/use-row-archive'
@@ -134,8 +132,6 @@ type Props = {
   childAgentsExpanded?: boolean
   // Shown beside the collapsed count so hidden child work stays visible.
   collapsedChildAgentsState?: AgentDotState
-  /** Sub-agents hidden under the folded row; dispatched workers are counted from `agent.crew`. */
-  collapsedSubagentCount?: number
   onToggleChildAgents?: () => void
   // Why: chevron indentation replaces fixed-offset lineage connector art.
   hideLineageConnectors?: boolean
@@ -162,7 +158,6 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   childAgentCount,
   childAgentsExpanded = false,
   collapsedChildAgentsState,
-  collapsedSubagentCount = 0,
   onToggleChildAgents,
   hideLineageConnectors = false,
   sendTargetStatus,
@@ -203,10 +198,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   const displayLabel =
     prompt ||
     agentStateLabel(
-      statusWithCrew(
-        agent.childRow?.displayState ?? asDotState(agent.state, agent.entry.workingMode),
-        agent.crew
-      ),
+      agent.childRow?.displayState ?? asDotState(agent.state, agent.entry.workingMode),
       t
     )
   const model = agent.entry.model?.trim() ?? ''
@@ -315,16 +307,14 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
     </span>
   )
   // Why: "+N" shows the hidden child count when collapsed; it sits left of the model chip so the chip column stays aligned.
-  const childCountBadge = agent.crew ? (
-    <WorkerCount crew={agent.crew} className="leading-none text-muted-foreground/70" />
-  ) : collapsedSubagentCount > 0 ? (
+  const childCountBadge = hasChildDisclosure && !childAgentsExpanded && (
     <span className="inline-flex shrink-0 items-center gap-0.5 text-3xs font-normal leading-none text-muted-foreground/70 tabular-nums">
       {collapsedChildAgentsState && (
         <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
       )}
-      <span aria-hidden>+{collapsedSubagentCount}</span>
+      <span aria-hidden>+{childAgentCount}</span>
     </span>
-  ) : null
+  )
 
   return (
     // Why: no role="button" — nested interactive children (buttons, tooltip triggers) would violate ARIA nesting rules.

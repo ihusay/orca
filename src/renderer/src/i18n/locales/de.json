@@ -38352,11 +38352,5 @@
     "notLinked": "Dieser {{review}} ist nicht mit diesem Arbeitsbereich verknüpft.",
     "openedAt": "Geöffnet: {{date}}",
     "refreshing": "Wird aktualisiert…"
-  },
-  "agents": {
-    "workerCount": {
-      "failed": "{{failed}} fehlgeschlagen",
-      "running": "Worker: {{running}} von {{total}} laufen"
-    }
   }
 }

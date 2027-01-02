@@ -4,7 +4,6 @@ import { formatMobileAgentTypeLabel } from '../../agents/mobile-tui-agents'
 import { listedAgentVerdict } from '../../agents/agent-list-rows'
 import { useSharedNowSnapshot } from '../../hooks/use-now'
 import { resolveProgramStatusPresentation } from '#shared/program-status/presentation'
-import { statusWithCrew } from '#shared/agent-status/presentation/worker-crew'
 import { agentDotState, type AgentDotState } from '../agent-lineage/agent-row-display'
 import { getWorktreeRowIdentity } from './worktree-host-row-identity'
 import type { Worktree } from '../workspace-list/workspace-list-types'
@@ -35,8 +34,7 @@ export function sessionDotState(agent: RuntimeWorktreeAgentRow, now: number): Ag
   ) {
     return 'permission'
   }
-  const verdict = listedAgentVerdict(agent)
-  return verdict ? statusWithCrew(verdict.status, agent.crew) : agentDotState(agent, now)
+  return listedAgentVerdict(agent)?.status ?? agentDotState(agent, now)
 }
 
 /** The percentage a live program reports, 0 to 100. */

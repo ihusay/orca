@@ -3,7 +3,6 @@ import { isAgentStatusFresh } from '#shared/agent-status/contracts/agent-status-
 import { agentVerdictDisplayMark } from '#shared/agent-status/lifecycle/agent-main-agent-verdict'
 import { resolveDecayedAgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
-import { statusWithCrew } from '#shared/agent-status/presentation/worker-crew'
 import type { AgentListStatus } from '#shared/agent-status/presentation/agent-list-status'
 import type { Translate } from '../../i18n/mobile-i18n'
 
@@ -15,15 +14,7 @@ type AgentRowVerdictSource = Pick<RuntimeWorktreeAgentRow, 'state' | 'mainAgent'
   interrupted?: boolean
 }
 
-/** What a row shows: its own state, and its workers' while they run. */
 export function agentDotState(
-  row: Parameters<typeof ownDotState>[0] & Pick<RuntimeWorktreeAgentRow, 'crew'>,
-  now: number
-): AgentDotState {
-  return statusWithCrew(ownDotState(row, now), row.crew)
-}
-
-function ownDotState(
   row: AgentRowVerdictSource &
     Pick<RuntimeWorktreeAgentRow, 'workingMode' | 'hasLivePty'> &
     Parameters<typeof isAgentStatusFresh>[0],
