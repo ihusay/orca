@@ -117,7 +117,12 @@ export function MobileNativeChatComposerField(props: MobileNativeChatComposerFie
     }
   })
   const paste = useEffectEvent((view: EditorView, event: ClipboardEvent): boolean => {
-    props.onWebPaste?.(event)
+    props.onWebPaste?.(event, (pasted) => {
+      const { doc, selection: sel } = view.state
+      const draft = promptDoc.promptText(doc)
+      const at = (position: number) => promptDoc.promptTextOffset(doc, position)
+      return draft.slice(0, at(sel.from)) + pasted + draft.slice(at(sel.to))
+    })
     if (!event.defaultPrevented) {
       event.preventDefault()
       const text = mobileNativeChatPasteText(event)

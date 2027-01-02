@@ -15,7 +15,8 @@ export type MobileNativeChatComposerFieldProps = Omit<
   /** Accepts an active ghost prompt suggestion from a hardware keyboard (Tab / ArrowRight). */
   onAcceptSuggestion?: () => void
   /** The page's DOM paste event; native fields have none. */
-  onWebPaste?: (event: ClipboardEvent) => void
+  /** `draftWith` is the draft as it would be with this text pasted. */
+  onWebPaste?: (event: ClipboardEvent, draftWith: (pasted: string) => string) => void
   // Dictation heard so far, shown between the draft's halves without becoming part of its value.
   dictationPreview?: { before: string; text: string; after: string } | null
   ref?: RefObject<TextInputInstance | null>

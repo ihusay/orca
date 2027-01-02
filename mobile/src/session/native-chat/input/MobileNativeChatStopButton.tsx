@@ -14,10 +14,13 @@ import { useThemedStyles } from '../../../theme/themed-styles'
 export function MobileNativeChatStopButton({
   onStop,
   held,
+  label,
   recording = false
 }: {
   onStop?: () => void
   held: boolean
+  /** What it stops, when that isn't the agent. */
+  label?: string
   /** Dictation is on, whose own stop is the red one. */
   recording?: boolean
 }): React.JSX.Element {
@@ -31,7 +34,7 @@ export function MobileNativeChatStopButton({
       label={
         held
           ? t('chat.stopButton.stoppingState', 'Stopping…')
-          : t('chat.stopButton.stopAgent', 'Stop the agent')
+          : (label ?? t('chat.stopButton.stopAgent', 'Stop the agent'))
       }
       iconOnly
       icon={<Square size={inRail ? 18 : 13} color={markColor} strokeWidth={2.4} fill={markColor} />}

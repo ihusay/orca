@@ -4,6 +4,7 @@ import {
   type ClipboardEventDataLike
 } from '#shared/native-chat/input/composer/native-chat-clipboard-event'
 import { uriListLinks } from '#shared/clipboard/clipboard-uri-list'
+import { stripHiddenPromptCharacters } from '#shared/text/prompt-hidden-characters'
 import { isNativeChatLongPaste } from '#shared/native-chat/input/composer/native-chat-long-paste'
 import type { ClipboardReader } from '../../../../platform/clipboard/clipboard'
 import type { PickedMobileImage } from '../../../../platform/media-picking/media-picker-contract'
@@ -54,25 +55,31 @@ export async function readMobilePastedImages(
 export function mobileNativeChatComposerPasteHandler({
   disabled,
   onPasteImages,
-  onAttachPastedText
+  onAttachPastedText,
+  keepsAsText
 }: {
   disabled: boolean
   /** Undefined when this chat takes no images. */
   onPasteImages: ((paste: MobilePastedImages) => void) | undefined
   /** Undefined when the host keeps no phone files, so a long paste stays prompt text. */
   onAttachPastedText: ((text: string) => void) | undefined
-}): (event: PasteEvent) => void {
-  return (event) => {
+  /** A draft the box hands on as text, such as a `/btw` question, never becomes a file. */
+  keepsAsText?: (draft: string) => boolean
+}): (event: PasteEvent, draftWith?: (pasted: string) => string) => void {
+  return (event, draftWith = (pasted) => pasted) => {
     if (disabled || event.defaultPrevented) {
       return
     }
     const imageFile = onPasteImages ? clipboardEventImageFile(event) : null
     const text = mobileNativeChatPasteText(event, imageFile !== null)
-    if (text && onAttachPastedText && isNativeChatLongPaste(text)) {
+    const staysText =
+      text !== '' && keepsAsText?.(draftWith(stripHiddenPromptCharacters(text).text)) === true
+    if (text && onAttachPastedText && isNativeChatLongPaste(text) && !staysText) {
       event.preventDefault()
       onAttachPastedText(text)
     }
-    if (!onPasteImages || (text && !imageFile)) {
+    // A picture copied along with such a draft would stay behind in the box.
+    if (!onPasteImages || staysText || (text && !imageFile)) {
       return
     }
     if (!text) {

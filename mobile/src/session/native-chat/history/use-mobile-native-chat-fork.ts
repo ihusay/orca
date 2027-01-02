@@ -46,9 +46,15 @@ export type MobileNativeChatFork = {
   startNewChatWithMessage: (message: NativeChatMessage, onCopy?: CopyTextCallback) => void
   /** Whether `/fork` is Orca's here: the host and agent confirmed they can fork, as on desktop. */
   commandOffered: () => boolean
+  /** The host hasn't said yet whether `/side` and `/btw` are Orca's here. */
+  commandPending: () => boolean
   /** `/fork`: copies through the newest response that offers a fork, as desktop's command does. */
   forkLatest: () => MobileNativeChatForkLatestOutcome
   sideChatOffer: () => MobileNativeChatSideChatOffer
+  /** Why a side chat can't copy this chat now; null when it can. */
+  sideChatRefusal: () => Exclude<MobileNativeChatForkLatestOutcome, 'started'> | null
+  /** Opens a side chat that asks `question`, or keeps `draft` in its message box unsent. */
+  openSideChat: (carry: { question: string } | { draft: string }) => Promise<boolean>
   sendToSideChat: (
     question: NativeChatSideChatQuestion,
     take: (onUnconfirmed: () => void) => Promise<boolean>
@@ -81,7 +87,7 @@ export function useMobileNativeChatFork(input: {
   agentWorking: boolean
   /** The chat's options read on its installed agent; the host's own discovery owns it. */
   sessionForkSupport: AgentSessionOptionsResult['forkSupport']
-  createFork: (agent: TuiAgent, branch: MobileChatBranch) => Promise<boolean>
+  createFork: (agent: TuiAgent, branch: MobileChatBranch, draft?: string) => Promise<boolean>
   captureComposer: () => (question: NativeChatSideChatQuestion) => void
   createNewChat: (
     agent: TuiAgent,
@@ -214,17 +220,51 @@ export function useMobileNativeChatFork(input: {
     () => support.kind === 'known' && !!sessionId && isTuiAgent(agent ?? ''),
     [agent, sessionId, support]
   )
-  const forkLatest = useCallback((): MobileNativeChatForkLatestOutcome => {
+  const commandPending = useCallback(
+    () => support.kind === 'unknown' && isTuiAgent(agent ?? ''),
+    [agent, support]
+  )
+  const latestForkPoint = useCallback(():
+    | NativeChatMessage
+    | Exclude<MobileNativeChatForkLatestOutcome, 'started'> => {
     if (inFlight.current) {
       return 'pending'
     }
-    const through = messages.findLast((message) => offerFor(message) === 'available')
-    if (!through) {
-      return agentWorking ? 'working' : 'none'
+    return (
+      messages.findLast((message) => offerFor(message) === 'available') ??
+      (agentWorking ? 'working' : 'none')
+    )
+  }, [agentWorking, messages, offerFor])
+  const forkLatest = useCallback((): MobileNativeChatForkLatestOutcome => {
+    const through = latestForkPoint()
+    if (typeof through === 'string') {
+      return through
     }
     fork(through)
     return 'started'
-  }, [agentWorking, fork, messages, offerFor])
+  }, [fork, latestForkPoint])
+  const sideChatRefusal = useCallback(() => {
+    const through = latestForkPoint()
+    return typeof through === 'string' ? through : null
+  }, [latestForkPoint])
+  const openSideChat = useCallback<MobileNativeChatFork['openSideChat']>(
+    async (carry) => {
+      const through = latestForkPoint()
+      if (typeof through === 'string' || !sessionId || !agent || !isTuiAgent(agent)) {
+        return false
+      }
+      const branch = { sessionId, throughItemId: through.id }
+      return runLaunch(() =>
+        'draft' in carry
+          ? createFork(agent, branch, carry.draft)
+          : createFork(agent, {
+              ...branch,
+              question: { text: carry.question, attachments: [] }
+            })
+      )
+    },
+    [agent, createFork, latestForkPoint, runLaunch, sessionId]
+  )
   const sideChatHost = input.hostCapabilities?.includes(
     AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY
   )
@@ -294,20 +334,26 @@ export function useMobileNativeChatFork(input: {
         !client || !agent || !isTuiAgent(agent) ? 'hidden' : pending ? 'disabled' : 'available',
       startNewChatWithMessage,
       commandOffered,
+      commandPending,
       forkLatest,
       sideChatOffer,
+      sideChatRefusal,
+      openSideChat,
       sendToSideChat
     }),
     [
       agent,
       client,
       commandOffered,
+      commandPending,
       fork,
       forkLatest,
       offerFor,
+      openSideChat,
       pending,
       sendToSideChat,
       sideChatOffer,
+      sideChatRefusal,
       startNewChatWithMessage
     ]
   )
@@ -330,8 +376,11 @@ export function useMobileNativeChatFork(input: {
       newChatOffer: () => latest.current.newChatOffer(),
       startNewChatWithMessage: (m, onCopy) => latest.current.startNewChatWithMessage(m, onCopy),
       commandOffered: () => latest.current.commandOffered(),
+      commandPending: () => latest.current.commandPending(),
       forkLatest: () => latest.current.forkLatest(),
       sideChatOffer: () => latest.current.sideChatOffer(),
+      sideChatRefusal: () => latest.current.sideChatRefusal(),
+      openSideChat: (carry) => latest.current.openSideChat(carry),
       sendToSideChat: (question, take) => latest.current.sendToSideChat(question, take)
     }),
     []

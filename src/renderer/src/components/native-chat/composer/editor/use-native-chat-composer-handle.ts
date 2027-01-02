@@ -71,7 +71,8 @@ export function useNativeChatComposerHandle(
     resolveAttachmentOwner: args.resolveAttachmentOwner,
     insertTypedText: insertPastedText,
     setNotice: args.setNotice,
-    longPasteThreshold: args.longPasteThreshold
+    longPasteThreshold: args.longPasteThreshold,
+    keepsAsText: args.keepsAsText
   })
   const {
     handlePaste: handlePasteEvent,

@@ -29,6 +29,7 @@ import { structuredAgentSessionQueueSendsNext } from '#shared/agent-session/view
 import { useMobileStructuredPromptResponses } from '../input/prompts/use-mobile-structured-prompt-responses'
 import { useMobileStructuredAgentOptions } from '../input/session-options/use-mobile-structured-agent-options'
 import { useMobileStructuredAccountUsage } from '../usage/use-mobile-structured-account-usage'
+import { useMobileStructuredQuickQuestion } from '../quick-question/use-mobile-structured-quick-question'
 import { useHostModelCatalogCache } from '../input/session-options/mobile-host-model-catalog-query'
 import { useMobileStructuredCommandController } from '../composer/commands/use-mobile-structured-command-controller'
 import { useMobileStructuredSessionOptionStamp } from '../input/session-options/use-mobile-structured-session-option-stamp'
@@ -109,7 +110,8 @@ export function useMobileStructuredAgentSession(
     hasTurn: state.latestTurn != null || state.submissions.length > 0,
     unloadedTurnRevisions: state.unloadedTurnRevisions
   })
-  const { contextUsageSupport, accountUsageReported, ...optionFields } = options
+  const { contextUsageSupport, accountUsageReported, quickQuestionReported, ...optionFields } =
+    options
 
   const linked = useMobileStructuredLinkedPrompts(sessionState, args, sessionKey)
   const { approvalPrompt, questionPrompt } = linked
@@ -325,6 +327,7 @@ export function useMobileStructuredAgentSession(
     threadGoal: goal.threadGoal,
     mcpPanel: mcp.mcpPanel,
     accountUsage: useMobileStructuredAccountUsage(args, accountUsageReported),
+    quickQuestion: useMobileStructuredQuickQuestion(args, quickQuestionReported),
     usageLimit: useMobileNativeChatUsageLimit(args, state, {
       busy: sendsWait || sendsOut.sending(),
       send: rewindState.sendWithOutcome

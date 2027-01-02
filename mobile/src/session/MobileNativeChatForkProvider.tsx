@@ -191,13 +191,18 @@ export function MobileNativeChatForkProvider({
       latestController.current.feedback.showToast(mobileCreatedChatDraftBlockedMessage(), 3500)
     }
   }, [controller.route.hostId, worktreeId, draftTarget, tab?.id])
-  const createFork = useCallback(async (agent: TuiAgent, branch: MobileChatBranch) => {
-    const current = latestController.current
-    if (resolveMobileNativeChatSessionId(current.selection.activeSessionTab) !== branch.sessionId) {
-      return false
-    }
-    return forkMobileStructuredChat(current, agent, branch)
-  }, [])
+  const createFork = useCallback(
+    async (agent: TuiAgent, branch: MobileChatBranch, draft?: string) => {
+      const current = latestController.current
+      if (
+        resolveMobileNativeChatSessionId(current.selection.activeSessionTab) !== branch.sessionId
+      ) {
+        return false
+      }
+      return forkMobileStructuredChat(current, agent, branch, draft)
+    },
+    []
+  )
   const createNewChat = useCallback(
     (agent: TuiAgent, msg: NativeChatMessage, onCopy?: (text: string) => void) => {
       const c = latestController.current

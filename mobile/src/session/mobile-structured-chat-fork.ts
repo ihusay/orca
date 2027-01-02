@@ -58,8 +58,9 @@ function finishLaunchedSurface(
   target: { sessionId: string } | { handle: string },
   draft: MobileCreatedSessionMessageDraft | null,
   uncopyableImages = draft?.uncopyableImages
-): void {
+): { draftPlaced: boolean } {
   let blocked = false
+  let draftPlaced = true
   if (draft) {
     const isSession = 'sessionId' in target
     const tabId = scope.tabState.sessionTabsRef.current.find((t) =>
@@ -68,14 +69,15 @@ function finishLaunchedSurface(
         : t.type === 'terminal' && t.terminal === target.handle
     )?.id
     const targetId = isSession ? target.sessionId : `terminal:${target.handle}`
-    blocked =
-      attachMobileCreatedChatDraft(
-        scope.route.hostId,
-        scope.route.worktreeId,
-        tabId,
-        targetId,
-        draft
-      ) === 'blocked'
+    const placed = attachMobileCreatedChatDraft(
+      scope.route.hostId,
+      scope.route.worktreeId,
+      tabId,
+      targetId,
+      draft
+    )
+    blocked = placed === 'blocked'
+    draftPlaced = placed === 'seeded' || placed === 'queued'
   }
   const toast = blocked
     ? mobileCreatedChatDraftBlockedMessage()
@@ -91,6 +93,7 @@ function finishLaunchedSurface(
     target
   )
   void scope.tabReconciliation.fetchSessionTabs()
+  return { draftPlaced }
 }
 
 /** Right after the source chat's tab, read before anything awaits so a later tab switch can't move it.
@@ -116,11 +119,14 @@ export type MobileChatBranch =
   | { sessionId: string; throughItemId: string; question?: NativeChatSideChatQuestion }
   | { sessionId: string; throughItemId?: undefined; question: NativeChatSideChatQuestion }
 
-/** A side chat without a finished response starts beside the source with its own first message. */
+/** Whether the branch opened with everything it was given: its question, or `draft` in its box.
+ *  A side chat without a finished response starts beside the source with its own first message. */
 export async function forkMobileStructuredChat(
   scope: MobileStructuredChatForkScope,
   agent: TuiAgent,
-  { sessionId, throughItemId, question }: MobileChatBranch
+  { sessionId, throughItemId, question }: MobileChatBranch,
+  /** Waits in the new chat's message box. */
+  draft?: string
 ): Promise<boolean> {
   const agentName = TUI_AGENT_DISPLAY_NAMES[agent]
   const { client } = scope.connection
@@ -150,15 +156,19 @@ export async function forkMobileStructuredChat(
       firstMessage
     )
     if (result.kind === 'created') {
-      scope.selection.pendingSelectionRef.current = withLaunchReply(
-        scope.selection.pendingSelectionRef.current,
+      const { draftPlaced } = finishLaunchedSurface(
+        scope,
         lock,
-        {
-          sessionId: result.sessionId
-        }
+        { sessionId: result.sessionId },
+        draft
+          ? {
+              attachmentIdPrefix: `fork-${lock}`,
+              blocks: [{ type: 'text', text: draft }],
+              append: true
+            }
+          : null
       )
-      void scope.tabReconciliation.fetchSessionTabs()
-      return true
+      return draftPlaced
     } else if (result.kind === 'unknown') {
       reportLaunchError(scope, mobileChatForkCopy.unconfirmed(agentName))
     } else {

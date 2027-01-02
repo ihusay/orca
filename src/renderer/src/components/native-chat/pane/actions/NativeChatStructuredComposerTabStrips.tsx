@@ -4,6 +4,7 @@ import type { StructuredAgentSessionThreadGoal } from '../../session/goals/use-s
 import type { NativeChatImageRuntimeContext } from '../../media/images/native-chat-image-runtime-context'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
+import { NativeChatQuickQuestionCard } from '../../quick-question/NativeChatQuickQuestionCard'
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
@@ -23,8 +24,10 @@ export function NativeChatStructuredComposerTrayStack(props: {
   pane: Pick<Parameters<typeof NativeChatStructuredComposerTabStrips>[0], 'isVisible' | 'target'>
   transport: NativeChatStructuredComposerTransport
   focusComposer: () => void
+  agentLabel: string
   queue: QueuedMessagesProps
 }): React.JSX.Element {
+  const quick = props.transport.quickQuestion
   return (
     <NativeChatComposerTrayStack>
       <NativeChatStructuredComposerTabStrips
@@ -40,6 +43,20 @@ export function NativeChatStructuredComposerTrayStack(props: {
         focusComposer={props.focusComposer}
       />
       <NativeChatQueuedMessageList {...props.queue} />
+      <div data-composer-tray-item="">
+        {/* Nearest the box its `/btw` was typed in; a question card never hides an open answer. */}
+        <CollapsePresence key={props.transport.sessionId} value={quick?.isOpen ? quick : null}>
+          {(open) => (
+            <NativeChatQuickQuestionCard
+              quickQuestion={open}
+              agentLabel={props.agentLabel}
+              isWorking={props.controller.turnId !== null}
+              focusComposer={props.focusComposer}
+              onError={props.transport.onError}
+            />
+          )}
+        </CollapsePresence>
+      </div>
     </NativeChatComposerTrayStack>
   )
 }

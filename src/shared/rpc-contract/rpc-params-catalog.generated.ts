@@ -1224,6 +1224,7 @@ import {
   QueuedMessageMoveParams,
   QueuedMessageUpdateParams
 } from './structured-agent-session/structured-agent-session-queued-edit-params'
+import { QuickQuestionParams } from './structured-agent-session/structured-agent-session-quick-question-params'
 import {
   AdoptCodexThreadNamesParams,
   RegenerateNameParams,
@@ -1526,6 +1527,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.queuedMessageUpdate': QueuedMessageUpdateParams,
   'agentSession.queuedMessagesResume': QueuedMessagesResumeParams,
   'agentSession.queuedMessagesSendAll': QueuedMessagesSendAllParams,
+  'agentSession.quickQuestion': QuickQuestionParams,
   'agentSession.readVisual': ReadVisualParams,
   'agentSession.readVisualImage': ReadVisualImageParams,
   'agentSession.regenerateName': RegenerateNameParams,

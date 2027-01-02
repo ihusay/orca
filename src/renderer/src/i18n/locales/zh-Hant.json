@@ -25368,7 +25368,7 @@
         "noReply": "第一則回覆後即可使用。",
         "textOnly": "側邊聊天僅接受文字。請移除附件，然後重新傳送。",
         "questionNotSent": "{{agent}} 未收到你的問題",
-        "questionNotSentDetail": "你的問題仍在此聊天中。請再次傳送 /btw 以重試。",
+        "questionNotSentDetail": "你的問題仍在此聊天中。請再試一次。",
         "questionUnconfirmed": "{{agent}} 無法確認側邊聊天已收到你的問題",
         "questionUnconfirmedDetail": "再次提問前，請先檢查側邊聊天。你的問題仍在此聊天中。",
         "pendingSwitch": "側邊聊天會使用 {{target}}。請切換回原本的代理程式，或先傳送一則一般訊息，讓切換生效。"

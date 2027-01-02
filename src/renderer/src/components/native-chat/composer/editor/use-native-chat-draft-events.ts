@@ -8,6 +8,7 @@ export function useNativeChatDraftEvents({
   setCaret,
   setActiveSuggestion,
   handleDraftOrCaretChange,
+  onTyped,
   flushDraftAppends,
   flushPendingAttachments,
   draft
@@ -17,6 +18,7 @@ export function useNativeChatDraftEvents({
   setCaret: (caret: number) => void
   setActiveSuggestion: (index: number) => void
   handleDraftOrCaretChange: (text: string, caret: number) => void
+  onTyped?: (text: string) => void
   flushDraftAppends: () => void
   flushPendingAttachments: () => void
 }) {
@@ -27,8 +29,9 @@ export function useNativeChatDraftEvents({
       setCaret(caret)
       handleDraftOrCaretChange(value, caret)
       setActiveSuggestion(0)
+      onTyped?.(value)
     },
-    [setDraft, setCaret, handleDraftOrCaretChange, setActiveSuggestion]
+    [setDraft, setCaret, handleDraftOrCaretChange, setActiveSuggestion, onTyped]
   )
   return {
     onDraftChange,
@@ -41,6 +44,8 @@ export function useNativeChatDraftEvents({
     onImeSettled: (element: NativeChatComposerInput) => {
       if (element.value !== draft) {
         onDraftChange(element.value, element)
+      } else {
+        onTyped?.(element.value)
       }
       flushDraftAppends()
       flushPendingAttachments()

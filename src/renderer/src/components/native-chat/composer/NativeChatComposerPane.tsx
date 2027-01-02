@@ -138,7 +138,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         structuredTransport.sessionPending === true &&
         !structuredTransport.attachmentStagingScope)
 
-    const { picker, orcaCommands, sideChat, sideChatOpening, sideChatSent } =
+    const { picker, orcaCommands, sideChat, sideChatOpening, sideChatSent, onTyped, keepsAsText } =
       useNativeChatComposerCommandPicker({
         mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
         agent,
@@ -234,6 +234,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       resolvePendingImageAttachment: attachments.pendingChips.resolve,
       revealPendingImageAttachment: attachments.revealPendingImageAttachment,
       dropPendingImageAttachment: attachments.dropPendingImageAttachment,
+      keepsAsText,
       pastedTextEditor: structuredTransport ? attachments.scopeEditor : null,
       setNotice
     })
@@ -407,6 +408,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       setCaret,
       setActiveSuggestion,
       handleDraftOrCaretChange: picker.handleDraftOrCaretChange,
+      onTyped,
       flushDraftAppends,
       flushPendingAttachments: attachments.flushPendingAttachments
     })

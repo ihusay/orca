@@ -25383,7 +25383,7 @@
         "noReply": "İlk yanıttan sonra kullanılabilir.",
         "textOnly": "Yan sohbetler yalnızca metin kabul eder. Ekleri kaldırın, ardından yeniden gönderin.",
         "questionNotSent": "{{agent}} sorunuzu almadı",
-        "questionNotSentDetail": "Sorunuz hâlâ bu sohbette. Yeniden denemek için /btw komutunu tekrar gönderin.",
+        "questionNotSentDetail": "Sorunuz hâlâ bu sohbette. Yeniden deneyin.",
         "questionUnconfirmed": "{{agent}}, yan sohbetin sorunuzu aldığını doğrulayamadı",
         "questionUnconfirmedDetail": "Yeniden sormadan önce yan sohbeti kontrol edin. Sorunuz hâlâ bu sohbette.",
         "pendingSwitch": "Yan sohbetler {{target}} kullanıyor. Önce geri dönün veya normal bir mesaj göndererek ajanı değiştirin."

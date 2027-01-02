@@ -25371,7 +25371,7 @@
         "noReply": "Verfügbar nach der ersten Antwort.",
         "textOnly": "Nebenchats akzeptieren nur Text. Anhänge entfernen und erneut senden.",
         "questionNotSent": "{{agent}} hat deine Frage nicht erhalten",
-        "questionNotSentDetail": "Deine Frage ist noch in diesem Chat. /btw erneut senden, um es noch einmal zu versuchen.",
+        "questionNotSentDetail": "Deine Frage ist noch in diesem Chat. Versuche es noch einmal.",
         "questionUnconfirmed": "{{agent}} konnte nicht bestätigen, dass der Nebenchat deine Frage erhalten hat",
         "questionUnconfirmedDetail": "Vor einer erneuten Frage den Nebenchat prüfen. Deine Frage ist noch in diesem Chat.",
         "pendingSwitch": "Nebenchats verwenden {{target}}. Zurückwechseln oder zuerst eine normale Nachricht senden, um den Agenten zu wechseln."

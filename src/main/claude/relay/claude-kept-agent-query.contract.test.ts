@@ -136,6 +136,11 @@ const CALLS: [string, (query: ClaudeKeptAgentQuery) => Promise<unknown>][] = [
   ['mcp_authenticate', (q) => q.mcpAuthenticate('srv')],
   ['mcp_oauth_callback_url', (q) => q.mcpSubmitOAuthCallbackUrl('srv', 'http://127.0.0.1/cb')],
   ['rename_session', (q) => q.renameSession('Title', 'sess-1')],
+  ['side_question', (q) => q.askSideQuestion('Why?')],
+  [
+    'side_question follow-up',
+    (q) => q.askSideQuestion('And then?', { history: [{ question: 'Why?', response: 'So.' }] })
+  ],
   ['set_prompt_suggestions_paused', (q) => q.setPromptSuggestionsPaused(true)],
   ['get_settings', (q) => q.getSettings()],
   ['cancel_async_message', (q) => q.cancelAsyncMessage('uuid-1')]

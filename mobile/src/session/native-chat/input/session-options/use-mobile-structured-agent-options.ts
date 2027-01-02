@@ -298,6 +298,9 @@ export function useMobileStructuredAgentOptions(args: {
     /** The options read says `/usage` can show this chat's account. */
     accountUsageReported:
       conversationSupport?.sessionId === sessionId && conversationSupport.accountUsage,
+    /** The options read says this chat answers `/btw`. */
+    quickQuestionReported:
+      conversationSupport?.sessionId === sessionId && conversationSupport.quickQuestion === true,
     /** Undefined until this fence's options read answers, or from a host that predates it. */
     steering:
       conversationSupport?.sessionId === sessionId && conversationSupport.fence === fence

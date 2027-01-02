@@ -63,6 +63,8 @@ import type {
   SendRecordedResult
 } from './structured-agent-session-send-recorded-params'
 
+import type { AgentSessionQuickQuestionResult } from '../../agent-session/requests/agent-session-quick-question'
+
 export type AgentSessionRevealReply =
   | {
       ok: true
@@ -127,6 +129,7 @@ export type AgentSessionRpcResults = {
   'agentSession.queuedMessagesResume': AgentSessionMutationResult<AgentSessionQueuedMessagesResumeResult>
   'agentSession.queuedMessagesSendAll': AgentSessionMutationResult<AgentSessionQueuedMessagesSendAllResult>
   'agentSession.queuedMessageUpdate': AgentSessionMutationResult<AgentSessionQueuedMessageUpdateResult>
+  'agentSession.quickQuestion': AgentSessionQuickQuestionResult
   'agentSession.readVisual': AgentSessionReadVisualResult
   'agentSession.readVisualImage': AgentSessionReadVisualImageResult
   'agentSession.regenerateName': { accepted: boolean; name?: string; error?: string }

@@ -27,6 +27,10 @@ import {
   writeMobileNativeChatDraftSkills,
   type MobileNativeChatDraftQuestion
 } from './mobile-native-chat-draft-table'
+import {
+  dropMobileQuickQuestion,
+  dropMobileQuickQuestionsExcept
+} from '../../quick-question/mobile-native-chat-quick-question-store'
 import './mobile-native-chat-draft-source'
 import type { MobileNativeChatLaunchDraftSeed } from './use-mobile-native-chat-launch-draft-seed'
 import {
@@ -260,6 +264,7 @@ export function clearMobileNativeChatDraftForSend(
 }
 
 function retireTabText(scope: string): boolean {
+  dropMobileQuickQuestion(scope)
   const typed = userDraft(readMobileNativeChatDraft(scope, null))
   const changed = dropMobileNativeChatDrafts(scope)
   mobileNativeChatLaunchDraftSeeds.delete(scope)
@@ -321,6 +326,8 @@ export function pruneMobileNativeChatTabDrafts(
     ...keptTabIds,
     ...moveReopenedMobileNativeChatDrafts(hostId, worktreeId, listedTabs, keptTabIds)
   ]
+  const prefix = `${hostId}\0${worktreeId}\0`
+  dropMobileQuickQuestionsExcept(prefix, new Set(retained.map((id) => `${prefix}${id}`)))
   let changed = false
   for (const scope of pruneMobileNativeChatTabInputs(hostId, worktreeId, retained)) {
     changed = retireTabText(scope) || changed

@@ -25,6 +25,7 @@ import { applyStructuredAgentSessionLaunchOptionsBatch } from '../options/struct
 
 import type { StructuredAgentSessionOptionsReader } from '../options/structured-agent-session-resting-options'
 import { IN_PROCESS_OPTIONS_READER } from '../options/structured-agent-session-option-observation'
+import { askStructuredAgentSessionQuickQuestion } from '../operations/structured-agent-session-quick-question'
 import { approveStructuredAutoReviewDenial } from '../operations/structured-auto-review-approval'
 import { settleStructuredAgentSessionLateDispatch } from '../operations/structured-agent-session-late-dispatch'
 import {
@@ -230,6 +231,8 @@ export function structuredAgentSessionMutationDelegates(
     regenerateConversationName: (sessionId: string): boolean =>
       context().deps.conversationNaming?.regenerate(sessionId) ?? false,
     setUserConversationName,
+    askQuickQuestion: (input: Parameters<typeof askStructuredAgentSessionQuickQuestion>[1]) =>
+      askStructuredAgentSessionQuickQuestion(attachContext(), input),
     /** Skip on an async question card: saved on the chat, so every device and the status agree.
      *  Only moves forward: a device that has not loaded the newest question cannot bring it back. */
     skipAsyncQuestions: async (sessionId: string, itemId: string) => {

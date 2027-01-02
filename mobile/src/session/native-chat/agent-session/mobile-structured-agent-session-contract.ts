@@ -43,6 +43,7 @@ import type { MobileNativeChatUsageLimit } from '../status/use-mobile-native-cha
 import type { MobileStructuredMcpPanel } from '../mcp/use-mobile-structured-mcp-panel'
 import type { MobileStructuredAccountUsage } from '../usage/use-mobile-structured-account-usage'
 import type { MobileStreamedReply } from '../transcript/ingestion/mobile-streamed-reply'
+import type { MobileStructuredQuickQuestion } from '../quick-question/use-mobile-structured-quick-question'
 import type { MobileChatAttentionRead } from '../status/use-mobile-chat-attention-read'
 import type { MobileStructuredAsyncQuestionSkip } from './use-mobile-structured-async-questions'
 
@@ -75,7 +76,7 @@ export type MobileStructuredHarnessSwitch = {
 
 export type StructuredMobileSession = Omit<
   ReturnType<typeof useMobileStructuredAgentOptions>,
-  'contextUsageSupport' | 'accountUsageReported'
+  'contextUsageSupport' | 'accountUsageReported' | 'quickQuestionReported'
 > &
   ReturnType<typeof useMobileStructuredAgentTurnTiming> & {
     journal: Pick<AgentJournalSnapshot, 'items' | 'submissions'>
@@ -122,6 +123,7 @@ export type StructuredMobileSession = Omit<
     /** Null unless the host manages this agent's MCP servers. */
     mcpPanel: MobileStructuredMcpPanel | null
     accountUsage: MobileStructuredAccountUsage | null
+    quickQuestion: MobileStructuredQuickQuestion | null
     /** "Rewind to here" for the chat's own turn openers; absent where the chat cannot rewind. */
     rewind: AgentSessionRewindSurface | undefined
     /** Why Rewind is unavailable when `rewind` is absent (legacy Codex history, old host, unsupported, connecting). */

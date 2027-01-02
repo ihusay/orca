@@ -48,6 +48,7 @@ import { codexAcquireFailure } from '../../app-server/codex-startup-outcome'
 import { codexSessionLaunchOutgrown } from '../launch/codex-background-compaction'
 import { openCodexStart, recoverCodexRewindAtStart } from './codex-structured-start-verdict'
 import { CodexComposerPredictions } from '../turns/codex-composer-predictions'
+import { codexQuickQuestion } from '../turns/codex-quick-question'
 import { codexHoldsLiveProviderProcess } from './codex-live-provider-process'
 import { prepareCodexSessionDelete } from './codex-structured-session-close'
 import * as cliFreshness from '../launch/codex-launched-cli-freshness'
@@ -98,6 +99,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
   )
   approveAutoReviewDenial = approveCodexAutoReviewDenial(this.sessions)
   readonly mcpApps = createCodexMcpApps(this.sessions)
+  readonly quickQuestion = codexQuickQuestion((id) => this.session(id))
 
   supportsLocation = supportsCodexStructuredLocation
   catchUpGoneRun = codexGoneRun.catchUpCodexGoneRun

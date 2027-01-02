@@ -173,7 +173,8 @@ export class StructuredAgentSessionHost {
       serialize: (sessionId, task) => this.serialize(sessionId, task),
       open: (id) => this.conversationDelivery.open(id, { signal: this.lifetime.signal }),
       // In-flight starts count as execution before a child is indexed.
-      deliveryActive: (id) => this.runtimeState.hasDeliveryWork(id),
+      deliveryActive: (id) =>
+        this.runtimeState.hasDeliveryWork(id) || this.runtimeState.answersQuickQuestion(id),
       closeStatus: usageLimit.closeStatus(() => this.usageLimitContinue, this.tabs),
       childWorkOpen: this.clientDelivery.childWorkOpen,
       tellTurnEnd: this.clientDelivery.reobserveTurnEnd,

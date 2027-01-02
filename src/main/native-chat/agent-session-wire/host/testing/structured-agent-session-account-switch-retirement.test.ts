@@ -98,6 +98,33 @@ it('does not lose a turn-completion edge that lands while the initial switch che
   await eventually(() => expect(chat.child()).toBeNull())
 })
 
+// A quick question runs beside the chat's queue, so it can begin while the switch is still deciding.
+it('keeps the agent for a quick question asked while the switch reads work, then lets it go', async () => {
+  const chat = await idleSavedAccountChat()
+  const { host } = chat.rig
+  const answer = Promise.withResolvers<string>()
+  Object.assign(host.deps.agents.registration('claude')!.adapter, {
+    quickQuestion: () => answer.promise
+  })
+  const running = chat.child()
+  const { journal } = host.collaboratorsForTests().sessions.get(SESSION)!
+  let asked: Promise<unknown> | undefined
+  const readWork = journal.reads.work
+  journal.reads.work = async (request) => {
+    const read = await readWork(request)
+    asked ??= host.mutations.askQuickQuestion({ sessionId: SESSION, question: 'Why?', history: [] })
+    return read
+  }
+
+  chat.select('account-b')
+  await chat.moveChats()
+  expect(asked).toBeDefined()
+  expect(chat.child()).toBe(running)
+  answer.resolve('Because.')
+  await expect(asked).resolves.toEqual({ status: 'answered', answer: 'Because.' })
+  await eventually(() => expect(chat.child()).toBeNull())
+})
+
 async function switchNotices(chat: Awaited<ReturnType<typeof idleSavedAccountChat>>) {
   const { host } = chat.rig
   const child = chat.child()!

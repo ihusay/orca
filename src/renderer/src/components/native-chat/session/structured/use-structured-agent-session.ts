@@ -276,6 +276,7 @@ export function useStructuredAgentSession(
     // Clear and compact are, like a rewind, for a Member's own chats.
     conversationCommands: rewind.memberReason ? undefined : options.conversationCommands,
     accountUsage: options.accountUsage,
+    quickQuestion: options.quickQuestion,
     compactInstructions: options.compactInstructions,
     ...structuredConversationCommandRunner({
       agentName,

@@ -199,6 +199,10 @@ export function NativeChatPaneFileDropSurface({
     null
   const claimForTarget = useCallback(
     (target: EventTarget | null): NativeChatPaneDropClaim | null => {
+      // The quick question's card takes text only, and the chat's box is not where the drop aimed.
+      if (target instanceof Element && target.closest('[data-native-chat-quick-question]')) {
+        return null
+      }
       const scope =
         target instanceof Element
           ? target.closest<HTMLElement>('[data-native-chat-composer-scope]')?.dataset

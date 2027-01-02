@@ -252,6 +252,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'agentSession.queuedMessageUpdate': CALLERS_10,
   'agentSession.queuedMessagesResume': CALLERS_10,
   'agentSession.queuedMessagesSendAll': CALLERS_10,
+  'agentSession.quickQuestion': CALLERS_10,
   'agentSession.readVisual': CALLERS_10,
   'agentSession.readVisualImage': CALLERS_10,
   'agentSession.regenerateName': CALLERS_9,

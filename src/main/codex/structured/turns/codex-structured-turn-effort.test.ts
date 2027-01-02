@@ -526,7 +526,8 @@ async function savedCodexChat(
   }
   const agents = {
     definition: () => CODEX_STRUCTURED_AGENT,
-    capabilities: () => CODEX_STRUCTURED_AGENT.capabilities
+    capabilities: () => CODEX_STRUCTURED_AGENT.capabilities,
+    registration: () => undefined
   }
   const context = {
     serialize: async () => ({ options: null }),

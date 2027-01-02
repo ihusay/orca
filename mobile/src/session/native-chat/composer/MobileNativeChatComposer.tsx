@@ -55,6 +55,7 @@ import { useMobileNativeChatComposerRail } from './field/use-mobile-native-chat-
 import { useMobileNativeChatSteerChordPreview } from './field/use-mobile-native-chat-steer-chord-preview'
 import { useMobileNativeChatComposerGoalMode } from './commands/use-mobile-native-chat-composer-goal-mode'
 import { useMobileNativeChatOrcaCommands } from './commands/use-mobile-native-chat-orca-commands'
+import { useMobileNativeChatQuickQuestion } from '../quick-question/use-mobile-native-chat-quick-question'
 import type { MobileNativeChatComposerProps as Props } from './mobile-native-chat-composer-props'
 import { MobileNativeChatMcpTray } from '../mcp/MobileNativeChatMcpTray'
 import { MobileNativeChatQuoteTab } from './quotes/MobileNativeChatQuoteTab'
@@ -136,20 +137,23 @@ export function MobileNativeChatComposer({
   const files = structured?.files ?? NO_FILES
   const attachmentCount = attachments.length + files.length
   const hidden = useMobileNativeChatHiddenCharacters(draftScopeKey, value, attachmentCount)
-  const onWebPaste = mobileNativeChatComposerPasteHandler({
-    disabled: disabled || offline || editSession?.locked === true,
-    onPasteImages,
-    onAttachPastedText: hidden.stripping(structured?.onAttachPastedText)
-  })
   // Only a structured chat's sends reach the host's mention context, as on the desktop.
   const mentionBots = useMobileNativeChatMentionBots(!roomMentions && structured !== null)
   const goal = useMobileNativeChatComposerGoalMode(structured, !!editSession, sendSurfaceId)
-  const orca = useMobileNativeChatOrcaCommands({
-    structured,
-    agent,
-    sendSurfaceId,
-    editing: editSession !== undefined,
-    clearDraft: () => onChangeText('')
+  const clearDraft = () => onChangeText('')
+  const commandBox = { structured, agent, sendSurfaceId, clearDraft, editing: !!editSession }
+  const orca = useMobileNativeChatOrcaCommands(commandBox)
+  const quick = useMobileNativeChatQuickQuestion({
+    ...commandBox,
+    offered: orca.catalog?.quickQuestion === true,
+    isWorking: stop !== null,
+    attached: attachmentCount > 0 || isAttaching
+  })
+  const onWebPaste = mobileNativeChatComposerPasteHandler({
+    disabled: disabled || offline || editSession?.locked === true,
+    onPasteImages,
+    onAttachPastedText: hidden.stripping(structured?.onAttachPastedText),
+    keepsAsText: quick.isQuestion
   })
   const menu = useMobileNativeChatComposerMenu({
     value,
@@ -174,6 +178,7 @@ export function MobileNativeChatComposer({
     onPickOrcaCommand: editSession ? undefined : orca.onPickCommand,
     editing: editSession !== undefined,
     goalMode: goal.menu,
+    takeQuickQuestion: quick.take,
     agent,
     structuredCatalog: orca.catalog,
     interactionModeSupported:
@@ -204,12 +209,11 @@ export function MobileNativeChatComposer({
     placeCaret: menu.placeCaret,
     onInserted: (draft, partial) => holdToTalk.noteInserted(draft, partial)
   })
-  const delivery = useMobileNativeChatComposerSend({
+  const { sending, ...delivery } = useMobileNativeChatComposerSend({
     sendSurfaceId,
     getSendCompletionGeneration,
     getComposerEditGeneration
   })
-  const sending = delivery.sending
   const chatQuotes = useMobileNativeChatQuotes()
   const quotes = editSession || readOnly ? null : chatQuotes
   const quotedDraft = useMobileNativeChatQuotedDraft({
@@ -258,8 +262,9 @@ export function MobileNativeChatComposer({
       !canSend ||
       delivery.inFlight() ||
       // Before goal mode too, so an Orca command never becomes an objective.
+      quick.consume(value) ||
       orca.consume(value) ||
-      goal.consumeBareGoal(value, () => onChangeText(''))
+      goal.consumeBareGoal(value, clearDraft)
     ) {
       return
     }
@@ -342,16 +347,13 @@ export function MobileNativeChatComposer({
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const queuesAlt = !editSession && followUp?.offersChoice === true && followUp.action === 'steer'
-  const chordFields = {
+  const steerChord = useMobileNativeChatSteerChordPreview({
     root: groupRef,
     value,
     draftScopeKey,
     attachmentCount: carriedCount,
     structured,
-    agent
-  }
-  const steerChord = useMobileNativeChatSteerChordPreview({
-    ...chordFields,
+    agent,
     snapshot: sessionOptions?.controller.snapshot,
     followUp: editSession ? null : followUp,
     steerHead: editSession ? undefined : headChord,
@@ -383,6 +385,7 @@ export function MobileNativeChatComposer({
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
         {goal.strip}
+        {quick.card}
         {readOnly ? (
           <MobileNativeChatQuoteTab />
         ) : (
@@ -419,7 +422,7 @@ export function MobileNativeChatComposer({
                 {...{ collapsed, fieldPlaceholder, mentionBots, draftScopeKey, onWebPaste }}
                 promptSuggestion={composerPromptSuggestion}
                 onAcceptSuggestion={menu.acceptSuggestion}
-                roomMentions={roomMentions}
+                {...{ roomMentions, editable }}
                 value={menu.display.text}
                 skillToken={menu.skillToken}
                 onChangeText={menu.onFieldChange}
@@ -449,7 +452,6 @@ export function MobileNativeChatComposer({
                   dictation.readSelection(menu.dictationAnchor(e))
                   menu.onSelectionChange(e.nativeEvent.selection)
                 }}
-                editable={editable}
               />
             </Animated.View>
             <View

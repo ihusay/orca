@@ -68,6 +68,8 @@ export function useNativeChatPastedTextFile(args: {
   insertTypedText: (text: string) => boolean
   setNotice: (notice: string | null, errorText?: string) => void
   longPasteThreshold?: number
+  /** A draft the box hands on as text, such as a `/btw` question, never becomes a file. */
+  keepsAsText?: (draft: string) => boolean
 }): (text: string) => boolean {
   const {
     scopeKey,
@@ -75,7 +77,8 @@ export function useNativeChatPastedTextFile(args: {
     resolveAttachmentOwner,
     insertTypedText,
     setNotice,
-    longPasteThreshold
+    longPasteThreshold,
+    keepsAsText
   } = args
   return useCallback(
     (pasted: string): boolean => {
@@ -98,10 +101,11 @@ export function useNativeChatPastedTextFile(args: {
         return landed(insertTypedText(text))
       }
       const { value, selectionStart, selectionEnd } = input
-      const tooLarge = nativeChatDraftTooLarge(
-        scopeKey,
-        `${value.slice(0, selectionStart ?? 0)}${text}${value.slice(selectionEnd ?? 0)}`
-      )
+      const draft = `${value.slice(0, selectionStart ?? 0)}${text}${value.slice(selectionEnd ?? 0)}`
+      if (keepsAsText?.(draft)) {
+        return landed(insertTypedText(text))
+      }
+      const tooLarge = nativeChatDraftTooLarge(scopeKey, draft)
       const long = isNativeChatLongPaste(text, longPasteThreshold)
       const owner = resolveAttachmentOwner()
       const target =
@@ -170,6 +174,14 @@ export function useNativeChatPastedTextFile(args: {
       )
       return true
     },
-    [insertTypedText, longPasteThreshold, resolveAttachmentOwner, scopeEditor, scopeKey, setNotice]
+    [
+      insertTypedText,
+      keepsAsText,
+      longPasteThreshold,
+      resolveAttachmentOwner,
+      scopeEditor,
+      scopeKey,
+      setNotice
+    ]
   )
 }

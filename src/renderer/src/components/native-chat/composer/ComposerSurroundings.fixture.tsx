@@ -1,4 +1,8 @@
 import { useRef } from 'react'
+import {
+  QuickQuestionFixtureCard,
+  type QuickQuestionFixtureState
+} from '../quick-question/quick-question-card-fixture'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
@@ -43,6 +47,8 @@ type Scene = {
   zh?: boolean | 'zh-Hant'
   /** Override which tray rows appear (for 1-row, 2-row, 4-row stack coverage). */
   trayRows?: { tasks?: boolean; goal?: boolean; mcp?: boolean; queue?: boolean }
+  /** An open `/btw` card, the row nearest the message box. */
+  quick?: QuickQuestionFixtureState
   /** Dictated words showing in the message box before they land. */
   dictating?: string
 }
@@ -178,7 +184,8 @@ function scene(
     endedShares = false,
     zh = false,
     trayRows,
-    dictating
+    dictating,
+    quick
   }: Scene
 ) {
   const showTasks = trayRows ? Boolean(trayRows.tasks) : !bare
@@ -212,6 +219,7 @@ function scene(
                   goal: showGoal ? goal : undefined,
                   mcp: showMcp ? mcpRow : undefined,
                   find: bare ? undefined : (rootRef) => <FindBar rootRef={rootRef} />,
+                  quickQuestion: quick ? <QuickQuestionFixtureCard state={quick} /> : undefined,
                   queued: 2,
                   tasks: showTasks,
                   hosted: true,
@@ -323,3 +331,12 @@ const spoken = 'Check where returnTo gets dropped, then go back to the page you 
 export const dictating320 = scene(320, { usage: back, dictating: spoken })
 export const dictating390 = scene(390, { usage: back, dictating: spoken })
 export const dictating720 = scene(720, { usage: back, dictating: spoken })
+const calm = { usage: back, stopped: false } as const
+export const quickEmpty390 = scene(390, { ...calm, bare: true, quick: 'empty' })
+export const quickAsking390 = scene(390, { ...calm, bare: true, quick: 'asking' })
+export const quickAnswered320 = scene(320, { ...calm, quick: 'answered' })
+export const quickAnswered390 = scene(390, { ...calm, quick: 'answered' })
+export const quickAnswered720 = scene(720, { ...calm, quick: 'answered' })
+export const quickFollowUp720 = scene(720, { ...calm, bare: true, quick: 'followUp' })
+export const quickFailed320 = scene(320, { ...calm, bare: true, quick: 'failed' })
+export const quickLimit390 = scene(390, { usage: limitHit, quick: 'answered' })

@@ -36,7 +36,9 @@ export type NativeChatSideChat = {
   finishedForkItemId: string | null
   /** Starts one; the reason when it can't start now, else whether it started (with a question:
    *  whether the question went out). */
-  open: (question: string) => Promise<{ refused: string } | { started: boolean }>
+  open: (
+    question: string
+  ) => Promise<{ refused: string } | { started: boolean; sessionId?: string }>
   /** The transcript's newest response that offers Fork, as drawn; null once it draws nothing. */
   reportForkPoint: (point: NativeChatSideChatForkPoint | null) => void
 }
@@ -100,7 +102,12 @@ export function useNativeChatSideChat(
           return { refused: notReadyReason }
         }
         const outcome = await fork.request(finishedForkItemId, text ? { question: text } : {})
-        return { started: text ? outcome?.question === 'sent' : outcome?.chat !== undefined }
+        return {
+          started: text
+            ? outcome?.question === 'sent'
+            : outcome?.chat !== undefined && !outcome.unconfirmed,
+          ...(outcome?.chat ? { sessionId: outcome.chat.sessionId } : {})
+        }
       }
     }
   }, [fork, point, reportForkPoint, t])

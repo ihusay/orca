@@ -8,6 +8,7 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { pasteTextIntoTextControl } from '@/lib/text-input/paste/text-control-paste'
 import { TEXT_CONTROL_PASTE_MAX_BYTES } from '@/lib/text-input/paste/text-control-paste-model'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
+import { nativeChatQuickQuestionInputAt } from '../quick-question/native-chat-quick-question-input'
 import { pasteNativeChatPlainTextOnMacChord } from './native-chat-plain-text-paste-chord'
 
 type NativeChatPasteBridgeRefs = {
@@ -75,6 +76,19 @@ export function useNativeChatPasteBridge({
         }
         return
       }
+      const quickInput = nativeChatQuickQuestionInputAt(event.target)
+      if (quickInput) {
+        const text = event.clipboardData?.getData('text/plain')
+        event.preventDefault()
+        quickInput.focus()
+        if (text) {
+          void pasteTextIntoTextControl(quickInput, text, {
+            source: 'programmatic',
+            canContinue: () => quickInput.isConnected
+          })
+        }
+        return
+      }
       const composer = nativeChatComposerDestination(rootRef.current, composerRef.current)
       if (composer) {
         composer.handlePasteEvent(event)
@@ -115,6 +129,12 @@ export function useNativeChatPasteBridge({
         !root.contains(activeElement) ||
         activeElement instanceof HTMLIFrameElement
       ) {
+        return
+      }
+      const quickInput = nativeChatQuickQuestionInputAt(activeElement)
+      if (quickInput) {
+        // Left unclaimed: the paste then goes to the focused field, as it does when the field had it already.
+        quickInput.focus()
         return
       }
       const answerInput = questionAnswerInputRef?.current

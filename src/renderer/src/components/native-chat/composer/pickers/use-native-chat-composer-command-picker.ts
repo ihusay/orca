@@ -51,6 +51,10 @@ export function useNativeChatComposerCommandPicker(
   sideChatOpening: (draft: string) => boolean
   /** The draft is the side question whose Send is opening that fork. */
   sideChatSent: (draft: string) => boolean
+  /** Runs after each edit in the box; `/btw ` moves from there to the quick question's own. */
+  onTyped: ((draft: string) => void) | undefined
+  /** A `/btw ` draft, which a long paste therefore leaves as text. */
+  keepsAsText: ((draft: string) => boolean) | undefined
 } {
   const { structuredTransport, editor, setNotice, mode, room, ...pickerArgs } = args
   const { agent, terminalTabId } = pickerArgs
@@ -131,7 +135,12 @@ export function useNativeChatComposerCommandPicker(
     editor,
     setNotice
   })
-  const side = useNativeChatSideChatCommand({ structuredTransport, picker, editor })
+  const side = useNativeChatSideChatCommand({
+    structuredTransport,
+    picker,
+    editor,
+    isComposing: pickerArgs.isComposing
+  })
   // `/btw` and `/resume` never collide, so each draft and pick has at most one owner.
   const { consume: sideConsume, matchesDraft: sideMatches, interceptPick: sideIntercept } = side
   const {
@@ -152,6 +161,8 @@ export function useNativeChatComposerCommandPicker(
     orcaCommands,
     sideChat: mode === undefined && structuredTransport?.sideChat !== undefined,
     sideChatOpening: side.opening,
-    sideChatSent: side.sent
+    sideChatSent: side.sent,
+    onTyped: mode === undefined ? side.take : undefined,
+    keepsAsText: mode === undefined ? side.isQuickQuestion : undefined
   }
 }

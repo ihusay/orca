@@ -9,6 +9,7 @@ import {
   withProviderDiagnostic
 } from '#shared/agent-session/failures/agent-session-failure'
 import { errorMessage } from '#shared/errors/error-message'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import * as appControls from './claude-agent-sdk-mcp-app-controls'
 
 export class ClaudeControlRequestError extends Error {
@@ -96,6 +97,22 @@ export function claudeQuerySessionRenamer(
   const rename = 'renameSession' in query ? query.renameSession : null
   return typeof rename === 'function'
     ? (title, sessionId): unknown => rename.call(query, title, sessionId)
+    : null
+}
+
+export type ClaudeSideQuestionExchange = { question: string; response: string }
+type ClaudeSideQuestionOptions = {
+  history?: readonly ClaudeSideQuestionExchange[]
+  signal?: AbortSignal
+}
+
+// askSideQuestion sends `side_question` (the CLI's `/btw`) but is absent from Query's declaration.
+function claudeQuerySideQuestion(
+  query: ClaudeControlQuery
+): ((question: string, options: ClaudeSideQuestionOptions) => unknown) | null {
+  const ask = 'askSideQuestion' in query ? query.askSideQuestion : null
+  return typeof ask === 'function'
+    ? (question, options): unknown => ask.call(query, question, options)
     : null
 }
 
@@ -252,6 +269,11 @@ export type ClaudeControlSurface = {
   getContextUsage: (options?: ClaudeControlOptions) => Promise<unknown>
   /** Names `sessionId` as the user's rename; refused once the CLI has moved to another session. */
   renameSession: (title: string, sessionId: string, options?: ClaudeControlOptions) => Promise<void>
+  /** The CLI's `/btw`: answered beside the turn and written to no transcript; null without an answer. */
+  askSideQuestion?: (
+    question: string,
+    options?: ClaudeControlOptions & ClaudeSideQuestionOptions
+  ) => Promise<string | null>
   /** The `/mcp` panel's requests; test connections leave it out. */
   mcp?: ClaudeMcpControls
   /** Stops or restarts the CLI generating prompt suggestions; a new process starts unpaused. */
@@ -324,6 +346,31 @@ export function createClaudeControlSurface(query: ClaudeControlQuery): ClaudeCon
         },
         options?.timeoutMs
       ).then(() => {}),
+    askSideQuestion: async (question, options = {}) => {
+      // A timeout also withdraws the question, so the CLI stops working on an answer nobody reads.
+      const expired = new AbortController()
+      const { history, signal, timeoutMs } = options
+      try {
+        const answer = await run(
+          'side_question',
+          (query) => {
+            const ask = claudeQuerySideQuestion(query)
+            return ask
+              ? Promise.resolve(
+                  ask(question, {
+                    ...(history ? { history } : {}),
+                    signal: signal ? AbortSignal.any([signal, expired.signal]) : expired.signal
+                  })
+                )
+              : missingClaudeControl('side_question')
+          },
+          timeoutMs
+        )
+        return isPlainRecord(answer) && typeof answer.response === 'string' ? answer.response : null
+      } finally {
+        expired.abort()
+      }
+    },
     setPromptSuggestionsPaused: (paused, options) =>
       run(
         'set_prompt_suggestions_paused',

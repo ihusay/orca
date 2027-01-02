@@ -63,6 +63,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     deliveryOrder: StructuredAgentSessionDeliveryOrder
     startFlights: StructuredAgentSessionDeliveryLoopDeps['startFlights']
     reconcileLeases?: (sessionId?: string) => Promise<unknown>
+    answersQuickQuestion: (sessionId: string) => boolean
   }
   sessions: Map<string, StructuredAgentSessionHostSession>
   serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
@@ -97,7 +98,8 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     deps,
     sessions,
     readChildWork: input.clientDelivery.readChildWork,
-    childWorkOpen: input.clientDelivery.childWorkOpen
+    childWorkOpen: input.clientDelivery.childWorkOpen,
+    answersQuickQuestion: (id: string) => runtimeState.answersQuickQuestion(id)
   }
   const retainedWork = (id: string, continuingId?: string) =>
     retainedStructuredAgentSessionWork(workSources, id, continuingId)

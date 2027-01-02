@@ -43,7 +43,11 @@ function readOptionsWith(getRecord: () => AgentSessionConversationView, onCtx?: 
     models: [{ id: modelOf(agent), label: agent, isDefault: true }]
   })
   const journal = { physicalCursor: () => ({ epoch: 'saved', sequence: 0 }), reads }
-  const agents = { definition: def, capabilities: (a: string) => def(a).capabilities }
+  const agents = {
+    definition: def,
+    capabilities: (a: string) => def(a).capabilities,
+    registration: () => undefined
+  }
   const logger = { warn: noop, info: noop, error: noop, debug: noop }
   const store = { getConversation: getRecord, getRecord }
   const deps = { adapter: {}, agents, logger, store, modelCatalog: { captureRead: noop, read } }

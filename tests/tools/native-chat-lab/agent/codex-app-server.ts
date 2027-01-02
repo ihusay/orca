@@ -95,6 +95,22 @@ export function runCodex({ workspace, openChat }: LabProgram): void {
   }
 
   const rpc = serveJsonRpc({}, (method, params) => {
+    // `/btw` names the newest turn, then samples it; "fail" in the question shows the card's error.
+    if (method === 'thread/turns/list' && params.itemsView === 'notLoaded') {
+      return { data: [{ id: 'lab-turn', items: [], status: 'completed' }], nextCursor: null }
+    }
+    const question = asText(params.prompt).split('Side question: ').slice(1).at(-1)
+    if (method === 'thread/sample' && question !== undefined) {
+      if (/\bfail\b/i.test(question)) {
+        throw new RpcError(-32603, 'The model is overloaded.')
+      }
+      const earlier = asText(params.prompt).split('\nYour answer: ').length - 1
+      return {
+        sourceTurnId: 'lab-turn',
+        responseId: randomUUID(),
+        text: `You asked **${question}**, with ${earlier} earlier answers.`
+      }
+    }
     const fact = FACTS[method]
     if (fact) {
       return fact()

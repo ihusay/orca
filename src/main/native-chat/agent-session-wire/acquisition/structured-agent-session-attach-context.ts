@@ -28,7 +28,7 @@ export type StructuredAgentSessionAttachContext = {
   sessions: Map<string, StructuredAgentSessionHostSession> &
     Pick<
       StructuredAgentSessionConversations,
-      'observeSettledTurns' | 'snapshotSource' | 'observeConversationPublications'
+      'observeSettledTurns' | 'snapshotSource' | 'observeConversationPublications' | 'touch'
     >
   subscribers: Pick<
     AgentSessionSubscribers,

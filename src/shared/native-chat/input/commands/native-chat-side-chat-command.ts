@@ -1,4 +1,5 @@
-// `/side` and its alias `/btw`: ask a side question in a fork beside the chat, shared by desktop and phone.
+// `/side` asks in a fork beside the chat. `/btw` is answered here where the agent can, else it is `/side`.
+// Shared by desktop and phone.
 
 import type { SlashCommandSuggestion } from './native-chat-slash-commands'
 import {
@@ -47,6 +48,20 @@ export function parseNativeChatSideChatDraft(draft: string): { question: string 
 /** The `/side` or `/btw` command token of a side-chat draft (including after quotes), or null. */
 export function nativeChatSideChatCommandToken(draft: string): string | null {
   return matchSideChatCommand(draft)?.token ?? null
+}
+
+/** Whether the draft's command is `/btw`, which a quick question answers; `/side` always opens a chat. */
+export function isNativeChatQuickQuestionDraft(draft: string): boolean {
+  return nativeChatSideChatCommandToken(draft)?.toLowerCase() === '/btw'
+}
+
+/** What a just typed or picked `/btw ` moves to the quick question's own box, leading quotes included;
+ *  null while the token is still being written. */
+export function nativeChatQuickQuestionMove(draft: string): string | null {
+  const command = matchSideChatCommand(draft)
+  return command && command.tokenEnd < draft.length && isNativeChatQuickQuestionDraft(draft)
+    ? (parseNativeChatSideChatDraft(draft)?.question ?? '')
+    : null
 }
 
 /** The leading slash token (after optional whitespace) or quote-prefixed `/side`/`/btw` token and its offset. */
@@ -149,11 +164,19 @@ export function isNativeChatPickedSkillDraft(
 /** Orca's rows replace the agent's own `side` and `btw`; while unavailable they say why. */
 export function withNativeChatSideChatCommands(
   commands: readonly SlashCommandSuggestion[],
-  copy: { side: string; btw: string; argumentHint: string; unavailableReason: string | null }
+  copy: {
+    side: string
+    btw: string
+    argumentHint: string
+    unavailableReason: string | null
+    /** `/btw` is answered here, so a side chat that can't start yet doesn't hold it. */
+    btwAnswersHere?: boolean
+  }
 ): SlashCommandSuggestion[] {
   const rows = NATIVE_CHAT_SIDE_CHAT_COMMANDS.map((name): SlashCommandSuggestion => ({
     name,
-    description: copy.unavailableReason ?? copy[name],
+    description:
+      name === 'btw' && copy.btwAnswersHere ? copy.btw : (copy.unavailableReason ?? copy[name]),
     argumentHint: copy.argumentHint,
     orcaOwned: true
   }))

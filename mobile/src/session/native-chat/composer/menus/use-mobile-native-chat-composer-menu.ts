@@ -79,6 +79,8 @@ export function useMobileNativeChatComposerMenu(input: {
   skillsOnly?: boolean
   /** Picking `/goal` enters goal mode instead of inserting the command; an edit has no goal mode. */
   goalMode?: { hostSetsGoals: boolean; enter?: () => void }
+  /** A draft that is now `/btw ` and its words goes to the quick question's own box; false keeps it here. */
+  takeQuickQuestion?: (draft: string) => boolean
   /** The field's text after an edit, without hidden characters the edit put in (a paste). */
   stripFieldEdit?: (before: string, after: string) => string
   focusField: () => void
@@ -117,6 +119,12 @@ export function useMobileNativeChatComposerMenu(input: {
       return
     }
     const draft = skillToken ? draftAfterSkillEdit(value, edit.draft, skillToken) : edit.draft
+    if (input.takeQuickQuestion?.(draft)) {
+      setMenuKind(null)
+      // A paste into an empty field leaves the draft empty before and after; the caret makes the field re-read it.
+      placeCaret(0)
+      return
+    }
     setDraft(draft)
     const caret = draft !== edit.draft ? 0 : edit.caret
     if (caret !== null) {
@@ -272,6 +280,9 @@ export function useMobileNativeChatComposerMenu(input: {
       return
     }
     const next = applyPickerSuggestion(value, cursor, row)
+    if (row.kind === 'command' && row.orcaOwned && input.takeQuickQuestion?.(next.draft)) {
+      return
+    }
     // A skill at the start becomes the leading chip; mid-prompt it stays plain text like desktop.
     const leadingSkill =
       row.kind === 'skill' && next.insertedToken && next.caret === row.token.length + 1

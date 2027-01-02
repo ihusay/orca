@@ -107,6 +107,7 @@ export async function sendCodexLeaseRequest(
     method === 'turn/start' && typeof params?.threadId === 'string' ? params.threadId : null
   const callerTimed = opensThread || turnThreadId !== null
   let callerGone = false
+  let requestId: number | string | undefined
   const via =
     (METADATA_READS.has(method) &&
       host.relay?.metadataReads(() => owner.open && !owner.handedOff)) ||
@@ -115,7 +116,10 @@ export async function sendCodexLeaseRequest(
     method,
     opensThread ? withLeaseTag(params, owner.id, owner.chatEnv) : params,
     {
-      onRequestId: options.onRequestId,
+      onRequestId: (id) => {
+        requestId = id
+        options.onRequestId?.(id)
+      },
       // Opens stay untimed at the transport; turn/starts keep a 120 s ceiling so heard-but-unanswered
       // starts cannot retain dispatcher waiters or lease closures indefinitely.
       timeoutMs: opensThread
@@ -184,6 +188,10 @@ export async function sendCodexLeaseRequest(
     const giveUp = (error: Error): void => {
       callerGone = true
       clearTimeout(timer)
+      // The lease takes no more requests by now, and the server would answer to nobody.
+      if (method === 'thread/sample' && requestId !== undefined) {
+        void host.connection.request('thread/sample/cancel', { requestId }).catch(() => {})
+      }
       owner.outstanding.delete(giveUp)
       reject(error)
     }

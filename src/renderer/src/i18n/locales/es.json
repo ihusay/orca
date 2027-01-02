@@ -24361,7 +24361,7 @@
         "noReply": "Disponible después de la primera respuesta.",
         "textOnly": "Los chats laterales solo admiten texto. Quita los archivos adjuntos y vuelve a enviarlo.",
         "questionNotSent": "{{agent}} no recibió tu pregunta",
-        "questionNotSentDetail": "Tu pregunta sigue en este chat. Vuelve a enviar /btw para reintentarlo.",
+        "questionNotSentDetail": "Tu pregunta sigue en este chat. Inténtalo de nuevo.",
         "questionUnconfirmed": "{{agent}} no pudo confirmar que el chat lateral recibiera tu pregunta",
         "questionUnconfirmedDetail": "Revisa el chat lateral antes de volver a preguntar. Tu pregunta sigue en este chat.",
         "pendingSwitch": "Los chats laterales usan {{target}}. Vuelve a ese agente o envía primero un mensaje normal para cambiar de agente."

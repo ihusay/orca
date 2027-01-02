@@ -24,6 +24,7 @@ import {
 
 import { ownerAcceptsClipboardImage } from './native-chat-clipboard-image-save'
 import { nativeChatDraftScopeSupportsStagedRemoteUploads } from '@/store/native-chat/drafts/native-chat-draft-scope'
+import { readNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { currentDraftScope } from '@/store/native-chat/drafts/native-chat-launch-draft-source'
 import { readRuntimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { AGENT_SESSION_ATTACHMENTS_RUNTIME_CAPABILITY } from '#shared/agent-session/capabilities/agent-session-runtime-capabilities'
@@ -67,6 +68,7 @@ export function useNativeChatComposerPaste({
   revealPendingImageAttachment,
   dropPendingImageAttachment,
   insertTypedText,
+  keepsAsText,
   setCaret,
   setNotice
 }: UseNativeChatComposerPasteArgs) {
@@ -103,6 +105,13 @@ export function useNativeChatComposerPaste({
     canPaste,
     dropImagePaste
   })
+
+  const staysText = useCallback(
+    (): boolean =>
+      attachmentScopeKey !== undefined &&
+      keepsAsText?.(readNativeChatComposerDraft(attachmentScopeKey).text) === true,
+    [attachmentScopeKey, keepsAsText]
+  )
 
   const handlePaste = useCallback(
     (event: ClipboardEventLike) => {
@@ -149,7 +158,7 @@ export function useNativeChatComposerPaste({
             if (read.text && canPaste()) {
               insertTypedText(read.text)
             }
-            if (read.text && runtimeHostKnownToLackAttachments(macOwner)) {
+            if (read.text && (staysText() || runtimeHostKnownToLackAttachments(macOwner))) {
               dropImagePaste(primary.chipId)
               return
             }
@@ -179,7 +188,7 @@ export function useNativeChatComposerPaste({
           setNativeChatPasteFailure(setNotice, error)
         }
       }
-      if (!images) {
+      if (!images || (text && staysText())) {
         return
       }
       const owner = resolveAttachmentOwner()
@@ -249,7 +258,8 @@ export function useNativeChatComposerPaste({
       startClipboardCandidateChips,
       saveClipboardImage,
       setCaret,
-      setNotice
+      setNotice,
+      staysText
     ]
   )
 
@@ -288,6 +298,9 @@ export function useNativeChatComposerPaste({
       // Text belongs to the editor even when the attachment host is unavailable.
       const besideText = gesture?.besideText ?? ((insert: () => void) => insert())
       besideText(() => insertCapturedText(read?.text ?? ''))
+      if (read?.text && staysText()) {
+        return
+      }
       if (!ownerAcceptsClipboardImage(owner)) {
         if (read?.hasImage && canPaste()) {
           setNotice(
@@ -328,7 +341,8 @@ export function useNativeChatComposerPaste({
     saveClipboardImage,
     showPasteUnavailable,
     resolveAttachmentOwner,
-    setNotice
+    setNotice,
+    staysText
   ])
 
   return { handlePaste, pasteFromClipboard, startImageChip, saveClipboardImage, canPaste }

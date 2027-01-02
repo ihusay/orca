@@ -112,6 +112,7 @@ export function useStructuredAgentSessionOptionState(args: {
             commands: acceptedSupport.result.conversationCommands,
             compactInstructions: acceptedSupport.result.compactInstructions === true,
             accountUsage: acceptedSupport.result.accountUsage,
+            quickQuestion: acceptedSupport.result.quickQuestion,
             threadGoal: acceptedSupport.result.threadGoal,
             reportedThreadGoal: acceptedSupport.result.reportedThreadGoal,
             contextUsage: acceptedSupport.result.contextUsage,

@@ -88,23 +88,19 @@ export function MessageBox({
   const [fieldHeight, setFieldHeight] = useState(0)
   const contentHeight = useTextInputContentHeight(ref, value)
   const hasActions = leading !== undefined || trailing !== undefined || onSend !== undefined
+  // A box with its own controls is the chat composer; a bare one is a grouped row, like TextField.
+  const isForm = !hasActions && !inline
   const lineHeight = large ? LARGE_LINE_HEIGHT : COMPOSER_LINE_HEIGHT
   const minHeight = lines
     ? linesHeight(lines.min, lineHeight)
-    : hasActions
-      ? MESSAGE_MIN_HEIGHT
-      : FORM_MESSAGE_MIN_HEIGHT
+    : isForm
+      ? FORM_MESSAGE_MIN_HEIGHT
+      : MESSAGE_MIN_HEIGHT
   const maxHeight = lines ? linesHeight(lines.max, lineHeight) : MESSAGE_MAX_HEIGHT
   return (
     <View
       {...MESSAGE_BOX}
-      style={[
-        styles.box,
-        // A box with its own controls is the chat composer; a bare one is a grouped row, like TextField.
-        !hasActions && styles.formBox,
-        inline && styles.inlineBox,
-        style
-      ]}
+      style={[styles.box, isForm && styles.formBox, inline && styles.inlineBox, style]}
     >
       <View
         style={[inline ? styles.inlineText : undefined, overlay ? { overflow: 'hidden' } : null]}
@@ -124,7 +120,7 @@ export function MessageBox({
           style={[
             styles.messageText,
             large && styles.largeText,
-            !hasActions && styles.formText,
+            isForm && styles.formText,
             lines && { minHeight, maxHeight },
             monospace && styles.mono,
             contentHeight !== undefined &&

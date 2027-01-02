@@ -1,5 +1,6 @@
 import { AGENT_SESSION_RESTART_CONTINUE_TIMEOUT_MS } from '#shared/agent-session/lifecycle/resume/agent-session-restart-continue-timeout'
 import { AGENT_SESSION_CONVERSATION_COMMAND_TIMEOUT_MS } from '#shared/agent-session/conversation-context/agent-session-conversation-command'
+import { AGENT_SESSION_QUICK_QUESTION_CALL_TIMEOUT_MS } from '#shared/agent-session/requests/agent-session-quick-question'
 import { AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS } from '#shared/agent-session/options/model-catalog/agent-model-catalog-request-timeout'
 
 export const STRUCTURED_AGENT_SESSION_METHOD_TIMEOUT_MS: ReadonlyMap<string, number> = new Map([
@@ -10,6 +11,7 @@ export const STRUCTURED_AGENT_SESSION_METHOD_TIMEOUT_MS: ReadonlyMap<string, num
   ['agentSession.sleepWorkspace', 120_000],
   // It stops an idle agent and finds the chat's transcripts in a history scan before answering.
   ['agentSession.delete', 120_000],
+  ['agentSession.quickQuestion', AGENT_SESSION_QUICK_QUESTION_CALL_TIMEOUT_MS],
   // A cold Codex read or a Claude sign-in finish (exchange, reconnect, re-read) can run long.
   ['agentSession.mcp', 90_000],
   // Claude may ask the person first; the host gives up on the call after five minutes.

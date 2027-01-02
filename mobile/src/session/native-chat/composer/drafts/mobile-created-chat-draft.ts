@@ -22,6 +22,8 @@ export type MobileCreatedSessionMessageDraft = {
   attachmentIdPrefix: string
   blocks: MobileReturnedMessageBlocks
   uncopyableImages?: number
+  /** Joins words already in the box: its source is gone once the chat opens. */
+  append?: true
 }
 
 const queuedSessionDrafts = new Map<string, MobileCreatedSessionMessageDraft>()
@@ -72,8 +74,9 @@ function seedDraft(
     return 'skipped'
   }
   if (
-    readMobileNativeChatDraftText(scope) !== '' ||
-    readMobileNativeChatDraftInputs(scope).images.length > 0
+    !draft.append &&
+    (readMobileNativeChatDraftText(scope) !== '' ||
+      readMobileNativeChatDraftInputs(scope).images.length > 0)
   ) {
     return 'blocked'
   }

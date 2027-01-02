@@ -7,7 +7,9 @@ import { mayHoldAgentReferences } from '#shared/orchestration/mailbox/orchestrat
 import type { NativeChatPickerItem } from '#shared/native-chat/input/composer/native-chat-picker-items'
 import type { SlashCommandSuggestion } from '#shared/native-chat/input/commands/native-chat-slash-commands'
 import {
+  isNativeChatQuickQuestionDraft,
   isNativeChatSideChatCommand,
+  nativeChatQuickQuestionMove,
   nativeChatSideChatCommandToken,
   parseNativeChatSideChatDraft,
   withNativeChatSideChatCommands
@@ -26,15 +28,27 @@ import { promptHasAgentReferences } from './native-chat-agent-reference-send'
 
 export function withNativeChatSideChatRows(
   commands: readonly SlashCommandSuggestion[],
-  notReadyReason: string | null
+  notReadyReason: string | null,
+  quickQuestion: boolean
 ): SlashCommandSuggestion[] {
-  const side = translate(
-    'components.native-chat.sideChat.description',
-    'Ask a side question in a fork beside this chat'
-  )
+  const side = quickQuestion
+    ? translate(
+        'components.native-chat.sideChat.savedDescription',
+        'Open a saved side chat beside this one'
+      )
+    : translate(
+        'components.native-chat.sideChat.description',
+        'Ask a side question in a fork beside this chat'
+      )
   return withNativeChatSideChatCommands(commands, {
     side,
-    btw: side,
+    btw: quickQuestion
+      ? translate(
+          'components.native-chat.quickQuestion.description',
+          'Quick answer here, not saved'
+        )
+      : side,
+    btwAnswersHere: quickQuestion,
     argumentHint: translate('components.native-chat.sideChat.argumentHint', '<question>'),
     unavailableReason: notReadyReason
   })
@@ -48,14 +62,32 @@ type NativeChatSideChatCommand = {
   sent: (draft: string) => boolean
   /** Starts a side chat for a `/side` or `/btw` draft; false means the draft is not Orca's. */
   consume: (draft: string) => boolean
+  /** A `/btw ` just typed leaves the chat's box, with any words after it, for the quick question's own. */
+  take: (draft: string) => void
+  /** The draft is `/btw ` and its words, which `take` moves. */
+  isQuickQuestion: (draft: string) => boolean
   /** Choosing the row completes `/btw ` for the question; only Send runs it. */
   interceptPick: <TItem extends NativeChatPickerItem>(
     pick: (item: TItem) => void
   ) => (item: TItem) => void
 }
 
-/** In a structured chat that can fork, `/btw question` asks it in a fork beside the chat and never
- *  reaches the agent. The draft stays until the question went out. */
+/** Files, images and references, which neither a side chat nor a quick question can carry. */
+function holdsMoreThanText(
+  draftScopeKey: string,
+  { text, images, document }: ReturnType<typeof readNativeChatComposerDraft>
+): boolean {
+  return (
+    images.length > 0 ||
+    nativeChatPendingAttachmentSnapshot(draftScopeKey).length > 0 ||
+    promptHasAttachmentReferences(document) ||
+    NATIVE_CHAT_PASTED_TEXT_TOKEN.test(text) ||
+    (mayHoldAgentReferences(text) && promptHasAgentReferences(document))
+  )
+}
+
+/** In a structured chat that can fork, `/side question` asks it in a fork beside the chat, as does
+ *  `/btw` where the agent gives no quick answers; the draft stays until the question went out. */
 export function useNativeChatSideChatCommand(args: {
   structuredTransport:
     | Pick<
@@ -64,6 +96,7 @@ export function useNativeChatSideChatCommand(args: {
         | 'onError'
         | 'capturePresentation'
         | 'sideChat'
+        | 'quickQuestion'
         | 'harnessSwitch'
         | 'optionSnapshot'
       >
@@ -72,11 +105,13 @@ export function useNativeChatSideChatCommand(args: {
     autocomplete: { mode: string; dispatchable?: boolean }
   }
   editor: { setCaret: Dispatch<SetStateAction<number>> }
+  isComposing: () => boolean
 }): NativeChatSideChatCommand {
-  const { structuredTransport } = args
+  const { structuredTransport, isComposing } = args
   const { autocomplete, isPickedSkill, completeItem } = args.picker
   const { setCaret } = args.editor
   const sideChat = structuredTransport?.sideChat
+  const quickQuestion = structuredTransport?.quickQuestion
   const matchesDraft = useCallback(
     (draft: string) =>
       sideChat !== undefined &&
@@ -85,8 +120,11 @@ export function useNativeChatSideChatCommand(args: {
     [isPickedSkill, sideChat]
   )
   const opening = useCallback(
-    (draft: string) => sideChat?.opening === true && matchesDraft(draft),
-    [matchesDraft, sideChat]
+    (draft: string) =>
+      sideChat?.opening === true &&
+      matchesDraft(draft) &&
+      !(quickQuestion && isNativeChatQuickQuestionDraft(draft)),
+    [matchesDraft, quickQuestion, sideChat]
   )
   // The draft whose Send started the opening fork; a later side draft only waits on it. Kept with
   // the chat tab, like the fork's own pending guard, so a view released mid-fork returns with it.
@@ -105,21 +143,32 @@ export function useNativeChatSideChatCommand(args: {
         return false
       }
       const { onError, sessionId, harnessSwitch } = structuredTransport
+      const asksHere = quickQuestion !== undefined && isNativeChatQuickQuestionDraft(draft)
       const draftScopeKey = structuredAgentSessionDraftScopeKey(sessionId)
       const submitted = readNativeChatComposerDraft(draftScopeKey)
-      if (
-        submitted.images.length > 0 ||
-        nativeChatPendingAttachmentSnapshot(draftScopeKey).length > 0 ||
-        promptHasAttachmentReferences(submitted.document) ||
-        NATIVE_CHAT_PASTED_TEXT_TOKEN.test(draft) ||
-        (mayHoldAgentReferences(draft) && promptHasAgentReferences(submitted.document))
-      ) {
+      if (holdsMoreThanText(draftScopeKey, submitted)) {
         onError(
-          translate(
-            'components.native-chat.sideChat.textOnly',
-            'Side chats take text only. Remove attachments, then send it again.'
-          )
+          asksHere
+            ? translate(
+                'components.native-chat.quickQuestion.textOnly',
+                'Quick questions take text only. Remove attachments, then send it again.'
+              )
+            : translate(
+                'components.native-chat.sideChat.textOnly',
+                'Side chats take text only. Remove attachments, then send it again.'
+              )
         )
+        return true
+      }
+      if (asksHere) {
+        if (clearNativeChatComposerDraftIfUnchanged(draftScopeKey, submitted)) {
+          onError(null)
+          setCaret(0)
+          quickQuestion.open('')
+          if (command.question) {
+            quickQuestion.ask(command.question)
+          }
+        }
         return true
       }
       if (command.question && harnessSwitch?.pickedTargetSelection) {
@@ -166,7 +215,38 @@ export function useNativeChatSideChatCommand(args: {
       })
       return true
     },
-    [isPickedSkill, setCaret, setSentDraft, sideChat, structuredTransport]
+    [isPickedSkill, quickQuestion, setCaret, setSentDraft, sideChat, structuredTransport]
+  )
+  const sessionId = structuredTransport?.sessionId
+  // Attachments don't count: a question that can't move stays text, so Send can say why.
+  const isQuickQuestion = useCallback(
+    (draft: string): boolean =>
+      quickQuestion !== undefined &&
+      nativeChatQuickQuestionMove(draft) !== null &&
+      !isPickedSkill(draft),
+    [isPickedSkill, quickQuestion]
+  )
+  const take = useCallback(
+    (draft: string): void => {
+      if (!quickQuestion || !sessionId || isComposing() || !isQuickQuestion(draft)) {
+        return
+      }
+      // After the editor's own change has settled, which clearing it would otherwise race.
+      queueMicrotask(() => {
+        const draftScopeKey = structuredAgentSessionDraftScopeKey(sessionId)
+        const typed = readNativeChatComposerDraft(draftScopeKey)
+        const words = nativeChatQuickQuestionMove(typed.text)
+        if (
+          words !== null &&
+          !holdsMoreThanText(draftScopeKey, typed) &&
+          clearNativeChatComposerDraftIfUnchanged(draftScopeKey, typed)
+        ) {
+          setCaret(0)
+          quickQuestion.open(words)
+        }
+      })
+    },
+    [isComposing, quickQuestion, sessionId, setCaret, isQuickQuestion]
   )
   // Completing the row keeps the rest of the draft and ends a same-named skill's claim on it.
   const interceptPick = useCallback(
@@ -176,14 +256,17 @@ export function useNativeChatSideChatCommand(args: {
         const name = item.kind === 'command' && item.orcaOwned ? item.name : null
         if (leading && sideChat && isNativeChatSideChatCommand(name)) {
           // An unavailable row says why; picking it does nothing.
-          if (sideChat.notReadyReason === null) {
+          if (sideChat.notReadyReason === null || (name === 'btw' && quickQuestion)) {
             completeItem(item)
+            if (name === 'btw') {
+              take('/btw ')
+            }
           }
         } else {
           pick(item)
         }
       },
-    [autocomplete, completeItem, sideChat]
+    [autocomplete, completeItem, quickQuestion, sideChat, take]
   )
-  return { matchesDraft, opening, sent, consume, interceptPick }
+  return { matchesDraft, opening, sent, consume, take, isQuickQuestion, interceptPick }
 }

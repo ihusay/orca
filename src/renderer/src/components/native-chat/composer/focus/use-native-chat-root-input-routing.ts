@@ -18,15 +18,29 @@ import {
   useNativeChatComposerRevealFocus,
   type NativeChatComposerRevealFocusArgs
 } from './use-native-chat-composer-reveal-focus'
+import { nativeChatQuickQuestionInputAt } from '../../quick-question/native-chat-quick-question-input'
 import { NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE } from '@/lib/agent-session/navigation/native-chat-open-subagent'
 
 // A question card above a message box that stays: once clicked, it gets the keys.
 const CARD_TAKES_KEYS_SELECTOR = '[data-native-chat-question-takes-keys]'
+const QUICK_QUESTION_SELECTOR = '[data-native-chat-quick-question]'
 const SHEET_SELECTOR = `[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`
 
 /** A subagent sheet covers the composer, so typing must not reach it. */
 function sheetCoversComposer(root: HTMLElement | null): boolean {
   return root?.querySelector(SHEET_SELECTOR) != null
+}
+
+function quickQuestionInputAt(target: EventTarget | null): { focus: () => boolean } | null {
+  const field = nativeChatQuickQuestionInputAt(target)
+  return (
+    field && {
+      focus: () => {
+        field.focus()
+        return true
+      }
+    }
+  )
 }
 
 // Floating panels can reveal a chat beside the workspace’s chat.
@@ -73,7 +87,10 @@ export function useNativeChatRootInputRouting(
     root.ownerDocument.addEventListener('keydown', onKeyDown)
     const releaseDictation = registerDictationInputOwner(root, {
       focusInput: () =>
-        void nativeChatComposerDestination(rootRef.current, composerRef.current)?.focus(),
+        void (
+          quickQuestionInputAt(root.ownerDocument.activeElement) ??
+          nativeChatComposerDestination(rootRef.current, composerRef.current)
+        )?.focus(),
       ownsOutsideFocus: ownsUnfocusedInput
     })
     return () => {
@@ -93,7 +110,10 @@ export function useNativeChatRootInputRouting(
         event.target instanceof Node &&
         rootRef.current?.contains(event.target) &&
         shouldFocusNativeChatPaneFromPointerTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest(SHEET_SELECTOR))
+        !(
+          event.target instanceof Element &&
+          event.target.closest(`${SHEET_SELECTOR}, ${QUICK_QUESTION_SELECTOR}`)
+        )
       ) {
         rootRef.current?.focus({ preventScroll: true })
       }
@@ -113,7 +133,8 @@ export function useNativeChatRootInputRouting(
           event,
           event.target instanceof Element && event.target.closest(CARD_TAKES_KEYS_SELECTOR)
             ? null
-            : nativeChatComposerDestination(rootRef.current, composerRef.current),
+            : (quickQuestionInputAt(event.target) ??
+                nativeChatComposerDestination(rootRef.current, composerRef.current)),
           questionAnswerInputRef.current
         )
       }

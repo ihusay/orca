@@ -3,6 +3,7 @@ import type { Query } from '@anthropic-ai/claude-agent-sdk'
 import {
   CLAUDE_DEFAULT_REQUEST_TIMEOUT_MS,
   ClaudeControlRequestTimeoutError,
+  type ClaudeSideQuestionExchange,
   QUERY_CLOSED_MESSAGE,
   type ClaudeControlQuery
 } from '../sdk-transport/claude-agent-sdk-control-requests'
@@ -15,6 +16,8 @@ type PendingControl = {
   resolve: (answer: ControlAnswer) => void
   reject: (error: Error) => void
   timer: ReturnType<typeof setTimeout>
+  /** Stops listening for the caller's abort. */
+  unlisten?: () => void
 }
 
 const MAX_PENDING_CONTROL_REQUESTS = 256
@@ -32,6 +35,10 @@ function responseField(answer: ControlAnswer, key: string): unknown {
   return isPlainRecord(answer.response) ? answer.response[key] : undefined
 }
 
+function abortReason(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new Error('Control request aborted')
+}
+
 type Initialization = Awaited<ReturnType<Query['initializationResult']>>
 
 /**
@@ -41,7 +48,10 @@ type Initialization = Awaited<ReturnType<Query['initializationResult']>>
  */
 class ClaudeKeptAgentControlMethods implements ClaudeControlQuery {
   constructor(
-    private readonly sendControl: (request: ControlRequest) => Promise<ControlAnswer>,
+    private readonly sendControl: (
+      request: ControlRequest,
+      signal?: AbortSignal
+    ) => Promise<ControlAnswer>,
     private readonly initialization: Promise<Initialization>
   ) {}
 
@@ -158,6 +168,21 @@ class ClaudeKeptAgentControlMethods implements ClaudeControlQuery {
     })
   }
 
+  async askSideQuestion(
+    question: string,
+    options?: { history?: readonly ClaudeSideQuestionExchange[]; signal?: AbortSignal }
+  ): Promise<unknown> {
+    const answer = await this.sendControl(
+      {
+        subtype: 'side_question',
+        question,
+        ...(options?.history?.length ? { history: [...options.history] } : {})
+      },
+      options?.signal
+    )
+    return answer.response
+  }
+
   async setPromptSuggestionsPaused(paused: boolean): Promise<void> {
     await this.sendControl({ subtype: 'set_prompt_suggestions_paused', paused })
   }
@@ -179,12 +204,15 @@ export class ClaudeKeptAgentQuery extends ClaudeKeptAgentControlMethods {
     initialization: unknown
   ) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the CLI's own initialize answer, which the SDK returns as is.
-    super((request) => this.request(request), Promise.resolve(initialization as Initialization))
+    super(
+      (request, signal) => this.request(request, undefined, signal),
+      Promise.resolve(initialization as Initialization)
+    )
   }
 
   withControlRequestTimeout(timeoutMs: number): ClaudeControlQuery {
     return new ClaudeKeptAgentControlMethods(
-      (request) => this.request(request, timeoutMs),
+      (request, signal) => this.request(request, timeoutMs, signal),
       this.initializationResult()
     )
   }
@@ -233,16 +261,21 @@ export class ClaudeKeptAgentQuery extends ClaudeKeptAgentControlMethods {
     if (waiter) {
       this.pending.delete(id)
       clearTimeout(waiter.timer)
+      waiter.unlisten?.()
     }
     return waiter
   }
 
   request(
     request: ControlRequest,
-    timeoutMs = CLAUDE_DEFAULT_REQUEST_TIMEOUT_MS
+    timeoutMs = CLAUDE_DEFAULT_REQUEST_TIMEOUT_MS,
+    signal?: AbortSignal
   ): Promise<ControlAnswer> {
     if (this.closed) {
       return Promise.reject(this.closed)
+    }
+    if (signal?.aborted) {
+      return Promise.reject(abortReason(signal))
     }
     // A deadline retires the waiter, but a queued relay write can still be holding its buffer.
     if (
@@ -263,11 +296,32 @@ export class ClaudeKeptAgentQuery extends ClaudeKeptAgentControlMethods {
         reject(new ClaudeControlTransportError(error))
         return
       }
-      const timer = setTimeout(() => {
-        this.takePending(id)?.reject(new ClaudeControlRequestTimeoutError(subtype))
-      }, timeoutMs)
+      // As the SDK does: the CLI drops the request; its answer is no longer awaited.
+      const withdraw = (reason: Error): void => {
+        const waiter = this.takePending(id)
+        waiter?.reject(reason)
+        if (waiter && signal) {
+          const cancel = JSON.stringify({ type: 'control_cancel_request', request_id: id })
+          void this.write(`${cancel}\n`).catch(() => {})
+        }
+      }
+      const timer = setTimeout(
+        () => withdraw(new ClaudeControlRequestTimeoutError(subtype)),
+        timeoutMs
+      )
       timer.unref?.()
-      this.pending.set(id, { resolve, reject, timer })
+      const onAbort = (): void => {
+        if (signal) {
+          withdraw(abortReason(signal))
+        }
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
+      this.pending.set(id, {
+        resolve,
+        reject,
+        timer,
+        ...(signal ? { unlisten: () => signal.removeEventListener('abort', onAbort) } : {})
+      })
 
       const failWrite = (error: unknown): void => {
         this.writesInFlight--

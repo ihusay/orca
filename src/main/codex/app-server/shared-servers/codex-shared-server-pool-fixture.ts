@@ -109,6 +109,10 @@ export function fakeCodex(
           options?.onReply?.()
           throw new CodexAppServerTimeoutError('codex app-server turn/start exceeded 30000ms')
         }
+        if (method === 'thread/sample' && params?.hang === true) {
+          options?.onRequestId?.(7)
+          return new Promise(() => {})
+        }
         if (method === 'turn/start' && params?.hang === true) {
           // A send Codex has not answered yet.
           return new Promise(() => {})

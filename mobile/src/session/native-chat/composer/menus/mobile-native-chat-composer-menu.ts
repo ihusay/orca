@@ -49,6 +49,8 @@ export type MobileComposerStructuredCatalog = {
   fork?: boolean
   /** `/usage` opens the chat's account usage. */
   accountUsage?: boolean
+  /** `/btw` is answered in this chat, in a temporary card. */
+  quickQuestion?: boolean
 }
 
 export type MobileComposerCatalog = {
@@ -110,7 +112,7 @@ export function mobileComposerCatalog({
   }
 }
 
-/** Desktop's Orca rows: `/fork` and `/usage` run here; `/resume`, `/side` and `/btw` say they are desktop-only. */
+/** Desktop's Orca rows: `/fork`, `/usage` and a quick `/btw` run here; the rest say they are desktop-only. */
 function withMobileOrcaCommands(
   commands: readonly SlashCommandSuggestion[],
   structured: MobileComposerStructuredCatalog,
@@ -141,12 +143,20 @@ function withMobileOrcaCommands(
   }
   const sideRows = withNativeChatSideChatCommands(rows, {
     side: desktopOnly,
-    btw: desktopOnly,
+    btw: structured.quickQuestion
+      ? t('components.native-chat.quickQuestion.description', 'Quick answer here, not saved')
+      : desktopOnly,
+    btwAnswersHere: structured.quickQuestion === true,
     argumentHint: '',
     unavailableReason: desktopOnly
   })
   // Desktop puts its working rows first; rows that only explain themselves go last here.
-  const own = sideRows.filter((row) => row.orcaOwned && isNativeChatSideChatCommand(row.name))
+  const own = sideRows.filter(
+    (row) =>
+      row.orcaOwned &&
+      isNativeChatSideChatCommand(row.name) &&
+      isMobileDesktopOnlyCommand(row.name, structured)
+  )
   return [...sideRows.filter((row) => !own.includes(row)), ...own]
 }
 
@@ -162,7 +172,9 @@ export function isMobileDesktopOnlyCommand(
   return (
     structured !== undefined &&
     (name === NATIVE_CHAT_RESUME_COMMAND ||
-      (structured.fork === true && isNativeChatSideChatCommand(name)))
+      (structured.fork === true &&
+        isNativeChatSideChatCommand(name) &&
+        !(name === 'btw' && structured.quickQuestion)))
   )
 }
 

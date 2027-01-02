@@ -1,5 +1,6 @@
 import { clearEndedChatSharesOnceSent } from '@/components/bots/chat-tree/ended-chat-shares'
 import { openNativeChatAccountUsageModal } from '@/components/native-chat/usage/native-chat-account-usage-modal'
+import { useNativeChatQuickQuestion } from '@/components/native-chat/quick-question/use-native-chat-quick-question'
 import { useNativeChatMcpTray } from '@/components/native-chat/mcp/use-native-chat-mcp-tray'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { AGENT_SESSION_MCP_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
@@ -151,6 +152,12 @@ export function useNativeChatStructuredComposerTransport(args: {
     (props.target.kind === 'local' || remoteManagesMcp)
   const mcpTray = useNativeChatMcpTray(props.sessionId, props.isVisible)
   const { fork, sideChat } = forks
+  const quickQuestion = useNativeChatQuickQuestion({
+    sessionId: props.sessionId,
+    target: props.target,
+    supported: controller.quickQuestion === true,
+    sideChat
+  })
   // Turned off while one shows: the read restarts without asking, and this hides what it held.
   const showsPromptSuggestions = useAppStoreKey('settings', (settings) =>
     nativeChatShowsPromptSuggestions(settings)
@@ -197,6 +204,7 @@ export function useNativeChatStructuredComposerTransport(args: {
       ),
       capturePresentation: controller.capturePresentation,
       ...(sideChat ? { sideChat } : {}),
+      ...(quickQuestion ? { quickQuestion } : {}),
       send: (text, attachments, ...request) => {
         if (sendBlockedReason !== null) {
           return false
@@ -327,6 +335,7 @@ export function useNativeChatStructuredComposerTransport(args: {
     mcpTray,
     fork,
     sideChat,
+    quickQuestion,
     worktreeId,
     onError,
     onSubmitted,

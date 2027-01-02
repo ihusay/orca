@@ -1,4 +1,5 @@
 import type { OfferedDispatchOutcome } from '../delivery/structured-agent-session-input-admission'
+import type { AgentSessionQuickQuestionExchange } from '#shared/agent-session/requests/agent-session-quick-question'
 import type {
   AgentJournalMcpApp,
   McpAppToolResult
@@ -185,7 +186,17 @@ export type StructuredAgentSessionMcpApps = {
   readResource(sessionId: string, read: { server: string; uri: string }): Promise<unknown>
 }
 
+/** `/btw`: an answer from the running agent's context, without tools, that enters neither its history
+ *  nor the journal. Null when the agent gave none. */
+export type StructuredAgentSessionQuickQuestion = (input: {
+  sessionId: string
+  question: string
+  history: readonly AgentSessionQuickQuestionExchange[]
+  signal?: AbortSignal
+}) => Promise<string | null>
+
 export type StructuredAgentSessionAdapter = AdapterControls & {
+  quickQuestion?: StructuredAgentSessionQuickQuestion
   readAccountUsage?(record: AgentSessionRecord, signal: AbortSignal): Promise<CodexAccountUsageRead>
   /** The `/mcp` panel's read or action on the chat's MCP servers; never enters the mutation queue. */
   manageMcp?(

@@ -5,6 +5,7 @@ import {
   moveMobileNativeChatOfflineSends,
   readMobileNativeChatOfflineSends
 } from '../delivery/mobile-native-chat-offline-sends'
+import { moveMobileQuickQuestion } from '../../quick-question/mobile-native-chat-quick-question-store'
 import {
   closeMobileNativeChatEditInputs,
   hasMobileNativeChatDraftDestination,
@@ -23,6 +24,7 @@ import {
 
 /** Everything unsent in one tab goes to another, after what that one holds. */
 export function moveMobileNativeChatTabDraft(from: string, to: string): void {
+  moveMobileQuickQuestion(from, to)
   if (
     !hasMobileNativeChatDraftDestination(from) &&
     readMobileNativeChatOfflineSends(from).length === 0

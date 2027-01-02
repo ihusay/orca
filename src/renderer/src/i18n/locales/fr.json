@@ -25145,7 +25145,7 @@
         "noReply": "Disponible après la première réponse.",
         "textOnly": "Les chats annexes n’acceptent que du texte. Retirez les pièces jointes, puis renvoyez le message.",
         "questionNotSent": "{{agent}} n’a pas reçu votre question",
-        "questionNotSentDetail": "Votre question est toujours dans ce chat. Renvoyez /btw pour réessayer.",
+        "questionNotSentDetail": "Votre question est toujours dans ce chat. Réessayez.",
         "questionUnconfirmed": "{{agent}} n’a pas pu confirmer que le chat annexe a reçu votre question",
         "questionUnconfirmedDetail": "Vérifiez le chat annexe avant de reposer la question. Votre question est toujours dans ce chat.",
         "pendingSwitch": "Les chats annexes utilisent {{target}}. Revenez à cet agent ou envoyez d’abord un message normal pour changer d’agent."

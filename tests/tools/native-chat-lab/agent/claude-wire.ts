@@ -176,6 +176,25 @@ function createClaudeWire(host: WireHost, args: string[], scratch: string): LabW
         reply({})
         host.stopTask(asText(body.task_id))
         break
+      case 'side_question': {
+        const earlier = Array.isArray(body.history) ? body.history.length : 0
+        const question = asText(body.question)
+        // "fail" in the question shows the card's error.
+        if (/\bfail\b/i.test(question)) {
+          const response = { subtype: 'error', request_id: id, error: 'The model is overloaded.' }
+          writeJsonLine({ type: 'control_response', response })
+          break
+        }
+        setTimeout(
+          () =>
+            reply({
+              response: `You asked **${question}**, with ${earlier} earlier answers.\n\n- \`src/cart.ts\``,
+              synthetic: false
+            }),
+          2000
+        )
+        break
+      }
       case 'interrupt': {
         const cancelled = queuedIds.splice(0)
         cancelled.forEach((queued) => lifecycle(queued, 'cancelled'))

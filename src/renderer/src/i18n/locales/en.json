@@ -25601,10 +25601,11 @@
         "noReply": "Available after the first reply.",
         "textOnly": "Side chats take text only. Remove attachments, then send it again.",
         "questionNotSent": "{{agent}} didn't get your question",
-        "questionNotSentDetail": "Your question is still in this chat. Send /btw again to retry.",
+        "questionNotSentDetail": "Your question is still in this chat. Try again.",
         "questionUnconfirmed": "{{agent}} couldn't confirm the side chat got your question",
         "questionUnconfirmedDetail": "Check the side chat before asking again. Your question is still in this chat.",
-        "pendingSwitch": "Side chats use {{target}}. Switch back or send a regular message to change agents first."
+        "pendingSwitch": "Side chats use {{target}}. Switch back or send a regular message to change agents first.",
+        "savedDescription": "Open a saved side chat beside this one"
       },
       "urlRequest": {
         "title": "Sign-in requested",
@@ -26238,6 +26239,26 @@
         "website": "Opens {{agent}}'s website.",
         "orCheckCommand": "Or check its Command in Settings › Agents",
         "checkCommand": "Check its Command in Settings › Agents"
+      },
+      "quickQuestion": {
+        "tooLong": "This is too long for a quick question. Shorten it to {{limit}} characters or fewer.",
+        "title": "Quick question",
+        "description": "Quick answer here, not saved",
+        "textOnly": "Quick questions take text only. Remove attachments, then send it again.",
+        "noTools": "Temporary · no tools",
+        "close": "Close and discard",
+        "retry": "Try again",
+        "askInSideChat": "Ask in side chat",
+        "openAsSideChat": "Open as side chat",
+        "copy": "Copy answer",
+        "answeringBesideReply": "Answering… the main reply keeps running",
+        "answering": "Answering…",
+        "failed": "{{agent}} couldn't answer. Your main chat isn't affected.",
+        "busy": "You can send this after the answer",
+        "carried": "From the quick questions in the other chat:",
+        "stop": "Stop this answer",
+        "send": "Ask quick question",
+        "placeholder": "Ask a quick question"
       }
     },
     "tab": {

@@ -250,6 +250,7 @@ export function workerDockFixturePane(
   more: {
     goal?: React.ReactNode
     mcp?: React.ReactNode
+    quickQuestion?: React.ReactNode
     find?: FixtureOverlay
     queued?: number
     promptReplacesComposer?: boolean
@@ -303,6 +304,7 @@ export function workerDockFixturePane(
                 chatWorktreeId={null}
               />
             ) : null}
+            {more.quickQuestion}
           </NativeChatComposerTrayStack>
           {prompt && more.promptReplacesComposer ? null : more.composer ? (
             more.composer

@@ -36,6 +36,8 @@ export function retainedStructuredAgentSessionWork(
   source: {
     deps: Pick<StructuredAgentSessionHostDeps, 'store' | 'adapter' | 'usageLimitAutoContinue'>
     sessions: ReadonlyMap<string, StructuredAgentSessionHostSession>
+    /** Holds only an account switch: a message to the chat goes first, and ends the question. */
+    answersQuickQuestion?: (id: string) => boolean
   } & Pick<StructuredAgentSessionClientDelivery, 'readChildWork' | 'childWorkOpen'>,
   id: string,
   continuingId?: string
@@ -58,7 +60,11 @@ export function retainedStructuredAgentSessionWork(
     childWorkOpen: () => source.childWorkOpen(id),
     holdsAccountSwitch: () => {
       const work = deps.adapter.usageLimitWork?.(id)
-      return work?.command === true || work?.schedule === true
+      return (
+        work?.command === true ||
+        work?.schedule === true ||
+        source.answersQuickQuestion?.(id) === true
+      )
     },
     nonAgentChildWorkOpen: (atLimit) =>
       (atLimit && scheduled()) ||

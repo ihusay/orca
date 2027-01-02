@@ -23,6 +23,11 @@ import {
 import { useMobileDictationHaptics } from './use-mobile-dictation-haptics'
 import { useMobileDictationSilenceStop } from './use-mobile-dictation-silence-stop'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '#shared/speech/dictation/dictation-silence-stop'
+import {
+  isClosedMobileQuickQuestion,
+  isMobileQuickQuestionScope,
+  useIsClosedMobileQuickQuestion
+} from '../session/native-chat/quick-question/mobile-native-chat-quick-question-store'
 import { insertMobileDictationAway } from './mobile-dictation-away-insert'
 import { nativeChatDictationCopy } from './mobile-session-native-chat-dictation-copy'
 import { dictationAwayCopy } from './mobile-dictation-away-copy'
@@ -150,8 +155,14 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
       if (!current) {
         return
       }
-      // Kept wherever the words land, even if they end up only on the clipboard.
-      recordTerminalInputHistory(text, 'dictation')
+      const scope = current.target?.field === 'chat' ? current.target.scope : ''
+      if (isClosedMobileQuickQuestion(scope)) {
+        return
+      }
+      // Kept wherever the words land, even if they end up only on the clipboard; a quick question leaves no trace.
+      if (!isMobileQuickQuestionScope(scope)) {
+        recordTerminalInputHistory(text, 'dictation')
+      }
       const starting = screenFor(screensRef.current, current, true)
       if (starting?.shown() && starting.insert(text, partial)) {
         return
@@ -222,6 +233,15 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     noteCancel()
     return cancelDictation()
   }, [cancelDictation, noteCancel])
+  // However its card went (closed, its tab closed or gone), the recording and a kept Retry go too.
+  const discarded = useIsClosedMobileQuickQuestion(
+    owner?.target?.field === 'chat' ? owner.target.scope : null
+  )
+  useEffect(() => {
+    if (discarded && underway) {
+      cancel()
+    }
+  }, [cancel, discarded, underway])
   const published = useMemo(() => ({ ...dictation, cancel }), [cancel, dictation])
   const idle = useMemo<UseMobileDictationResult>(
     () => ({

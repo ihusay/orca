@@ -57,6 +57,21 @@ describe('shared Codex app-servers', () => {
     expect(connB.closed).toBe(false)
   })
 
+  it('cancels a sample still running when its chat closes, which would otherwise spend usage for nobody', async () => {
+    const { servers, pool } = fakeCodex()
+    const connA = await pool.open(launch(), chat().handlers, { sessionId: 'a', skillRoots: [] })
+    await pool.open(launch(), chat().handlers, { sessionId: 'b', skillRoots: [] })
+    const threadId = await startThread(connA)
+    const sample = connA.request('thread/sample', { threadId, hang: true })
+    const gone = expect(sample).rejects.toThrow('closed')
+    await connA.close()
+    await gone
+    expect(servers[0]!.requests).toContainEqual({
+      method: 'thread/sample/cancel',
+      params: { requestId: 7 }
+    })
+  })
+
   it('keeps routing a closing chat until its turns are proven over, interrupting a helper it announces meanwhile', async () => {
     vi.useFakeTimers()
     const { servers, pool } = fakeCodex('later')

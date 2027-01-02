@@ -2363,6 +2363,37 @@
         "all": "All",
         "count_one": "{{count}} run",
         "count_other": "{{count}} runs"
+      },
+      "quickQuestion": {
+        "description": "Quick answer here, not saved",
+        "tooLong": "This is too long for a quick question. Shorten it to {{limit}} characters or fewer.",
+        "title": "Quick question",
+        "noTools": "Temporary · no tools",
+        "close": "Close and discard",
+        "minimize": "Minimize",
+        "stop": "Stop this answer",
+        "retry": "Try again",
+        "askInSideChat": "Ask in side chat",
+        "openAsSideChat": "Open as side chat",
+        "copy": "Copy answer",
+        "answeringBesideReply": "Answering… the main reply keeps running",
+        "answering": "Answering…",
+        "ready": "Answer ready",
+        "noAnswer": "No answer",
+        "unsent": "Not sent yet",
+        "failed": "{{agent}} couldn't answer. Your main chat isn't affected.",
+        "busy": "You can send this after the answer",
+        "carried": "From the quick questions in the other chat:",
+        "placeholder": "Ask a quick question",
+        "holdPlaceholder": "Quick question, or hold to talk",
+        "releaseToSend": "Quick question: release to send, slide up to cancel",
+        "send": "Ask quick question",
+        "textOnly": "Quick questions take text only. Remove attachments, then send it again.",
+        "notReady": "Side questions aren't ready yet. Try again in a moment."
+      },
+      "sideChat": {
+        "replyRunning": "Available when this reply finishes.",
+        "noReply": "Available after the first reply."
       }
     },
     "hostOfflineBanner": {

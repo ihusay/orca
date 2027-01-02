@@ -127,6 +127,7 @@ export async function readStructuredAgentSessionOptions(
   const resting = live ? restingOptions : null
   const definition = agents.definition(agent)
   assertSameProvider(agent)
+  const quickQuestion = agents.registration(agent)?.adapter.quickQuestion
   const record = store.getConversation(sessionId)
   const permissionMode = record
     ? structuredAgentSessionImmediatePermission(context.deps, record)
@@ -208,6 +209,7 @@ export async function readStructuredAgentSessionOptions(
       live,
       reported: options
     }),
+    ...(quickQuestion ? { quickQuestion: true as const } : {}),
     ...(supportsSessionAccountUsage(record) ? { accountUsage: true as const } : {}),
     ...(live?.effortFixed
       ? {

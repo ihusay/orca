@@ -31,6 +31,9 @@ export type UseNativeChatComposerPasteArgs = {
   revealPendingImageAttachment?: (id: string, previewUrl?: string) => void
   dropPendingImageAttachment: (id: string) => void
   insertTypedText: (text: string) => boolean
+  /** A draft the box hands on as text, such as a `/btw` question: a long paste in it makes no file,
+   *  and a picture copied along with it is left out. */
+  keepsAsText?: (draft: string) => boolean
   setCaret: (caret: number) => void
   setNotice: (notice: string | null, errorText?: string) => void
 }

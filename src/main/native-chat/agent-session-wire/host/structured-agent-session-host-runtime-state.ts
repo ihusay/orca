@@ -34,6 +34,8 @@ import {
 export class StructuredAgentSessionHostRuntimeState {
   private readonly eventSinks = new Map<string, DeferredStructuredAgentSessionEventSink>()
   private readonly directActive = new Set<string>()
+  /** Quick questions being answered, by session. */
+  private readonly quickQuestions = new Map<string, number>()
   readonly deliveryOrder = new StructuredAgentSessionDeliveryOrder()
   readonly acquireAborts: StructuredAgentSessionAcquireAborts
   readonly startFlights: StructuredAgentSessionStartFlights
@@ -53,12 +55,13 @@ export class StructuredAgentSessionHostRuntimeState {
       StructuredAgentSessionClientDelivery,
       'childWorkOpen' | 'drainChildWork'
     >,
-    onStartSettled?: (sessionId: string) => void
+    /** What held off an account switch's retirement ended. */
+    private readonly onHoldSettled?: (sessionId: string) => void
   ) {
     const onFlightChanged = (id: string): void => {
       this.refreshActivity(id)
       if (!this.acquireAborts.has(id) && !this.startFlights.has(id)) {
-        onStartSettled?.(id)
+        onHoldSettled?.(id)
       }
     }
     this.acquireAborts = new StructuredAgentSessionAcquireAborts(onFlightChanged)
@@ -121,6 +124,26 @@ export class StructuredAgentSessionHostRuntimeState {
           !!child.close ||
           (!!session?.lastEndedChild && sameProviderChild(session.lastEndedChild, child))))
     )
+  }
+
+  /** A quick question leaves no turn, so only this keeps its agent from being stopped mid-answer. */
+  async holdForQuickQuestion<T>(sessionId: string, answer: () => Promise<T>): Promise<T> {
+    this.quickQuestions.set(sessionId, (this.quickQuestions.get(sessionId) ?? 0) + 1)
+    try {
+      return await answer()
+    } finally {
+      const left = (this.quickQuestions.get(sessionId) ?? 1) - 1
+      if (left > 0) {
+        this.quickQuestions.set(sessionId, left)
+      } else {
+        this.quickQuestions.delete(sessionId)
+        this.onHoldSettled?.(sessionId)
+      }
+    }
+  }
+
+  answersQuickQuestion(sessionId: string): boolean {
+    return this.quickQuestions.has(sessionId)
   }
 
   /** Open main-agent turn or prompt as last read, excluding background child work. */

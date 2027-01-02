@@ -26634,7 +26634,7 @@
         "noReply": "Disponível após a primeira resposta.",
         "textOnly": "Chats paralelos aceitam apenas texto. Remova os anexos e envie novamente.",
         "questionNotSent": "{{agent}} não recebeu sua pergunta",
-        "questionNotSentDetail": "Sua pergunta continua neste chat. Envie /btw novamente para tentar outra vez.",
+        "questionNotSentDetail": "Sua pergunta continua neste chat. Tente novamente.",
         "questionUnconfirmed": "{{agent}} não conseguiu confirmar se o chat paralelo recebeu sua pergunta",
         "questionUnconfirmedDetail": "Confira o chat paralelo antes de perguntar novamente. Sua pergunta continua neste chat.",
         "pendingSwitch": "Os chats paralelos usam {{target}}. Volte ou envie primeiro uma mensagem normal para trocar de agente."

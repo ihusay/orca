@@ -39,7 +39,8 @@ function forkNotice(
 }
 
 /** A structured chat's Orca commands, run by the composer before a send as desktop's are:
- *  `/fork` and `/usage` run here, `/resume`, `/side` and `/btw` are refused, never sent as text. */
+ *  `/fork` and `/usage` run here, `/resume` and `/side` are refused, never sent as text, as is
+ *  `/btw` where the agent gives no quick answers. */
 export function useMobileNativeChatOrcaCommands(input: {
   structured: MobileNativeChatStructuredComposer | null
   agent: string | null
@@ -57,14 +58,20 @@ export function useMobileNativeChatOrcaCommands(input: {
     () => fork?.commandOffered() ?? false
   )
   const accountUsage = structured?.accountUsage ?? null
+  const quickOffered = forkOffered && !!structured?.quickQuestion
   const [usageOpenFor, setUsageOpenFor] = useState<typeof accountUsage>(null)
   const baseCatalog = structured?.catalog
   const catalog = useMemo<MobileComposerStructuredCatalog | undefined>(
     () =>
       baseCatalog && !editing
-        ? { ...baseCatalog, fork: forkOffered, accountUsage: accountUsage !== null }
+        ? {
+            ...baseCatalog,
+            fork: forkOffered,
+            accountUsage: accountUsage !== null,
+            quickQuestion: quickOffered
+          }
         : baseCatalog,
-    [accountUsage, baseCatalog, editing, forkOffered]
+    [accountUsage, baseCatalog, editing, forkOffered, quickOffered]
   )
 
   const notice = (message: string): true => {
@@ -80,9 +87,18 @@ export function useMobileNativeChatOrcaCommands(input: {
     if (editing || !catalog) {
       return false
     }
+    const sideToken = nativeChatSideChatCommandToken(draft)
+    // Sent now, it could reach the agent as a message before the host says whose command it is.
+    if (sideToken !== null && !isPickedSkill(sideToken) && fork?.commandPending()) {
+      return notice(
+        translate(
+          'components.native-chat.quickQuestion.notReady',
+          "Side questions aren't ready yet. Try again in a moment."
+        )
+      )
+    }
     const match = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(draft.trim())
     if (!match) {
-      const sideToken = nativeChatSideChatCommandToken(draft)
       if (
         sideToken !== null &&
         !isPickedSkill(sideToken) &&
